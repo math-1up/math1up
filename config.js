@@ -1,1 +1,1 @@
-window.GB_CFG={clientId:'',gas:''};
+window.GB_CFG={clientId:'985816994403-28clsf0iir7eee0tugr8uo99vjsotpon.apps.googleusercontent.com',gas:'https://script.google.com/macros/s/AKfycbwdol3G_aD-oLeUDjf_k4QKh-YsXg0XFHdm12GXLD9JpiJR75LKNtzMgiT5KBadCxQ/exec'};
