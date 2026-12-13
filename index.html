@@ -171,6 +171,7 @@ h1{font:700 clamp(26px,3.2vw,38px)/1.2 "Noto Serif KR",serif;margin:14px 0 6px;l
 @media(max-width:900px){.book{grid-template-columns:minmax(0,1fr)}.toc{display:none;position:fixed;inset:0;z-index:40;background:var(--bg);max-height:none;border:0;padding-top:56px}.toc.on{display:block}.tocbtn{display:inline-block;font-size:14px;font-weight:700;border-bottom:2px solid var(--ink);padding:6px 0}.tocx{position:fixed;top:14px;right:16px}.opener,.intro{grid-template-columns:minmax(0,1fr)}}
 @media(min-width:901px){.tocx{display:none}}
 @media(max-width:700px){.sheet{grid-template-columns:minmax(0,1fr)}.pb,.pb:nth-child(2n){padding:20px 0 16px;border-left:0}.q{flex-basis:100%;margin-left:0}}
+.gout{border:0;background:none;padding:0 2px;color:var(--spot,#d9381e);text-decoration:underline;font:inherit;cursor:pointer}
 </style>
 </head>
 <body>
@@ -482,8 +483,12 @@ function onCred(r){try{const b=r.credential.split('.')[1].replace(/-/g,'+').repl
   GT={token:r.credential,email:pl.email,name:pl.name||pl.email,exp:pl.exp};sessionStorage.setItem('gb.gt',JSON.stringify(GT))}catch(e){}
   gBtns();NOTES=null;if(!$('#pname').value&&GT)$('#pname').value=GT.name;if(location.hash==='#notes')route(true);if($('#pad').classList.contains('on'))$('#pmsg').textContent='로그인했어요. 이제 제출할 수 있어요.'}
 function gBtns(){document.querySelectorAll('.gbtn').forEach(el=>{
-  if(gLive()){el.textContent=GT.email;el.className='gbtn area';return}
+  if(gLive()){el.innerHTML=esc(GT.email)+' <button type="button" class="gout" onclick="gOut()">로그아웃</button>';el.className='gbtn area';return}
   el.textContent='';el.className='gbtn';if(window.google?.accounts?.id)google.accounts.id.renderButton(el,{type:'standard',theme:'outline',size:'large',text:'signin_with',locale:'ko'})})}
+function gOut(){const old=GT;GT=null;sessionStorage.removeItem('gb.gt');NOTES=null;
+  try{google.accounts.id.disableAutoSelect();if(old?.email)google.accounts.id.revoke?.(old.email,()=>{})}catch(e){}
+  const pn=$('#pname');if(pn&&old&&pn.value===old.name){pn.value='';try{localStorage.removeItem('gb.name')}catch(e){}}
+  gBtns();toast('로그아웃했어요. 다른 계정으로 로그인할 수 있어요.');if(location.hash==='#notes')route(true)}
 if(GMODE){const sc=document.createElement('script');sc.src='https://accounts.google.com/gsi/client';sc.async=true;
   sc.onload=()=>{google.accounts.id.initialize({client_id:GC.clientId,callback:onCred,auto_select:true});gBtns()};document.head.appendChild(sc);
   document.querySelectorAll('[data-notes-nav]').forEach(a=>a.textContent='풀이노트')}
@@ -507,7 +512,7 @@ async function loadNotes(){
 }
 function vNotes(){
   const who=OWNER?'학생 풀이노트':GMODE&&!NOTES?'풀이노트':'내 풀이노트';
-  const head=`<div class="run"><span>${who}</span><span>${NOTES?NOTES.length+'개':''}</span></div><h1>${who}</h1>`;
+  const head=`<div class="run"><span>${who}</span><span>${NOTES?NOTES.length+'개':''}</span></div><h1>${who}</h1>`+(GMODE&&gLive()?`<div class="area" style="margin:-6px 0 14px">${esc(GT.email)} 계정으로 보는 중 · <button type="button" class="gout" onclick="gOut()">로그아웃</button></div>`:'');
   if(GMODE&&!gLive()){setTimeout(()=>{document.querySelectorAll('.gbtn').forEach(e=>e.hidden=false);gBtns()},0);return head+`<div class="empty">구글 계정으로 로그인하면 내가 제출한 풀이노트와 선생님 코멘트를 볼 수 있어요.<div style="display:flex;justify-content:center;margin-top:14px"><span class="gbtn"></span></div></div>`}
   if(!DB&&!GMODE)return head+`<div class="empty">풀이노트를 주고받으려면 claude.ai에 로그인한 상태로 열어야 해요.<br>학생은 문항 아래 ‘태블릿으로 풀기’로 쓰고, 이 기기에 저장된 풀이를 ‘이미지로 보기’로 저장할 수 있어요.</div>`;
   if(!NOTES){loadNotes().then(n=>{NOTES=n||[];if(location.hash==='#notes')route(true)}).catch(e=>{NOTES=[];if(e?.code==='login'){GT=null}toast('풀이노트를 불러오지 못했어요');route(true)});return head+'<div class="empty">불러오는 중…</div>'}
