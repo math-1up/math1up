@@ -649,7 +649,7 @@ async function submitNote(){
   $('#psend').disabled=false;
 }
 /* ---------- 구글 계정 제출 (GitHub Pages 등 외부 주소에서) ---------- */
-const GC=window.GB_CFG||{},GMODE=!!(GC.gas&&GC.clientId);
+const GC=window.GB_CFG||{},GSITEBAD=!!(GC.site&&GC.site!==location.host&&!/^(localhost|127\.)/.test(location.hostname)),GMODE=!!(GC.gas&&GC.clientId)&&!GSITEBAD;
 let GT=null;
 try{const s=JSON.parse(sessionStorage.getItem('gb.gt')||'null');if(s&&s.exp*1000>Date.now()+60000)GT=s}catch(e){}
 const gLive=()=>GT&&GT.exp*1000>Date.now()+30000;
@@ -820,7 +820,7 @@ function taskCardS(t){const g=taskProg(t),late=t.due&&dleft(t.due)<0;
   return `<article class="task${late?' late':''}"><h3><span>${esc(t.title)}</span><small>${dday(t.due)}</small></h3>
   ${t.memo?`<div class="area">${esc(t.memo)}</div>`:''}<div class="row" style="flex-wrap:nowrap">${pbar(g.done,g.n)}<span class="area" style="white-space:nowrap">${g.done}/${g.n} · 맞힘 ${g.ok}</span></div>
   <div class="row"><a class="btn${g.done<g.n?'':' g'}" style="display:inline-flex;align-items:center;text-decoration:none" href="#${enc(t.ps)}">${g.done?g.done<g.n?'이어 풀기':'다시 보기':'풀기'}</a>${t.due?`<span class="area">마감 ${t.due.slice(5).replace('-','/')}</span>`:''}</div></article>`}
-function homeTop(){if(!GMODE)return '';let h=stuBox();
+function homeTop(){if(GSITEBAD)return `<div class="box"><b>이 사이트는 아직 구글 제출 설정 전이에요.</b> <span class="area">관리하는 선생님은 저장소의 config.js를 자기 OAuth 클라이언트 ID·Apps Script 주소·사이트 주소로 바꿔 주세요 (README 참고). 그 전까지는 문제 풀이와 채점만 이 기기에 저장돼요.</span></div>`;if(!GMODE)return '';let h=stuBox();
   if(gLive()&&!OWNER){const nc=newCm();if(nc)h+=`<div class="box" style="border-color:var(--spot)"><b>선생님이 내 풀이에 코멘트를 남겼어요 <span class="nb">${nc}</span></b> <a href="#notes" style="margin-left:8px">풀이노트에서 보기</a></div>`;
     const open=TASKS.filter(t=>!(t.due&&dleft(t.due)<-7));if(open.length)h+=`<div class="dhead" style="margin-top:18px"><h2>내 과제</h2>${stuLine()}</div><div class="tasks">${open.map(taskCardS).join('')}</div>`}
   if(gLive()&&OWNER)h+=`<div class="box"><b>선생님 계정으로 보는 중</b> <span class="area">· <a href="#tasks">과제 내기</a> · <a href="#stats">반별 오답 통계</a> · <a href="#notes">학생 풀이노트</a></span></div>`;
