@@ -304,6 +304,7 @@ function verify(token) {
   const cache = CacheService.getScriptCache(), hit = cache.get(key);
   if (hit) { const cached=JSON.parse(hit); return cached.exp>Date.now()?cached:null; }
   const r = UrlFetchApp.fetch('https://oauth2.googleapis.com/tokeninfo?id_token=' + encodeURIComponent(token), { muteHttpExceptions: true });
+  if(r.getResponseCode()===429||r.getResponseCode()>=500)throw new Error('verification unavailable');
   if (r.getResponseCode() !== 200) return null;
   const j = JSON.parse(r.getContentText());
   if (j.aud !== CLIENT_ID || String(j.email_verified) !== 'true') return null;
@@ -336,10 +337,16 @@ function sheet() {
   if (sh.getLastColumn() < HEAD.length) sh.getRange(1, 1, 1, HEAD.length).setValues([HEAD]);   // 예전 시트에 열 추가
   return sh;
 }
-function tab(name, head) {
+function tab(name, head, readOnly=false) {
   const ss = sheet().getParent();
   let sh = ss.getSheetByName(name);
-  if (!sh) { sh = ss.insertSheet(name); sh.appendRow(head); sh.setFrozenRows(1); }
+  if(!sh && readOnly)return null;
+  if(!sh){
+    try{sh=ss.insertSheet(name)}
+    catch(e){sh=ss.getSheetByName(name);if(!sh)throw e}
+    sh.getRange(1,1,1,head.length).setValues([head]);
+    sh.setFrozenRows(1);
+  }
   if(sh.getLastColumn()<head.length)sh.getRange(1,1,1,head.length).setValues([head]);
   return sh;
 }
@@ -387,9 +394,9 @@ function submit(u, q) {
 }
 
 const thread10=d=>String(d[21]||d[C.id]);
-const journal10=()=>tab('개별코칭',['제출ID','종류','시각','내용','이전필기']);
+const journal10=(readOnly=false)=>tab('개별코칭',['제출ID','종류','시각','내용','이전필기'],readOnly);
 function events10(){
-  const sh=journal10(),len=sh.getLastRow()-1;
+  const sh=journal10(true),len=sh?sh.getLastRow()-1:0;
   const result=new Map();
   if(len>0)sh.getRange(2,1,len,4).getValues().forEach(([id,kind,at,body],idx)=>{
     if(!id)return;
