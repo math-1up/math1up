@@ -1,5 +1,5 @@
 /**
- * 테마별 수학 기출 · 풀이노트 제출함 (Google Apps Script)  v6
+ * 테마별 수학 기출 · 풀이노트 제출함 (Google Apps Script)  v8
  * v4: 채점 기록(반별 오답 통계), 과제, 모범 풀이 공유
  * 학생이 구글 계정으로 로그인해 제출한 풀이를 선생님 드라이브에 학년·반별 폴더로 저장하고,
  * '풀이노트 목록' 시트에 한 줄씩 기록합니다.
@@ -17,15 +17,115 @@ const LOGH = ['시각','이메일','이름','학년','반','번호','문항번�
 const TASKH = ['ID','만든시각','제목','대상','문항','마감','메모','수업'];
 
 function doGet() {
-  return ContentService.createTextOutput('풀이노트 제출함이 동작 중이에요. (v6)');
+  return ContentService.createTextOutput('풀이노트 제출함이 동작 중이에요. (v8)');
 }
 
 // 수업별 권한은 매 요청마다 운영 저장소에서 다시 계산한다.
-const MEMBER_HEAD=['수업','계정키','이메일','학년','반','번호','이름','승인시각','신청ID'];
+const MEMBER_HEAD=['수업','계정키','이메일','학년','반','번호','이름','승인시각','신청ID','계정변경'];
 const deny6=()=>({ok:false,err:'forbidden'});
 const mail6=v=>String(v||'').trim().toLowerCase();
 const sid6=u=>Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256,'member:'+u.sub));
 const text6=v=>String(v??'').replace(/^\s*=/,"'=");
+// 학년도별 명단. 관리자가 확인한 네 열과 승인된 계정 연결만 저장한다.
+const PRE8=['학년','반','번호','이름','계정키','이메일'];
+const num8=s=>[+s.g,+s.c,+s.n].join('-');
+const school8=()=>props().getProperties().school8?JSON.parse(props().getProperties().school8):{year:0,members:'수업참여'};
+const member8=()=>tab(school8().members,MEMBER_HEAD);
+const preTab8=y=>tab('사전명단_'+y,PRE8);
+function preRows8(year){
+ if(!year)return [];
+ const rows=preTab8(year).getDataRange().getValues().slice(1).map(([g,c,n,name,key,email],i)=>({g,c,n,name,key:key||'',email:email||'',row:i+2}));
+ if(!rows.length||rows.some(s=>!schoolKey_(s))||new Set(rows.map(num8)).size!==rows.length)throw Error('roster');
+ return rows;
+}
+function student8(s){
+ if(!s||typeof s.name!=='string'||/[\x00-\x1f\x7f]/.test(s.name)||![s.g,s.c,s.n].every(v=>/^\d{1,2}$/.test(String(v))))return null;
+ const k=schoolKey_(s);if(!k)return null;
+ const [g,c,n,name]=JSON.parse(k);
+ return {g,c,n,name};
+}
+function savePre8(a,q){
+ if(!a.admin)return deny6();
+ const prev=school8(),year=Number(q.year);
+ if(!Number.isInteger(year)||year<2000||year>2100||year<prev.year||q.current!==prev.year)return {ok:false,err:'year'};
+ if(!Array.isArray(q.items)||!q.items.length||q.items.length>2000)return {ok:false,err:'invalid_list'};
+ const incoming=q.items.map(student8);
+ if(incoming.some(x=>!x)||new Set(incoming.map(num8)).size!==incoming.length)return {ok:false,err:'invalid_list'};
+ const next=!!prev.year&&year!==prev.year;
+ if(next&&q.confirmYear!==year)return deny6();
+ const rows=next?[]:preRows8(prev.year),idx=new Map(rows.map(m=>[num8(m),m]));
+ let added=0;
+ for(const m of incoming){
+   const x=idx.get(num8(m));
+   if(x&&schoolKey_(x)!==schoolKey_(m))return {ok:false,err:'number_conflict'};
+   if(!x){rows.push(m);idx.set(num8(m),m);added++}
+ }
+ if(!next){
+   const byKey=new Map(rows.filter(r=>r.key).map(r=>[r.key,num8(r)]));
+   for(const m of a.members){
+     const x=idx.get(num8(m));
+     if(!x||schoolKey_(x)!==schoolKey_(m))return {ok:false,err:'existing_member'};
+     if(!m.at)continue;
+     if((x.key&&x.key!==m.key)||(byKey.has(m.key)&&byKey.get(m.key)!==num8(x)))return {ok:false,err:'number_conflict'};
+     x.key=m.key;x.email=m.email;byKey.set(m.key,num8(x));
+   }
+ }
+ const sh=preTab8(year);
+ if(sh.getMaxRows()<rows.length+1)sh.insertRowsAfter(sh.getMaxRows(),rows.length+1-sh.getMaxRows());
+ sh.getRange(2,4,rows.length,3).setNumberFormat('@');
+ sh.getRange(2,1,rows.length,6).setValues(rows.map(m=>[m.g,m.c,m.n,m.name,m.key||'',m.email||'']));
+ SpreadsheetApp.flush();
+ props().setProperty('school8',JSON.stringify({year,members:next?'수업참여_'+year:prev.members}));
+ return {ok:true,added,total:rows.length};
+}
+function match8(a,s,subject,change,approving){
+ const year=school8().year;if(!year)return {ok:true};
+ const rows=preRows8(year),x=rows.find(t=>num8(t)===num8(s));
+ if(!x||schoolKey_(x)!==schoolKey_(s))return {ok:false,err:'not_listed'};
+ if(rows.some(t=>t.key===subject&&t!==x))return {ok:false,err:'bound'};
+ const others=member8().getDataRange().getValues().slice(1);
+ if(others.some(d=>d[1]===subject&&schoolKey_({g:d[3],c:d[4],n:d[5],name:d[6]})!==schoolKey_(s)))return {ok:false,err:'bound'};
+ const conflict=x.key&&x.key!==subject;
+ if(conflict&&!change)return {ok:false,err:'bound'};
+ if(change&&(!conflict||(approving&&!a.admin)))return deny6();
+ if(!approving&&others.some(d=>d[1]!==subject&&!d[7]&&num8({g:d[3],c:d[4],n:d[5]})===num8(s)))return {ok:false,err:'pending'};
+ if(approving){
+   if(conflict&&others.some(d=>d[1]===x.key&&num8({g:d[3],c:d[4],n:d[5]})!==num8(s)))return deny6();
+   if(conflict){
+     const sh=member8();
+     for(let i=others.length-1;i>=0;i--)if(others[i][1]===x.key)sh.deleteRow(i+2);
+   }
+   preTab8(year).getRange(x.row,5,1,2).setValues([[subject,s.email]]);
+ }
+ return {ok:true};
+}
+function approve8(a,m,change){
+ const result=match8(a,m,m.key,change,true);
+ if(!result.ok)return result;
+ const sh=member8(),d=sh.getDataRange().getValues(),i=d.findIndex(row=>row[8]===m.id&&row[1]===m.key);
+ if(i<1)return deny6();
+ sh.getRange(i+1,8).setValue(Date.now());return {ok:true};
+}
+function registerList8(a){
+ if(!a.admin)return deny6();
+ const year=school8().year,rows=preRows8(year),counts=new Map();
+ if(rows.length)for(const row of logRows()){
+   const key=row[10];if(!key)continue;
+   if(!counts.has(key))counts.set(key,new Set());
+   counts.get(key).add(row[6]);
+ }
+ const apps=new Map();
+ for(const m of a.members){
+   const k=num8(m);if(!apps.has(k))apps.set(k,[]);apps.get(k).push(m);
+ }
+ return {ok:true,year,rows:rows.map(({g,c,n,name,email,key})=>{
+   const ms=apps.get(num8({g,c,n}))||[];
+   const status=ms.some(m=>!m.at&&m.change)?'계정 변경 대기':ms.some(m=>m.at)?'승인 완료':ms.length?'승인 대기':key?'수업 미참여':'미가입';
+   return {g,c,n,name,status,email:email||ms[0]?.email||'',count:key?(counts.get(key)?.size||0):null};
+ })};
+}
+
+
 function rooms6(){
   const all=props().getProperties();
   return Object.keys(all).filter(k=>k.startsWith('room6:')).map(k=>JSON.parse(all[k]));
@@ -38,15 +138,15 @@ function access6(u){
   const can=id=>owned.some(r=>r.id===id);
   const members=[];
   if(all.length){
-    const data=tab('수업참여',MEMBER_HEAD).getDataRange().getValues();
-    data.slice(1).forEach(([room,key,email,g,c,n,name,at,id],i)=>{
+    const data=member8().getDataRange().getValues();
+    data.slice(1).forEach(([room,key,email,g,c,n,name,at,id,change],i)=>{
       if(teacher?!can(room):key!==sid)return;
-      members.push({room,key,email,g,c,n,name,at:Number(at)||0,id,row:i+2});
+      members.push({room,key,email,g,c,n,name,at:Number(at)||0,id,row:i+2,change:!!change});
     });
   }
   const joined=id=>!teacher&&all.some(r=>r.id===id&&!r.paused)&&members.some(m=>m.room===id&&m.at);
   const visible=teacher?owned:all.filter(r=>members.some(m=>m.room===r.id));
-  const list=visible.map(r=>teacher?{...r,members:members.filter(m=>m.room===r.id).map(({id,email,g,c,n,name,at})=>({id,email,g,c,n,name,at}))}:
+  const list=visible.map(r=>teacher?{...r,members:members.filter(m=>m.room===r.id).map(({id,email,g,c,n,name,at,change})=>({id,email,g,c,n,name,at,change}))}:
     {id:r.id,title:r.title,paused:r.paused,active:joined(r.id)});
   const note=d=>admin||(teacher?can(d[18])&&members.some(m=>m.key===d[19]&&m.room===d[18]&&m.at):d[19]?d[19]===sid:d[1]===u.email);
   return {u,admin,teacher,all,owned,members,sid,can,joined,note,list};
@@ -70,24 +170,27 @@ function manage6(a,q){
     if(a.members.some(m=>m.room===found.id))return {ok:false,err:'already'};
     const key=schoolKey_(q.stu);
     if(!key)return {ok:false,err:'profile_required'};
+    const checkRoster=match8(a,q.stu,a.sid,q.change===true,false);
+    if(!checkRoster.ok)return checkRoster;
     const check=syncStudy_(a.u,{stu:q.stu,delta:{}});
     if(!check.ok)return check;
-    tab('수업참여',MEMBER_HEAD).appendRow([found.id,a.sid,a.u.email,...JSON.parse(key),0,Utilities.getUuid()]);
+    member8().appendRow([found.id,a.sid,a.u.email,...JSON.parse(key),0,Utilities.getUuid(),school8().year&&q.change===true?1:0]);
     return {ok:true};
   }
   if(!r)return deny6();
   if(op==='leave'&&!a.teacher){
     const m=a.members.find(m=>m.room===r.id);
     if(!m)return deny6();
-    tab('수업참여',MEMBER_HEAD).deleteRow(m.row);return {ok:true};
+    member8().deleteRow(m.row);return {ok:true};
   }
   if(!a.can(r.id))return deny6();
   if(op==='rotate')return save({...r,code:code()});
   if(op==='pause'&&a.admin)return save({...r,paused:!!q.paused,code:code()});
   const m=a.members.find(m=>m.id===q.member&&m.room===r.id);
   if(!m)return deny6();
-  if(op==='approve'&&!m.at&&!r.paused)tab('수업참여',MEMBER_HEAD).getRange(m.row,8).setValue(Date.now());
-  else if(op==='remove')tab('수업참여',MEMBER_HEAD).deleteRow(m.row);
+  if(op==='approve'&&!m.at&&!r.paused&&!m.change)return approve8(a,m,false);
+  if(op==='change8'&&a.admin&&m.change&&!m.at&&!r.paused)return approve8(a,m,true);
+  else if(op==='remove')member8().deleteRow(m.row);
   else return deny6();
   return {ok:true};
 }
@@ -119,17 +222,20 @@ function handle6(u,q){
     }
     return list;
   };
-  const base=()=>({ok:true,teacher,admin,rooms:a.list,me:u.email,v:6,rows:rows(null,a)});
+  const base=()=>({ok:true,teacher,admin,year:school8().year,rooms:a.list,me:u.email,v:8,rows:rows(null,a)});
   const shareOK=d=>!teacher&&d[C.share]&&(d[18]?a.joined(d[18]):hit(d[C.share],q.stu||{}));
   switch(q.act){
+    case 'pre8':return registerList8(a);
+    case 'pre_save8':return savePre8(a,q);
     case 'room6':return manage6(a,q);
     case 'sync5':{
       if(teacher)return deny6();
+      if(school8().year&&a.members.some(m=>schoolKey_(m)!==schoolKey_(q.stu)))return {ok:false,err:'roster_locked'};
       const res=syncStudy_(u,q);
       if(res.ok&&a.members.length){
         const key=schoolKey_(q.stu);
         for(const m of a.members)if(schoolKey_(m)!==key)
-          tab('수업참여',MEMBER_HEAD).getRange(m.row,4,1,4).setValues([JSON.parse(key)]);
+          member8().getRange(m.row,4,1,4).setValues([JSON.parse(key)]);
       }
       return res;
     }
