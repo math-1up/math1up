@@ -918,13 +918,14 @@ function mount9(state,im,initial,draft){
     if($('#toggle9'))$('#toggle9').onclick=e=>{cv.hidden=!cv.hidden;e.currentTarget.textContent=cv.hidden?'첨삭 보기':'원본만 보기'};
     return
   }
+  let writing=false;
   const cm=$('#dcm'),save=$('#save9'),status=$('#mark9');
   if(draft!==null)cm.value=draft;
   function update(){
     const raw=JSON.stringify(ink),full=raw.length>44000||ink.length>800;
-    state.dirty=raw!==base||cm.value!==n.cm;
-    status.textContent=state.busy?'저장 중…':full?'용량 초과 · 일부 지워 주세요':state.dirty?'미저장':'저장됨';
-    save.disabled=full||state.busy||!state.dirty;
+    state.dirty=writing||raw!==base||cm.value!==n.cm;
+    status.textContent=writing?'입력 후 추가를 누르세요':state.busy?'저장 중…':full?'용량 초과 · 일부 지워 주세요':state.dirty?'미저장':'저장됨';
+    save.disabled=writing||full||state.busy||!state.dirty;
     $('#undo9').disabled=!undo.length||state.busy;$('#redo9').disabled=!redo.length||state.busy;
     cm.disabled=state.busy
   }
@@ -951,10 +952,20 @@ function mount9(state,im,initial,draft){
     }return false
   }
   cv.onpointerdown=e=>{
-    if(mode==='pan'||state.busy||pid!==null||e.button!==0)return;
+    if(writing||mode==='pan'||state.busy||pid!==null||e.button!==0)return;
     e.preventDefault();const [a,b]=point(e);
     if(mode==='erase'){const target=ink.slice().reverse().find(r=>hit(r,x(a),y(b)));if(target)change(ink.filter(r=>r!==target));return}
-    if(mode==='text'){const msg=prompt('이 위치에 남길 코멘트 (100자 이내)')?.trim();if(msg?.length>100)return toast('100자 이내로 적어 주세요');if(msg)change([...ink,['text',a,b,msg]]);return}
+    if(mode==='text'){
+      const box=document.createElement('form');
+      box.style.cssText=`position:absolute;z-index:2;left:min(${a/100}%,max(0px,100% - 350px));top:max(0px,min(${b/100}%,100% - 54px));width:min(350px,100%);padding:6px;background:#fff3d5;display:flex;gap:4px;box-shadow:0 2px 9px #0003`;
+      box.innerHTML='<input aria-label="위치 코멘트" placeholder="코멘트 입력 (100자)" maxlength="100" required style="flex:1;min-width:0;font-size:16px"><button class="btn" type="submit">추가</button><button class="btn g" type="button">취소</button>';
+      paper.append(box);const input=box.querySelector('input');
+      const finish=()=>{box.remove();writing=false;update()};
+      box.onsubmit=ev=>{ev.preventDefault();const msg=input.value.trim();if(!msg)return;finish();change([...ink,['text',a,b,msg]])};
+      box.querySelector('[type=button]').onclick=finish;
+      box.onkeydown=ev=>{if(ev.key==='Escape'){ev.stopPropagation();finish()}};
+      writing=true;update();input.focus();return
+    }
     pid=e.pointerId;cv.setPointerCapture(pid);stroke=[mode,a,b];paint()
   };
   cv.onpointermove=e=>{
