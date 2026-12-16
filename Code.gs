@@ -1,5 +1,5 @@
 /**
- * 테마별 수학 기출 · 풀이노트 제출함 (Google Apps Script)  v4
+ * 테마별 수학 기출 · 풀이노트 제출함 (Google Apps Script)  v5
  * v4: 채점 기록(반별 오답 통계), 과제, 모범 풀이 공유
  * 학생이 구글 계정으로 로그인해 제출한 풀이를 선생님 드라이브에 학년·반별 폴더로 저장하고,
  * '풀이노트 목록' 시트에 한 줄씩 기록합니다.
@@ -17,7 +17,7 @@ const LOGH = ['시각','이메일','이름','학년','반','번호','문항번�
 const TASKH = ['ID','만든시각','제목','대상','문항','마감','메모'];
 
 function doGet() {
-  return ContentService.createTextOutput('풀이노트 제출함이 동작 중이에요. (v4)');
+  return ContentService.createTextOutput('풀이노트 제출함이 동작 중이에요. (v5)');
 }
 
 function doPost(e) {
@@ -28,8 +28,13 @@ function doPost(e) {
   const teacher = TEACHER_EMAILS.map(s => s.toLowerCase()).indexOf(u.email.toLowerCase()) >= 0;
   const lock = LockService.getScriptLock();
   try {
+    if (req.act === 'sync5') {
+      if (teacher) return out({ok:false,err:'teacher'});
+      lock.waitLock(20000);
+      return out(syncStudy_(u,req));
+    }
     if (req.act === 'submit') { lock.waitLock(20000); return out(submit(u, req)); }
-    if (req.act === 'notes') return out({ ok: true, teacher: teacher, me: u.email, v: 4, rows: rows(teacher ? null : u.email) });
+    if (req.act === 'notes') return out({ ok: true, teacher: teacher, me: u.email, v: 5, rows: rows(teacher ? null : u.email) });
     if (req.act === 'boot') return out(boot(u, teacher, req.stu || {}));
     if (req.act === 'answer') { if (teacher) return out({ ok: true, skip: true }); lock.waitLock(20000); return out(answer(u, req)); }
     if (req.act === 'tasks') return out({ ok: true, tasks: tasks(teacher ? null : (req.stu || {})), mine: teacher ? [] : mine(u.email) });
@@ -62,15 +67,16 @@ function out(o) { return ContentService.createTextOutput(JSON.stringify(o)).setM
 /* 구글 로그인 토큰 확인 (토큰 발급 대상이 이 웹앱인지, 메일이 인증됐는지) */
 function verify(token) {
   if (!token) return null;
-  const key = 'tk' + Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, token)).slice(0, 40);
+  const key = 'tk5' + Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, token)).slice(0, 40);
   const cache = CacheService.getScriptCache(), hit = cache.get(key);
-  if (hit) return JSON.parse(hit);
+  if (hit) { const cached=JSON.parse(hit); return cached.exp>Date.now()?cached:null; }
   const r = UrlFetchApp.fetch('https://oauth2.googleapis.com/tokeninfo?id_token=' + encodeURIComponent(token), { muteHttpExceptions: true });
   if (r.getResponseCode() !== 200) return null;
   const j = JSON.parse(r.getContentText());
   if (j.aud !== CLIENT_ID || String(j.email_verified) !== 'true') return null;
-  if (Number(j.exp) * 1000 < Date.now()) return null;
-  const u = { email: j.email, name: j.name || j.email };
+  if (!j.sub || !j.email || !['accounts.google.com','https://accounts.google.com'].includes(j.iss) ||
+      !(Number(j.exp)*1000>Date.now())) return null;
+  const u = { sub: String(j.sub), exp: Number(j.exp)*1000, email: j.email, name: j.name || j.email };
   cache.put(key, JSON.stringify(u), 1800);
   return u;
 }
@@ -192,7 +198,7 @@ function seen(ids) {
 
 /* ---------- v4: 첫 화면에 필요한 것 한 번에 ---------- */
 function boot(u, teacher, stu) {
-  const o = { ok: true, teacher: teacher, me: u.email, v: 4, rows: rows(teacher ? null : u.email), tasks: tasks(teacher ? null : stu) };
+  const o = { ok: true, teacher: teacher, me: u.email, v: 5, rows: rows(teacher ? null : u.email), tasks: tasks(teacher ? null : stu) };
   if (!teacher) { o.mine = mine(u.email); o.shared = shared(stu); }
   return o;
 }
@@ -264,4 +270,62 @@ function shared(stu) {
     if (d[C.id] && d[C.share] && hit(d[C.share], stu)) o.push({ id: d[C.id], p: Number(d[C.p]), label: d[C.label], cm: d[C.cm], at: new Date(d[C.at]).getTime() });
   }
   return o;
+}
+
+
+// v5: personal learning snapshot. Only a verified Google subject selects a file.
+function schoolKey_(s) {
+  if (!s) return '';
+  const name = String(s.name || '').normalize('NFC').replace(/\s+/g,'');
+  const parts = [s.g,s.c,s.n].map(Number);
+  if (!name || name.length>30 || /^[=+@-]/.test(name) ||
+      !parts.every((x,i)=>Number.isInteger(x) && x>=1 && x<=[3,40,99][i])) return '';
+  return JSON.stringify(parts.concat(name));
+}
+
+function syncRows_(events) {
+  if (!events || typeof events!=='object' || Array.isArray(events) || Object.keys(events).length>24000) return false;
+  return Object.keys(events).every(k=>{
+    const item=events[k];
+    if (!/^(?:[aws](?:0|[1-9]\d{0,5})|v(?:6|16|17|18|27|29)-[12])$/.test(k) ||
+        !Array.isArray(item) || item.length!==2 || !Number.isSafeInteger(item[0]) ||
+        item[0]<1 || item[0]>Date.now()+300000) return false;
+    const v=item[1];
+    if (v===null) return true;
+    if (k[0]==='w') return v===1;
+    if (k[0]==='s') return Number.isInteger(v) && v>=0 && v<100000;
+    return Array.isArray(v) && v.length===2 && typeof v[0]==='string' &&
+      /^(?:[①-⑤]|\d{1,3})$/.test(v[0]) && typeof v[1]==='boolean';
+  });
+}
+
+function syncStudy_(u,q) {
+  const profile=schoolKey_(q.stu);
+  if (!profile || !u.sub) return {ok:false,err:'profile_required'};
+  if (!syncRows_(q.delta)) return {ok:false,err:'bad_progress'};
+  const hash=Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256,'study-v5:'+u.sub));
+  const name=hash+'.json';
+  const props5=PropertiesService.getScriptProperties();
+  const folderId=props5.getProperty('STUDY_V5');
+  const folder=folderId?DriveApp.getFolderById(folderId):DriveApp.createFolder('수학 기출 학습기록 v5');
+  if (!folderId) props5.setProperty('STUDY_V5',folder.getId());
+  const files=folder.getFilesByName(name);
+  const file=files.hasNext()?files.next():null;
+  const doc=file?JSON.parse(file.getBlob().getDataAsString('UTF-8')):{profile:profile,events:{},owner:hash};
+  if (doc.owner!==hash || files.hasNext()) return {ok:false,err:'storage_error'};
+  if (doc.profile!==profile && (!q.previous || schoolKey_(q.previous)!==doc.profile))
+    return {ok:false,err:'profile_mismatch'};
+  let changed=!file || doc.profile!==profile;
+  doc.profile=profile;
+  Object.keys(q.delta).forEach(k=>{
+    const prev=doc.events[k], item=q.delta[k];
+    if (!prev || item[0]>prev[0]) {doc.events[k]=item;changed=true;}
+  });
+  if (changed) {
+    const content=JSON.stringify(doc);
+    if (content.length>1800000) return {ok:false,err:'too_big'};
+    if (file) file.setContent(content);
+    else folder.createFile(name,content,MimeType.PLAIN_TEXT);
+  }
+  return {ok:true,v:5,events:doc.events};
 }
