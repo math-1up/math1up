@@ -11,7 +11,7 @@
 const CLIENT_ID = 'YOUR_CLIENT_ID.apps.googleusercontent.com';
 const TEACHER_EMAILS = ['teacher@example.com'];   // 전체 관리자 전용. 담당 교사는 앱에서 등록
 const ROOT_NAME = '풀이노트';
-const HEAD = ['제출시각','이메일','이름','구글이름','문항번호','문항','학생답','채점','파일ID','파일링크','선생님코멘트','코멘트시각','확인','학년','반','번호','제출횟수','공유','수업','계정키','첨삭필기'];
+const HEAD = ['제출시각','이메일','이름','구글이름','문항번호','문항','학생답','채점','파일ID','파일링크','선생님코멘트','코멘트시각','확인','학년','반','번호','제출횟수','공유','수업','계정키','첨삭필기','첫제출ID'];
 const C = { at:0, email:1, name:2, gname:3, p:4, label:5, r:6, ok:7, id:8, url:9, cm:10, cmAt:11, seen:12, g:13, c:14, n:15, cnt:16, share:17, ink:20 };
 const LOGH = ['시각','이메일','이름','학년','반','번호','문항번호','학생답','정답','첫시도','계정키','서버시각'];
 const TASKH = ['ID','만든시각','제목','대상','문항','마감','메모','수업'];
@@ -262,13 +262,16 @@ function handle6(u,q){
       const permitted=new Set(rows(null,a).map(n=>n.id));
       return q.ids.every(k=>permitted.has(k))?seen(q.ids):deny6();
     }
-    case 'coach9':case 'img':case 'comment':case 'share':case 'delete':{
+    case 'conversation10':case 'event10':case 'coach9':case 'img':case 'comment':case 'share':case 'delete':{
       const data=sheet().getDataRange().getValues(),i=findRow(data,id),d=data[i];
       if(!id||i<1)return deny6();
-      if(q.act==='img')return a.note(d)||shareOK(d)?img(u,true,id):deny6();
+      if(q.act==='img')return a.note(d)||(shareOK(d)&&!data.slice(i+1).some(r=>r[21]===thread10(d)))?img(u,true,id):deny6();
       if(!a.note(d))return deny6();
       if(q.act==='coach9')return {ok:true,ink:JSON.parse(d[C.ink]||'[]'),cm:d[C.cm]||'',cmAt:stamp9(d)};
-      if(q.act==='delete')return teacher&&!admin?deny6():del(u,admin,id);
+      if(q.act==='delete')return deny6();
+      const latest=!data.slice(i+1).some(r=>r[21]===thread10(d)&&a.note(r));
+      if(q.act==='conversation10'||q.act==='event10')return conversation10(q,d,teacher,latest);
+      if(!latest&&!(q.act==='share'&&!q.to&&teacher))return {ok:false,err:'stale'};
       if(!teacher)return deny6();
       if(q.act==='comment')return comment(q,d,i);
       const to=String(q.to||'');
@@ -285,7 +288,7 @@ function doPost(e){
   try{
     const u=verify(q.token);
     if(!u)return out({ok:false,err:'login'});
-    if(!['boot','log','tasks','notes','shared','img','coach9'].includes(q.act))lock.waitLock(20000);
+    if(!['boot','log','tasks','notes','shared','img','coach9','conversation10'].includes(q.act))lock.waitLock(20000);
     return out(handle6(u,q));
   }catch(_){return out({ok:false,err:'server'})}
   finally{if(lock.hasLock()){try{SpreadsheetApp.flush()}finally{lock.releaseLock()}}}
@@ -370,50 +373,104 @@ function submit(u, q) {
   const sh = sheet(), data = sh.getDataRange().getValues();
   const okv = q.ok === true ? '정답' : q.ok === false ? '오답' : '';
   const row = [now, u.email, text6(name), text6(u.name), p, text6(label), text6(q.r), okv, file.getId(), file.getUrl(), '', '', '', s.g, s.c, s.n, 1, '', q.room, sid6(u), ''];
-  for (let i = 1; i < data.length; i++) {
-    if (data[i][C.email] === u.email && Number(data[i][C.p]) === p && String(data[i][18]||'')===q.room && (!data[i][19]||data[i][19]===row[19])) {
-      try { DriveApp.getFileById(data[i][C.id]).setTrashed(true); } catch (e) {}
-      row[C.cm] = data[i][C.cm]; row[C.cmAt] = data[i][C.cmAt]; row[C.cnt] = (Number(data[i][C.cnt]) || 1) + 1;
-      sh.getRange(i + 1, 1, 1, row.length).setValues([row]);
-      return { ok: true, replaced: true, id: file.getId() };
+  for(let i=data.length-1;i>0;i--){
+    const d=data[i];
+    if(d[C.id]&&d[C.email]===u.email&&Number(d[C.p])===p&&String(d[18]||'')===q.room&&(!d[19]||d[19]===row[19])){
+      row[21]=thread10(d);
+      row[C.cnt]=(Number(d[C.cnt])||1)+1;
+      break;
     }
   }
+  row[21]=row[21]||file.getId();
   sh.appendRow(row);
-  return { ok: true, id: file.getId() };
+  return {ok:true,id:file.getId(),cnt:row[C.cnt]};
+}
+
+const thread10=d=>String(d[21]||d[C.id]);
+const journal10=()=>tab('개별코칭',['제출ID','종류','시각','내용','이전필기']);
+function events10(){
+  const sh=journal10(),len=sh.getLastRow()-1;
+  const result=new Map();
+  if(len>0)sh.getRange(2,1,len,4).getValues().forEach(([id,kind,at,body],idx)=>{
+    if(!id)return;
+    const list=result.get(id)||[];
+    list.push({kind,at:Number(at),body:JSON.parse(body),row:idx+2});
+    result.set(id,list);
+  });
+  return result;
+}
+function progress10(d,list){
+  let status='submitted',ask=false,readAt=0,ack=0,notice=(d[C.cm]||d[C.ink])?stamp9(d):0;
+  for(const e of list){
+    if(e.kind==='read'){ack=e.at;if(readAt<stamp9(d))readAt=e.at;continue}
+    if(e.kind==='view'){readAt=e.at;continue}
+    if(e.kind==='ask'){ask=true;continue}
+    if(e.kind==='archive')continue;
+    if(e.kind==='reply')ask=false;
+    if(['retry','done','review'].includes(e.kind))status=e.kind;
+    notice=Math.max(notice,e.at);
+  }
+  return {status,ask,readAt,notice,unread:notice>Math.max(ack,notice===stamp9(d)?readAt:0)};
+}
+function conversation10(q,d,teacher,latest){
+  const id=d[C.id],list=events10().get(id)||[],state=progress10(d,list);
+  if(q.act==='conversation10'){
+    if(q.archive){
+      const prev=list.find(e=>e.kind==='archive'&&e.row===q.archive);
+      if(!prev)return deny6();
+      const val=journal10().getRange(prev.row,1,1,5).getValues()[0];
+      if(val[0]!==id||val[1]!=='archive')return deny6();
+      return {ok:true,cm:prev.body.cm,ink:JSON.parse(val[4]||'[]')};
+    }
+    return {ok:true,latest,...state,cmAt:stamp9(d),events:list.filter(e=>e.kind!=='read'&&e.kind!=='view').map(e=>e.kind==='archive'?{kind:e.kind,row:e.row,at:e.body.cmAt}:e)};
+  }
+  const kind=q.kind,body=String(q.body||'').trim();
+  if(!(teacher?['retry','done','review','reply']:['ask','read','view']).includes(kind))return deny6();
+  if(kind==='view'){
+    if(!stamp9(d)||q.cmAt!==stamp9(d))return {ok:false,err:'stale'};
+    if(state.readAt>=q.cmAt)return {ok:true,...state};
+  }else if(kind==='read'){
+    if(!state.unread)return {ok:true,...state};
+    if(q.notice!==state.notice)return {ok:false,err:'stale'};
+  }else if(kind==='ask'||kind==='reply'){
+    if(!body||body.length>1000)return {ok:false,err:'length'};
+  }else if(!latest||state.status!==q.status)return {ok:false,err:'stale'};
+  const at=Math.max(Date.now(),state.notice+1,(list[list.length-1]?.at||0)+1);
+  const msg=['ask','reply'].includes(kind)?body:'';
+  journal10().appendRow([id,kind,at,JSON.stringify(msg),'']);
+  const event={kind,body:msg,at};
+  return {ok:true,...progress10(d,list.concat(event)),event};
 }
 
 function rows(email,a) {
-  const data = sheet().getDataRange().getValues(), outR = [];
+  const data = sheet().getDataRange().getValues(), outR = [], groups=new Map(),ev=events10();
   for (let i = 1; i < data.length; i++) {
     const d = data[i];
     if (!d[C.id] || !a.note(d)) continue;
     if (email && d[C.email] !== email) continue;
-    outR.push({ room:String(d[18]||''), at: new Date(d[C.at]).getTime(), email: d[C.email], name: d[C.name], p: Number(d[C.p]), label: d[C.label], r: d[C.r],
+    const key=thread10(d),group=groups.get(key)||[];
+    groups.set(key,group);
+    group.push({ ...progress10(d,ev.get(d[C.id])||[]), room:String(d[18]||''), at: new Date(d[C.at]).getTime(), email: d[C.email], name: d[C.name], p: Number(d[C.p]), label: d[C.label], r: d[C.r],
       ok: d[C.ok] === '정답' ? true : d[C.ok] === '오답' ? false : null, id: d[C.id], hasInk: !!d[C.ink], cm: d[C.cm],
       cmAt: d[C.cmAt] ? new Date(d[C.cmAt]).getTime() : 0, seen: d[C.seen] === '확인',
       g: Number(d[C.g]) || 0, c: Number(d[C.c]) || 0, n: Number(d[C.n]) || 0, cnt: Number(d[C.cnt]) || 1, share: String(d[C.share] || '') });
+  }
+  for(const group of groups.values()){
+    const last=group.pop();
+    last.history=group;
+    outR.push(last);
   }
   return outR.sort((a, b) => b.at - a.at);
 }
 function findRow(data, id) { for (let i = 1; i < data.length; i++) if (data[i][C.id] === id) return i; return -1; }
 
 function img(u, teacher, id) {
-  const data = sheet().getDataRange().getValues(), i = findRow(data, id);
-  if (i < 0 || !(teacher || data[i][C.email] === u.email || data[i][C.share])) return { ok: false, err: 'forbidden' };
+  if(!teacher)return {ok:false,err:'forbidden'};
   const b = DriveApp.getFileById(id).getBlob();
   return { ok: true, src: 'data:image/png;base64,' + Utilities.base64Encode(b.getBytes()) };
 }
 
 /* 학생(본인) 또는 선생님이 제출한 풀이 삭제: 드라이브 파일은 휴지통으로, 시트 줄은 삭제 */
-function del(u, teacher, id) {
-  const sh = sheet(), data = sh.getDataRange().getValues(), i = findRow(data, id);
-  if (i < 0) return { ok: true, gone: true };
-  if (!(teacher || data[i][C.email] === u.email)) return { ok: false, err: 'forbidden' };
-  try { DriveApp.getFileById(id).setTrashed(true); } catch (e) {}
-  sh.deleteRow(i + 1);
-  return { ok: true };
-}
-
 function stamp9(d){return d[C.cmAt]?new Date(d[C.cmAt]).getTime():0}
 function comment(q,d,i) {
   const prev=stamp9(d);
@@ -428,8 +485,12 @@ function comment(q,d,i) {
     ink=q.ink.length?JSON.stringify(q.ink):'';
     if(ink.length>44000)return {ok:false,err:'too_big'};
   }
-  const sh=sheet(),now=new Date(Math.max(Date.now(),prev+1));
+  const log=events10().get(d[C.id])||[];
+  const sh=sheet(),now=new Date(Math.max(Date.now(),prev+1,(log[log.length-1]?.at||0)+1));
   const update=[text6(q.cm).slice(0,2000),now,'확인',...d.slice(13,20),ink];
+  if(d[C.cm]||d[C.ink]){
+    journal10().appendRow([d[C.id],'archive',Date.now(),JSON.stringify({cm:d[C.cm]||'',cmAt:prev}),d[C.ink]||'']);
+  }
   sh.getRange(i+1,11,1,11).setValues([update]);
   const at=sh.getRange(i+1,12).getValues()[0][0];
   return {ok:true,cmAt:new Date(at).getTime(),hasInk:!!ink};
@@ -502,9 +563,11 @@ function share(id, to) {
   return { ok: true };
 }
 function shared(shareOK) {
-  const data = sheet().getDataRange().getValues(), o = [];
-  for (let i = 1; i < data.length; i++) {
-    const d = data[i];
+  const data = sheet().getDataRange().getValues(), o = [],used=new Set();
+  for(let i=data.length-1;i>0;i--){
+    const d=data[i],key=thread10(d);
+    if(used.has(key))continue;
+    used.add(key);
     if (d[C.id] && shareOK(d)) o.push({ id: d[C.id], p: Number(d[C.p]), label: d[C.label], at: new Date(d[C.at]).getTime() });
   }
   return o;
