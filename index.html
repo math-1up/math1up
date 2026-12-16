@@ -274,6 +274,19 @@ details.cl summary{cursor:pointer;font-weight:700;font-size:14px;display:flex;ga
 .paper9{position:relative;background:white;box-shadow:0 0 0 1px var(--rule)}
 .paper9 img{width:100%;display:block}
 .paper9 canvas{position:absolute;inset:0;width:100%;height:100%;user-select:none}
+.strip10,.talk10{background:#edf4f6;color:#193951;padding:12px;border-radius:8px;overflow-wrap:anywhere}
+.strip10 strong{font-size:14px}
+.strip10 .row,.bar10,.rounds10{display:flex;align-items:center;flex-wrap:wrap;gap:7px;margin:8px 0}
+.strip10 .btn,.bar10 .btn,.rounds10 .btn{font-size:14px;padding:6px 10px}
+.talk10{margin:10px 0 16px}
+.talk10 .row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:10px}
+.talk10 textarea{flex:1;min-width:min(210px,100%);background:white}
+.msg10{white-space:pre-wrap;overflow-wrap:anywhere;background:#fff8e9;color:#422f0e;border-left:3px solid #be772b;padding:8px 12px;margin:8px 0}
+.dlg .in.wide10{max-width:1640px}
+.pair10{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.pair10 .row,#image10 .row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0}
+.pair10 select,#rev10{max-width:100%;padding:7px}
+@media(max-width:680px){.pair10{grid-template-columns:1fr}.pair10 section+section{border-top:2px solid var(--ink);padding-top:15px}}
 </style>
 </head>
 <body>
@@ -584,7 +597,7 @@ function openP(i){
   if(sh.length){const d=document.createElement('div');d.className='rec';d.innerHTML=`<b>선생님이 고른 모범 풀이</b>${sh.map((x,k)=>`<a href="#" data-sopen="${esc(x.id)}">모범 풀이 ${k+1} 보기</a>`).join('')}`;$('#dlgin .tags').after(d)}
 }
 let DLGN=false;
-const closeP=()=>{if(!leave9())return;$('#dlg').classList.remove('on');if(DLGN){DLGN=false;if(view==='notes')route(true)}};
+const closeP=()=>{if(!leave9())return;$('#dlgin').classList.remove('wide10');$('#dlg').classList.remove('on');if(DLGN){DLGN=false;if(view==='notes')route(true)}};
 
 /* ---------- 풀이노트 (tablet handwriting) ---------- */
 const COLS=['#111111','#1f4fd6','#d9381e'],NW=1000;
@@ -652,19 +665,19 @@ const draftKey=i=>'note.'+i;
 function stuGet(){const s=store.get('stu',null)||{};if(!s.name)s.name=store.get('name','');return s}
 function stuFill(){const s=stuGet();$('#sg').value=s.g||'';$('#sc').value=s.c||'';$('#sn').value=s.n||'';$('#pname').value=s.name||(GT?.name||'')}
 function stuRead(){const s={g:$('#sg').value,c:$('#sc').value.replace(/\D/g,''),n:$('#sn').value.replace(/\D/g,''),name:$('#pname').value.trim()};if(!GMODE||studyProfile(s)){store.set('stu',s);store.set('name',s.name)}return s}
-async function openPad(i){
-  N.i=i;const d=store.get(draftKey(i),null);N.strokes=d?unpack(d.s):[];N.img=await loadSprite(i);N.ih=N.img?Math.round(N.img.h*760/522):0;
+async function openPad(i,options={}){
+  N.i=i;const d=options.fresh?null:store.get(draftKey(i),null);N.strokes=d?unpack(d.s):[];N.img=await loadSprite(i);N.ih=N.img?Math.round(N.img.h*760/522):0;
   N.H=Math.max(d?.H||0,N.ih+1000);N.dirty=false;N.cur=null;HIST=[];REDO=[];MAPC=null;V.x=0;V.y=-16;V.z=1;
   $('#ptitle').textContent=label(P[i])+' 풀이';stuFill();
   document.querySelectorAll('.stu select,#sc,#sn').forEach(e=>e.hidden=!GMODE);
   $('#pad').classList.add('on');document.body.style.overflow='hidden';
   const qc=$('#pqv canvas');if(N.img){qc.width=760;qc.height=N.ih;qc.getContext('2d').drawImage(N.img.im,0,N.img.y,522,N.img.h,0,0,760,N.ih)}$('#pqv').hidden=true;
   padDraw();
-  if(GMODE){document.querySelectorAll('.gbtn').forEach(e=>e.hidden=false);gBtns();stuFill();roomPad()}
+  if(GMODE){document.querySelectorAll('.gbtn').forEach(e=>e.hidden=false);gBtns();stuFill();roomPad();if(options.room)$("#roomPad").value=options.room}
   const tip='두 손가락으로 밀면 이동, 벌리면 확대돼요. 펜을 쓰면 손가락 하나로도 이동해요. 오른쪽 지도를 누르면 그 위치로 가요. 아래로 계속 쓰면 종이가 저절로 늘어나요.';
   $('#pmsg').textContent=GMODE?(gLive()?tip:'제출하려면 먼저 구글 계정으로 로그인해요. '+tip):DB?tip:'이 화면에서는 온라인 제출을 지원하지 않아요. 풀이는 이 기기에 저장되고, ‘이미지로 보기’로 사진 저장할 수 있어요.';
 }
-function closePad(){saveDraft();$('#pad').classList.remove('on');document.body.style.overflow='';redraw(N.i)}
+function closePad(){if(view==='notes'&&!NOTES)route(true);saveDraft();$('#pad').classList.remove('on');document.body.style.overflow='';redraw(N.i)}
 function saveDraft(){if(N.i<0||!N.dirty)return;store.set(draftKey(N.i),{s:pack(N.strokes),H:N.H,t:Date.now()});N.dirty=false}
 const wpos=e=>{const r=cv.getBoundingClientRect(),k=K();return [Math.round((e.clientX-r.left)/k+V.x),Math.round((e.clientY-r.top)/k+V.y)]};
 function eraseAt(p){const before=N.strokes.length;N.strokes=N.strokes.filter(s=>{const b=bb(s);if(p[0]<b[0]-14||p[0]>b[2]+14||p[1]<b[1]-14||p[1]>b[3]+14)return true;return !s.pts.some(q=>Math.abs(q[0]-p[0])<14&&Math.abs(q[1]-p[1])<14)});if(N.strokes.length!==before){N.cur.hit=true;MAPC=null;later()}}
@@ -753,7 +766,7 @@ async function submitNote(){
     $('#psend').disabled=true;$('#pmsg').textContent='제출하는 중…';
     try{const c=document.createElement('canvas');await renderNote(c,N.i,N.strokes,N.H,1);
       await gcall({act:'submit',room:rid==='legacy'?'':rid,p:N.i,label:label(P[N.i]),name,grade:st.g,cls:st.c,no:st.n,r:tries[N.i]?.r||'',ok:tries[N.i]?tries[N.i].ok:null,png:c.toDataURL('image/png')});
-      saveDraft();NOTES=null;$('#pmsg').textContent='제출했어요. 선생님 코멘트는 ‘풀이노트’ 메뉴에서 볼 수 있어요. 고쳐서 다시 제출하면 이전 제출을 바꿔 줘요.';toast('풀이노트를 제출했어요')}
+      saveDraft();NOTES=null;$('#pmsg').textContent='제출했어요. 선생님 코멘트는 ‘풀이노트’ 메뉴에서 볼 수 있어요. 다시 제출해도 기존 풀이와 첨삭은 회차별로 남아요.';toast('풀이노트를 제출했어요')}
     catch(err){$('#pmsg').textContent=err?.code==='login'?'로그인이 만료됐어요. 다시 로그인한 뒤 제출해 주세요.':'제출하지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요. 풀이는 이 기기에 저장돼 있어요.';if(err?.code==='login'){GT=null;gBtns()}}
     $('#psend').disabled=false;return;
   }
@@ -804,23 +817,134 @@ let GTEACH=false;
 async function gImg(id){const j=await gcall({act:'img',id,stu:stuGet()});return j.src}
 let NLOAD=0;
 const mapRows=rows=>rows.map(r=>({...r,gm:1,g:r.g||0,c:r.c||0,n:r.n||0,cnt:r.cnt||1,cmAt:r.cmAt||0,share:r.share||''}));
-const newCm=()=>{if(OWNER||!NOTES)return 0;const cs=store.get('cmseen',{});return NOTES.filter(n=>(n.cm||n.hasInk)&&n.cmAt>(cs[n.id]||0)).length};
-function navBadge(){const nw=NOTES?(OWNER?NOTES.filter(n=>!n.seen).length:newCm()):0;document.querySelectorAll('[data-notes-nav]').forEach(a=>a.innerHTML='풀이노트'+(nw?`<span class="nb">${nw}</span>`:''));
+const rounds10=n=>[...(n.history||[]),n];
+const status10={submitted:'제출',retry:'다시 풀기 요청',done:'해결 완료',review:'검토 중',ask:'학생 질문',reply:'선생님 답변',archive:'이전 첨삭'};
+const pending10=n=>rounds10(n).some(x=>x.ask);
+const unread10=n=>rounds10(n).some(x=>x.unread);
+const feedback10=n=>!!(n.hasInk||n.cm);
+const receipt10=n=>feedback10(n)?n.readAt>=n.cmAt?'첨삭 열람':'첨삭 미열람':'';
+const tag10=n=>[n.cnt+'차',status10[n.status]||'제출',OWNER?receipt10(n):n.unread?'새 소식':'',n.ask?'답변 대기':''].filter(Boolean).join(' · ');
+const apply10=(n,s)=>{for(const key of ['status','ask','readAt','notice','unread'])n[key]=s[key];navBadge()};
+function updateCm10(n){n.notice=n.cmAt;n.unread=feedback10(n);const tag=$('#dlgin .bar10 strong');if(tag&&coach9?.n===n)tag.textContent=tag10(n)}
+async function read10(n,notice){
+  if(OWNER||!notice||!n.unread)return;
+  try{const res=await gcall({act:'event10',kind:'read',id:n.id,notice});if((n.notice||0)<=notice)apply10(n,res)}
+  catch(e){toast(e.code==='stale'?'새 내용이 있어요. 새로고침해 주세요':'열람 기록을 저장하지 못했어요')}
+}
+async function view10(n,data){
+  if(OWNER||!data?.cmAt||data.cmAt<=n.readAt||(!data.ink.length&&!data.cm))return;
+  try{const res=await gcall({act:'event10',kind:'view',id:n.id,cmAt:data.cmAt});if((n.notice||0)<=res.notice)apply10(n,res)}
+  catch(e){toast('열람 기록을 저장하지 못했어요. 다시 열어 주세요')}
+}
+function strip10(n,k){
+  const prev=(n.history||[]).filter(x=>OWNER?x.ask:x.unread);
+  return `<div class="strip10"><strong>${esc(tag10(n))}</strong>
+  ${prev.length?`<div>${prev.map(x=>x.cnt+'차').join(', ')} · ${OWNER?'답변 대기':'새 소식'}</div>`:''}
+  <div class="row"><button type="button" class="btn g" data-hist10="${k}">${OWNER?'코칭 기록 · 답변':'코칭 기록 · 질문하기'}</button>
+  ${n.history?.length?`<button class="btn g" type="button" data-cmp10="${k}">풀이 비교</button>`:''}</div></div>`
+}
+function retry10(n,fresh){
+  if(!n||OWNER)return;
+  if(n.room&&!ROOMS.some(r=>r.active&&r.id===n.room)){toast('현재 참여 중인 수업에서만 다시 제출할 수 있어요');return}
+  if(fresh&&store.get(draftKey(n.p),null)&&!confirm('제출 기록은 그대로 남습니다. 이 기기에서 작성 중인 초안은 새 풀이를 쓰면 바뀝니다. 빈 종이를 열까요?'))return;
+  if(!leave9())return;
+  if(DLGN)closeP();
+  openPad(n.p,{room:n.room||'legacy',fresh})
+}
+async function panel10(el,n,archive){
+  el.innerHTML='<p class="area">풀이를 불러오는 중…</p>';
+  const [src,data]=await Promise.all([gImg(n.id),gcall(archive?{act:'conversation10',id:n.id,archive}:{act:'coach9',id:n.id})]);
+  const im=new Image();im.src=src;im.alt=n.cnt+'차 풀이';await im.decode();
+  if(!el.isConnected)return;
+  el.innerHTML=`<div class="row"><b>${n.cnt}차 ${archive?'이전 첨삭':esc(status10[n.status]||'제출')}</b><span class="area">${when(n.at)} · ${n.ok===true?'정답':n.ok===false?'오답':'채점 안 함'}</span>
+    ${data.ink.length?'<button type="button" class="lnk">원본만 보기</button>':''}</div>
+    ${data.cm?`<p class="msg10">${esc(data.cm)}</p>`:''}<div class="paper9"><canvas aria-label="첨삭"></canvas></div>`;
+  mount9({n},im,data.ink,null,el.querySelector('.paper9'));
+  const toggle=el.querySelector('button');
+  if(toggle)toggle.onclick=()=>{const cv=el.querySelector('canvas');cv.hidden=!cv.hidden;toggle.textContent=cv.hidden?'첨삭 보기':'원본만 보기'};
+  return data
+}
+async function history10(k,compare=false,idx,archive=0){
+  const root=NOTES?.[k];if(!root||!leave9())return;
+  const all=rounds10(root),focus=all.findIndex(x=>OWNER?x.ask:x.unread);
+  idx=idx??(compare||focus<0?all.length-1:focus);
+  const n=all[idx],state=coach9={n,k,dirty:false,busy:false};
+  DLGN=true;
+  const dlg=$('#dlg'),box=$('#dlgin');
+  box.classList.toggle('wide10',compare);
+  box.innerHTML=`<div class="top"><b>${esc(stuLab(root))} · ${esc(root.label)} · ${compare?'풀이 비교':'코칭 기록'}</b><button class="btn g" type="button" id="dlgx">닫기</button></div>
+  <div class="row rounds10">${all.map((r,i)=>`<button type="button" class="btn ${i===idx&&!compare?'':'g'}" data-round10="${i}">${esc(tag10(r))}</button>`).join('')}
+  ${all.length>1?`<button class="btn ${compare?'':'g'}" type="button" data-cmp10="${k}">풀이 비교</button>`:''}</div>
+  <p class="area">${esc(root.room?roomName(root.room):'기존 제출함')} · 보관 중인 풀이 ${all.length}개${all[0].cnt>1?' · 기록 보관을 시작하기 전 회차는 표시되지 않아요.':''}</p>
+  <div id="body10"></div>`;
+  dlg.classList.add('on');dlg.scrollTop=0;
+  box.querySelectorAll('[data-round10]').forEach(b=>b.onclick=()=>history10(k,false,+b.dataset.round10));
+  const body=$('#body10');
+  if(compare){
+    const option=i=>all.map((r,j)=>`<option value="${j}" ${i===j?'selected':''}>${r.cnt}차 · ${when(r.at)}</option>`).join('');
+    body.innerHTML=`<div class="pair10">${[all.length-2,all.length-1].map((i,j)=>`<section><select aria-label="${j?'오른쪽':'왼쪽'} 회차">${option(i)}</select><div></div></section>`).join('')}</div>`;
+    body.querySelectorAll('select').forEach(sel=>{
+      const load=()=>{const panel=document.createElement('div');sel.nextElementSibling.replaceWith(panel);const target=all[+sel.value];panel10(panel,target).then(data=>view10(target,data)).catch(()=>panel.textContent='다시 선택해 주세요.')};
+      sel.onchange=load;load()
+    });return
+  }
+  body.innerHTML='<p class="area">코칭 기록을 불러오는 중…</p>';
+  try{
+    const log=await gcall({act:'conversation10',id:n.id});
+    if(coach9!==state)return;
+    apply10(n,log);
+    const current=box.querySelector(`[data-round10="${idx}"]`);
+    const refreshLabel=()=>{if(coach9===state)current.textContent=tag10(n)};
+    refreshLabel();
+    const revisions=log.events.filter(e=>e.kind==='archive'),msgs=log.events.filter(e=>e.kind!=='archive');
+    body.innerHTML=`<div class="bar10 row">
+    ${log.latest&&OWNER?`<button class="btn g" data-gn="${k}" type="button">첨삭하기</button>${['retry','done','review'].filter(t=>t!==n.status&&(t!=='review'||['done','retry'].includes(n.status))).map(t=>`<button type="button" class="btn g" data-action10="${t}">${t==='review'?'검토 재개':status10[t]}</button>`).join('')}`:''}
+    ${!OWNER&&log.latest?`<button class="btn" type="button" data-gre="${k}">다시 풀기</button>`:''}
+    ${OWNER&&receipt10(n)?`<span>${receipt10(n)}${n.readAt>=n.cmAt?' · '+when(n.readAt):''}</span>`:''}</div>
+    <section class="talk10"><b>${n.cnt}차 · 질문과 답변</b>
+    ${msgs.map(e=>`<div class="msg10"><small>${status10[e.kind]} · ${when(e.at)}</small>${e.body?'<br>'+esc(e.body):''}</div>`).join('')}
+    <div class="row"><textarea class="cm" id="msg10" maxlength="1000" placeholder="${OWNER?'학생에게 답변을 남겨 주세요':'궁금한 부분을 선생님께 질문하세요'}"></textarea><button type="button" class="btn" data-action10="${OWNER?'reply':'ask'}">${OWNER?'답변 보내기':'질문하기'}</button></div></section>
+    ${revisions.length?`<label>첨삭 이력 <select id="rev10"><option value="0">최종 첨삭</option>${revisions.map((e,i)=>`<option value="${e.row}" ${archive===e.row?'selected':''}>수정 전 ${i+1} · ${when(e.at)}</option>`).join('')}</select></label>`:''}
+    <div id="image10"></div>`;
+    if($('#rev10'))$('#rev10').onchange=e=>history10(k,false,idx,+e.target.value);
+    const input=$('#msg10');input.oninput=()=>state.dirty=!!input.value.trim();
+    body.querySelectorAll('[data-action10]').forEach(b=>b.onclick=async()=>{
+      const kind=b.dataset.action10,chat=['ask','reply'].includes(kind);
+      if(state.busy)return;
+      if(chat&&!input.value.trim()){input.focus();return}
+      if(!chat&&state.dirty){toast('작성한 답변을 먼저 보내 주세요');return}
+      state.busy=true;input.disabled=true;b.disabled=true;
+      try{
+        const res=await gcall({act:'event10',id:n.id,kind,status:n.status,body:chat?input.value:''});
+        apply10(n,res);state.dirty=false;state.busy=false;toast(chat?'보냈어요':status10[kind]);history10(k,false,idx)
+      }catch(e){state.busy=false;input.disabled=false;b.disabled=false;toast(e.code==='stale'?'기록이 바뀌었어요. 새로고침해 주세요':'저장하지 못했어요. 다시 시도해 주세요')}
+    });
+    const data=await panel10($('#image10'),n,archive);
+    if(state!==coach9||archive||!data)return;
+    if(data.cmAt!==log.cmAt){toast('새 소식이 있어요. 기록을 다시 열어 주세요');return}
+    if(!OWNER){if(log.unread)await read10(n,log.notice);else await view10(n,data);refreshLabel()}
+    else if(n===root)gSeen([n])
+  }catch(e){if(coach9===state)($('#image10')||body).textContent='기록을 불러오지 못했어요. 회차를 다시 선택해 주세요.'}
+}
+
+const newCm=()=>OWNER||!NOTES?0:NOTES.filter(unread10).length;
+function navBadge(){const nw=NOTES?(OWNER?NOTES.filter(n=>!n.seen||pending10(n)).length:newCm()):0;document.querySelectorAll('[data-notes-nav]').forEach(a=>a.innerHTML='풀이노트'+(nw?`<span class="nb">${nw}</span>`:''));
   if(!GMODE)return;accountBar();const nt=$('#navtask'),ns=$('#navstat');nt.hidden=!(gLive()&&(OWNER||TASKS.length));ns.hidden=!(gLive()&&OWNER);
   const left=OWNER?0:TASKS.filter(t=>{const g=taskProg(t);return g.done<g.n&&!(t.due&&dleft(t.due)<0)}).length;nt.innerHTML='과제'+(left?`<span class="nb">${left}</span>`:'')}
 function groupStu(){const m=new Map();for(const n of NOTES){let s=m.get(n.email);if(!s){s={email:n.email,name:n.name,g:n.g,c:n.c,n:n.n,items:[],nw:0};m.set(n.email,s)}s.items.push(n);if(!n.seen)s.nw++}return [...m.values()]}
 const stuLab=s=>(s.g?`${s.g}학년 `:'')+(s.c?`${s.c}반 `:'')+(s.n?`${s.n}번 `:'')+(s.name||'');
 const when=t=>new Date(t).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'});
-function gCard(n,withWho){const k=NOTES.indexOf(n),cmSeen=store.get('cmseen',{}),newCm=!OWNER&&(n.cm||n.hasInk)&&n.cmAt>(cmSeen[n.id]||0);
+function gCard(n,withWho){const k=NOTES.indexOf(n),newCm=!OWNER&&unread10(n);
   return `<article class="nc ${OWNER&&!n.seen||newCm?'new':''}"><button class="th" data-gn="${k}" type="button" aria-label="${esc(n.label)} 풀이 크게 보기"><img data-gimg="${k}" alt=""></button>
-  <div><b class="serif">${esc(n.label||'')}</b>${OWNER&&!n.seen?'<span class="badge">새 풀이</span>':''}${newCm?'<span class="badge">새 첨삭</span>':''}
+  <div><b class="serif">${esc(n.label||'')}</b>${OWNER&&!n.seen?'<span class="badge">새 풀이</span>':''}${newCm?'<span class="badge">새 소식</span>':''}
   <div class="area">${n.room?esc(roomName(n.room))+' · ':''}${withWho?esc(stuLab(n))+' · ':''}${when(n.at)}${n.cnt>1?` · 다시 제출 ${n.cnt-1}회`:''} · ${n.ok===true?'<span class="ok">정답</span>':n.ok===false?`오답(${esc(n.r)})`:'채점 안 함'}</div></div>
-  ${OWNER||n.hasInk?`<button type="button" class="btn g" data-gn="${k}">${OWNER?n.hasInk?'첨삭 수정':'풀이에 첨삭하기':'선생님 첨삭 보기'}</button>`:''}
+  ${strip10(n,k)}
+  ${OWNER||feedback10(n)?`<button type="button" class="btn g" data-gn="${k}">${OWNER?n.hasInk?'첨삭 수정':'풀이에 첨삭하기':'선생님 첨삭 보기'}</button>`:''}
   ${OWNER?`<textarea maxlength="2000" class="cm" data-gcm="${k}" placeholder="코멘트를 적고 저장해요">${esc(n.cm||'')}</textarea>
-  <div class="row"><button class="btn g" data-gcs="${k}" type="button">${n.seen?'코멘트 저장':'확인하고 저장'}</button>${ADMIN6?`<button class="lnk" data-gdel="${k}" type="button">삭제</button>`:''}
+  <div class="row"><button class="btn g" data-gcs="${k}" type="button">${n.seen?'코멘트 저장':'확인하고 저장'}</button>
   <select data-gsh="${k}" aria-label="모범 풀이로 공유">${(n.room?[['','모범 풀이 공유 안 함'],['room','이 수업에만 공유']]:[['','모범 풀이 공유 안 함'],...(n.g&&n.c?[[n.g+'-'+n.c,`${n.g}학년 ${n.c}반에 공유`]]:[]),...(n.g?[[String(n.g),`${n.g}학년 전체에 공유`]]:[]),['전체','모든 학생에게 공유']]).map(([v,l])=>`<option value="${esc(v)}"${n.share===v?' selected':''}>${l}</option>`).join('')}</select></div>`
   :`<div class="cmv ${n.cm?'':'none'}">${n.cm?'선생님: '+esc(n.cm):n.hasInk?'풀이 위에 첨삭이 있어요':'아직 선생님 코멘트가 없어요'}</div>
-  <div class="row"><button class="btn g" data-pad="${n.p}" type="button">풀이 열기</button><button class="btn g" data-gre="${k}" type="button">지우고 다시 풀기</button><button class="lnk" data-gdel="${k}" type="button">제출 삭제</button></div>`}</article>`}
+  <div class="row"><button class="btn g" data-resume10="${k}" type="button">초안 열기</button><button class="btn" data-gre="${k}" type="button">다시 풀기</button></div>`}</article>`}
 function vNotesG(head){
   if(!OWNER&&SHARED.length){const sh=`<div class="dhead" style="margin-top:28px"><h2>선생님이 고른 모범 풀이</h2><span class="area">이름 없이 공유돼요</span></div><div class="ncards">${SHARED.map(x=>`<article class="nc"><button class="th" data-sopen="${esc(x.id)}" type="button"><img data-simg="${esc(x.id)}" alt=""></button><div><b class="serif">${esc(x.label||'')}</b></div><div class="row"><a class="btn g" style="display:inline-flex;align-items:center;text-decoration:none" href="#p-${x.p}">문항 보기</a></div></article>`).join('')}</div>`;
     head=head;const own=NOTES.length?vNotesG2(head):head+'<div class="empty">아직 제출한 풀이노트가 없어요. 문항 아래 ‘태블릿으로 풀기’로 풀고 제출해 보세요.</div>';return own+sh}
@@ -828,10 +952,9 @@ function vNotesG(head){
 function vNotesG2(head){
   if(!NOTES.length)return head+`<div class="empty">${OWNER?'아직 제출된 풀이노트가 없어요. 학생이 문항 아래 ‘태블릿으로 풀기’에서 쓰고 제출하면 여기에 모여요.':'제출한 풀이노트가 없어요. 문항 아래 ‘태블릿으로 풀기’로 풀고 제출해 보세요.'}</div>`;
   const tb=`<button class="btn g" id="grefresh" type="button">새로고침</button>`;
-  if(!OWNER){const me=NOTES[0],cs=store.get('cmseen',{}),newc=NOTES.filter(n=>(n.cm||n.hasInk)&&n.cmAt>(cs[n.id]||0)).length;
-    setTimeout(()=>{const c=store.get('cmseen',{});NOTES.forEach(n=>{if(n.cm&&!n.hasInk)c[n.id]=n.cmAt});store.set('cmseen',c);navBadge()},0);
-    return head+`<div class="tools"><span>${esc(stuLab(me))} · 제출 ${NOTES.length}문항${newc?` · 새 첨삭 ${newc}개`:''}</span><span style="margin-left:auto">${tb}</span></div>
-    <p class="area">다시 풀고 싶으면 ‘지우고 다시 풀기’를 눌러요. 제출한 풀이가 선생님 목록에서도 지워지고 빈 종이가 열려요. 고쳐서 같은 문항을 다시 제출해도 이전 제출이 바뀌어요.</p>
+  if(!OWNER){const me=NOTES[0],newc=newCm();
+    return head+`<div class="tools"><span>${esc(stuLab(me))} · 제출 ${NOTES.length}문항${newc?` · 새 소식 ${newc}개`:''}</span><span style="margin-left:auto">${tb}</span></div>
+    <p class="area">다시 풀기는 빈 종이를 열어요. 제출한 풀이와 첨삭은 그대로 남습니다. 코칭 기록에서 회차별 질문과 답변을 확인하세요.</p>
     <div class="ncards">${NOTES.map(n=>gCard(n)).join('')}</div>`}
   const S=groupStu(),nw=NOTES.filter(n=>!n.seen).length,gs=[...new Set(S.map(s=>s.g||0))].sort((a,b)=>(a||99)-(b||99));
   if(F.gg===undefined)F.gg=gs.length===1?String(gs[0]):'';
@@ -840,26 +963,32 @@ function vNotesG2(head){
   const tools=`<div class="tools"><span class="seg">${gbtn('','전체',nw)}${gs.map(g=>gbtn(String(g),g?g+'학년':'미입력',S.filter(s=>(s.g||0)===g).reduce((a,s)=>a+s.nw,0))).join('')}</span>
     <span class="n">학생 ${S.length}명 · 풀이 ${NOTES.length}개</span>
     <span style="margin-left:auto;display:flex;gap:6px">${nw?`<button class="btn" data-f="stu" data-v="__new" type="button">새 풀이 ${nw}개 모아 보기</button>`:''}${tb}</span></div>`;
+  const queues=[['__ask','답변 대기',pending10],['__read','첨삭 열람',n=>rounds10(n).some(x=>receipt10(x)==='첨삭 열람')],['__waiting','첨삭 미열람',n=>rounds10(n).some(x=>receipt10(x)==='첨삭 미열람')],['__retry','다시 풀기 요청',n=>n.status==='retry'],['__done','해결 완료',n=>n.status==='done']];
+  const reports=queues.map(([id,title,fn])=>({id,title,items:NOTES.filter(n=>(gsel===null||n.g===gsel)&&fn(n))}));
+  const filter10=`<div class="row bar10">${reports.map(r=>`<button type="button" class="btn ${F.stu===r.id?'':'g'}" data-f="stu" data-v="${r.id}">${r.title} ${r.items.length}</button>`).join('')}</div>`;
   const cl=new Map();S.filter(s=>gsel===null||(s.g||0)===gsel).forEach(s=>{const key=(s.g||0)*100+(s.c||0);if(!cl.has(key))cl.set(key,[]);cl.get(key).push(s)});
   const roster=`<div class="roster">${[...cl.keys()].sort((a,b)=>a-b).map(key=>{const ss=cl.get(key).sort((a,b)=>(a.n||99)-(b.n||99)||String(a.name).localeCompare(b.name)),g=Math.floor(key/100),c=key%100,cn=ss.reduce((a,s)=>a+s.nw,0);
     return `<section class="cls"><h3><span>${g?g+'학년 ':''}${c?c+'반':'반 미입력'}${cn?`<span class="nb">${cn}</span>`:''}</span><small>${ss.length}명</small></h3><ul>${ss.map(s=>`<li><button class="${F.stu===s.email?'on':''}" data-f="stu" data-v="${esc(s.email)}" type="button"><span class="no">${s.n||'–'}</span>${esc(s.name||s.email)}<span class="ct">${s.items.length}</span>${s.nw?`<span class="nb">${s.nw}</span>`:''}</button></li>`).join('')}</ul></section>`}).join('')||'<p class="area">이 학년에 제출한 학생이 없어요.</p>'}</div>`;
   let det='';
-  if(F.stu==='__new'){const it=NOTES.filter(n=>!n.seen);det=`<div class="dhead"><h2>새로 올라온 풀이</h2><span class="area">${it.length}개 · 오래된 순</span>${it.length?`<button class="lnk" data-gall="__new" type="button">모두 확인으로 표시</button>`:''}</div>${it.length?`<div class="ncards">${it.slice().reverse().map(n=>gCard(n,1)).join('')}</div>`:'<div class="empty">새 풀이를 모두 확인했어요.</div>'}`}
+  const report=reports.find(r=>r.id===F.stu);
+  if(report){det=`<div class="dhead"><h2>${report.title} · ${report.items.length}문항</h2></div><div class="ncards">${report.items.map(n=>gCard(n,1)).join('')||'해당 기록이 없어요.'}</div>`}
+  else if(F.stu==='__new'){const it=NOTES.filter(n=>!n.seen);det=`<div class="dhead"><h2>새로 올라온 풀이</h2><span class="area">${it.length}개 · 오래된 순</span>${it.length?`<button class="lnk" data-gall="__new" type="button">모두 확인으로 표시</button>`:''}</div>${it.length?`<div class="ncards">${it.slice().reverse().map(n=>gCard(n,1)).join('')}</div>`:'<div class="empty">새 풀이를 모두 확인했어요.</div>'}`}
   else{const s=S.find(x=>x.email===F.stu);
-    det=s?`<div class="dhead"><h2>${esc(stuLab(s))}</h2><span class="area">${esc(s.email)} · 제출 ${s.items.length}문항${s.nw?` · 새 풀이 ${s.nw}개`:''}</span>${s.nw?`<button class="lnk" data-gall="${esc(s.email)}" type="button">모두 확인으로 표시</button>`:''}</div><div class="ncards">${s.items.map(n=>gCard(n)).join('')}</div>`
+    det=s?`<div class="dhead"><h2>${esc(stuLab(s))}</h2><span class="area">${esc(s.email)} · 제출 ${s.items.length}문항 · 총 ${s.items.reduce((a,n)=>a+rounds10(n).length,0)}회 · 해결 ${s.items.filter(n=>n.status==="done").length}문항${s.nw?` · 새 풀이 ${s.nw}개`:''}</span>${s.nw?`<button class="lnk" data-gall="${esc(s.email)}" type="button">모두 확인으로 표시</button>`:''}</div><div class="ncards">${s.items.map(n=>gCard(n)).join('')}</div>`
     :`<div class="empty">왼쪽 반 목록에서 학생 이름을 누르면 그 학생이 제출한 풀이가 여기에 나와요.<br>빨간 숫자는 아직 확인하지 않은 새 풀이 수예요.</div>`}
-  return head+tools+`<div class="nlay ${F.stu?'sel':''}">${roster}<div class="detail">${det}</div></div>`;
+  return head+tools+filter10+`<div class="nlay ${F.stu?'sel':''}">${roster}<div class="detail">${det}</div></div>`;
 }
 async function gPaint(){const ims=[...document.querySelectorAll('img[data-gimg]:not([data-done]),img[data-simg]:not([data-done])')];let q=0;
   const work=async()=>{while(q<ims.length){const im=ims[q++];im.dataset.done=1;const id=im.dataset.simg||NOTES?.[+im.dataset.gimg]?.id;if(!id)continue;try{im.src=await gImg(id)}catch(e){im.alt='불러오지 못함'}}};
   await Promise.all([work(),work(),work(),work()])}
 function gSeen(list){const ids=list.filter(n=>!n.seen).map(n=>n.id);if(!ids.length)return Promise.resolve();list.forEach(n=>n.seen=true);navBadge();return gcall({act:'seen',ids}).catch(()=>{})}
-async function gOpen(k){const n=NOTES[k];if(!n||!leave9())return;DLGN=true;
+async function gOpen(k){const n=NOTES[k];if(!n||!leave9())return;DLGN=true;$('#dlgin').classList.remove('wide10');
   const card=document.querySelector(`[data-gcm="${k}"]`),draft=card&&card.value!==card.defaultValue?card.value:null;
   const state=coach9={n,k,dirty:false,busy:false};
   const list=OWNER?(F.stu==='__new'?NOTES.filter(x=>!x.seen||x===n):NOTES.filter(x=>x.email===n.email)):NOTES,pos=list.indexOf(n);
   $('#dlgin').innerHTML=`<div class="top"><b class="serif">${esc(stuLab(n))} · ${esc(n.label||'')}</b><span style="display:flex;gap:6px">${pos>0?`<button class="btn g" data-gn="${NOTES.indexOf(list[pos-1])}" type="button">← 이전</button>`:''}${pos<list.length-1?`<button class="btn g" data-gn="${NOTES.indexOf(list[pos+1])}" type="button">다음 →</button>`:''}<button class="btn g" id="dlgx" type="button">닫기</button></span></div>
   <div class="area">${when(n.at)}${n.cnt>1?` · 다시 제출 ${n.cnt-1}회`:''} · ${n.ok===true?'정답':n.ok===false?`오답(${esc(n.r)})`:'채점 안 함'} · <a href="#p-${n.p}">문항 보기</a></div>
+  <div class="row bar10"><strong>${esc(tag10(n))}</strong><button type="button" class="btn g" data-hist10="${k}">${OWNER?'코칭 기록 · 답변':'코칭 기록 · 질문하기'}</button>${n.history?.length?`<button type="button" class="btn g" data-cmp10="${k}">풀이 비교</button>`:''}</div>
   <p class="area" id="dload">풀이와 첨삭을 불러오는 중…</p>`;
   $('#dlg').classList.add('on');$('#dlg').scrollTop=0;
   if(OWNER)gSeen([n]);
@@ -870,26 +999,26 @@ async function gOpen(k){const n=NOTES[k];if(!n||!leave9())return;DLGN=true;
     if(draft!==null&&data.cmAt!==n.cmAt)throw {code:'stale'};
     Object.assign(n,{cm:data.cm,cmAt:data.cmAt,hasInk:!!data.ink.length});
     mount9(state,im,data.ink,draft);
-    if(!OWNER){const c=store.get('cmseen',{});c[n.id]=n.cmAt;store.set('cmseen',c);navBadge()}
+    if(!OWNER){await view10(n,data);if(coach9===state)$('#dlgin .bar10 strong').textContent=tag10(n)}
   }catch(e){if(state===coach9&&$('#dload'))$('#dload').textContent=e.code==='stale'?'다른 곳에서 수정했어요. 작성한 글을 복사하고 새로고침해 주세요.':'풀이를 불러오지 못했어요. 닫고 다시 열어 주세요.'}
 }
 let coach9=null;
 function leave9(){
-  if(coach9?.busy){toast('첨삭 저장 중입니다');return false}
-  if(coach9?.dirty&&!confirm('저장하지 않은 첨삭을 버리고 나갈까요?'))return false;
+  if(coach9?.busy){toast('기록을 저장하고 있어요');return false}
+  if(coach9?.dirty&&!confirm('저장하지 않은 글이나 첨삭을 버리고 나갈까요?'))return false;
   coach9=null;return true
 }
 addEventListener('beforeunload',e=>{if(coach9?.dirty){e.preventDefault();e.returnValue=''}});
-function mount9(state,im,initial,draft){
+function mount9(state,im,initial,draft,panel=null){
   const {n}=state,tools={red:'🔴 빨강',blue:'🔵 파랑',mark:'형광펜',text:'글쓰기',erase:'지우개',pan:'스크롤'};
-  $('#dload').outerHTML=`${OWNER?`<textarea class="cm" id="dcm" maxlength="2000" placeholder="학생에게 전할 총평">${esc(n.cm)}</textarea>
+  if(!panel)$('#dload').outerHTML=`${OWNER?`<textarea class="cm" id="dcm" maxlength="2000" placeholder="학생에게 전할 총평">${esc(n.cm)}</textarea>
   <div class="area">글쓰기를 고르고 풀이 위를 눌러 보세요. 지우개는 한 획씩 지워요. 모범 풀이에는 첨삭이 공개되지 않아요.</div>
   <div class="tools9">${Object.entries(tools).map(([key,label])=>`<button type="button" data-tool9="${key}">${label}</button>`).join('')}
   <button type="button" id="undo9">실행 취소</button><button type="button" id="redo9">다시 실행</button>
   <span role="status" id="mark9"></span><button type="button" id="save9">첨삭 저장</button></div>`:
   `${n.cm?`<p class="cmv" style="white-space:pre-wrap">선생님 · ${esc(n.cm)}</p>`:''}${initial.length?'<div class="tools9"><button type="button" id="toggle9">원본만 보기</button></div>':''}`}
   <div class="paper9"><canvas aria-label="선생님 첨삭"></canvas></div>`;
-  const paper=$('.paper9');paper.prepend(im);
+  const paper=panel||$('.paper9');paper.prepend(im);
   const cv=paper.querySelector('canvas'),ctx=cv.getContext('2d'),W=cv.width=Math.min(1400,im.naturalWidth),H=cv.height=Math.round(W*im.naturalHeight/im.naturalWidth),u=W/850;
   let ink=initial.slice(),undo=[],redo=[],mode='red',stroke=null,pid=null,base=JSON.stringify(initial);
   const boxes=new Map(),x=v=>v*W/10000,y=v=>v*H/10000;
@@ -913,6 +1042,7 @@ function mount9(state,im,initial,draft){
   }
   function paint(){ctx.clearRect(0,0,W,H);boxes.clear();ink.forEach(draw);if(stroke)draw(stroke)}
   paint();
+  if(panel){cv.style.pointerEvents='none';return}
   if(!OWNER){
     cv.style.pointerEvents='none';
     if($('#toggle9'))$('#toggle9').onclick=e=>{cv.hidden=!cv.hidden;e.currentTarget.textContent=cv.hidden?'첨삭 보기':'원본만 보기'};
@@ -980,7 +1110,7 @@ function mount9(state,im,initial,draft){
     const v=cm.value.trim();state.busy=true;update();
     try{
       const res=await gcall({act:'comment',id:n.id,cm:v,ink,baseAt:n.cmAt});
-      Object.assign(n,{cm:v,cmAt:res.cmAt,hasInk:res.hasInk,seen:true});base=JSON.stringify(ink);
+      Object.assign(n,{cm:v,cmAt:res.cmAt,hasInk:res.hasInk,seen:true});base=JSON.stringify(ink);updateCm10(n);
       cm.value=cm.defaultValue=v;navBadge();toast('첨삭을 저장했어요')
     }catch(e){alert(({stale:'다른 곳에서 먼저 수정했습니다. 새로고침 후 확인해 주세요.',login:'다시 로그인해 주세요.',forbidden:'제출물이 변경되었거나 권한이 없습니다.'})[e.code]||'저장하지 못했습니다. 다시 시도해 주세요.')}
     finally{state.busy=false;update()}
@@ -988,11 +1118,7 @@ function mount9(state,im,initial,draft){
 }
 
 async function gSaveCm(k,inDlg){const n=NOTES[k],el=inDlg?$('#dcm'):document.querySelector(`[data-gcm="${k}"]`),v=el.value.trim();
-  try{const saved=await gcall({act:'comment',id:n.id,cm:v,baseAt:n.cmAt});n.cm=v;n.cmAt=saved.cmAt;n.seen=true;navBadge();toast('저장했어요');if(!inDlg)route(true);else el.defaultValue=v}catch(e){toast(e?.code==='login'?'다시 로그인해 주세요':e?.code==='stale'?'다른 곳에서 수정했어요. 새로고침해 주세요':e?.code==='gone'?'학생이 삭제한 풀이예요':'저장하지 못했어요')}}
-async function gDel(k,b,again){const n=NOTES[k];if(!b.dataset.ok){b.dataset.ok=1;b.dataset.t=b.textContent;b.textContent='한 번 더 누르면 삭제';b.classList.add('warn');setTimeout(()=>{if(b.isConnected){delete b.dataset.ok;b.textContent=b.dataset.t;b.classList.remove('warn')}},4000);return}
-  b.disabled=true;try{await gcall({act:'delete',id:n.id});NOTES.splice(k,1);navBadge();toast(again?'제출한 풀이를 지웠어요. 새로 풀어 보세요':'삭제했어요');
-    if(again){try{localStorage.removeItem(profileKey+draftKey(n.p))}catch(e){}route(true);openPad(n.p)}else route(true)}
-  catch(e){b.disabled=false;toast(e?.code==='login'?'다시 로그인해 주세요':'삭제하지 못했어요. 서버 코드가 최신인지 확인해 주세요')}}
+  try{const saved=await gcall({act:'comment',id:n.id,cm:v,baseAt:n.cmAt});n.cm=v;n.cmAt=saved.cmAt;updateCm10(n);n.seen=true;navBadge();toast('저장했어요');if(!inDlg)route(true);else el.defaultValue=v}catch(e){toast(e?.code==='login'?'다시 로그인해 주세요':e?.code==='stale'?'다른 곳에서 수정했어요. 새로고침해 주세요':e?.code==='gone'?'학생이 삭제한 풀이예요':'저장하지 못했어요')}}
 function gRefresh(){NOTES=null;if(view==='notes')route(true)}
 document.addEventListener('visibilitychange',()=>{if(GMODE&&!document.hidden&&view==='notes'&&NOTES&&Date.now()-NLOAD>60000&&![...document.querySelectorAll('textarea.cm')].some(t=>t.value!==t.defaultValue)&&!$('#dlg').classList.contains('on'))gRefresh()});
 
@@ -1621,15 +1747,17 @@ function redraw(i){
 }
 
 document.addEventListener('click',e=>{
-  const t=e.target.closest('[data-vpick],[data-vchk],#hsave,#hedit,[data-tadd],#tsave,[data-tdel],[data-tset],#lrefresh,#topset,#weakset,[data-sopen],[data-gn],[data-gcs],[data-gdel],[data-gre],[data-gall],#grefresh,[data-pad],[data-note],[data-cms],[data-pick],[data-chk],[data-reset],[data-x],[data-s],[data-open],[data-mv],[data-f],#more,#copy,#clrs,#clrw,#recset,#takeset,#opencode,#dlgx,#opentoc,#closetoc');
+  const t=e.target.closest('[data-vpick],[data-vchk],#hsave,#hedit,[data-tadd],#tsave,[data-tdel],[data-tset],#lrefresh,#topset,#weakset,[data-sopen],[data-gn],[data-gcs],[data-resume10],[data-hist10],[data-cmp10],[data-gre],[data-gall],#grefresh,[data-pad],[data-note],[data-cms],[data-pick],[data-chk],[data-reset],[data-x],[data-s],[data-open],[data-mv],[data-f],#more,#copy,#clrs,#clrw,#recset,#takeset,#opencode,#dlgx,#opentoc,#closetoc');
   if(!t){if(e.target.id==='dlg'||e.target.closest('#dlg a[href^="#t-"]'))closeP();return}
   if(t.dataset.vpick){vGrade(t.dataset.vpick,t.dataset.v)}
   else if(t.dataset.vchk){vGrade(t.dataset.vchk,$('#vin-'+t.dataset.vchk).value)}
   else if(window.v4Click&&v4Click(t,e)){}
   else if(t.dataset.gn){gOpen(+t.dataset.gn)}
   else if(t.dataset.gcs){gSaveCm(+t.dataset.gcs,!!t.dataset.dlg)}
-  else if(t.dataset.gdel){gDel(+t.dataset.gdel,t,false)}
-  else if(t.dataset.gre){gDel(+t.dataset.gre,t,true)}
+  else if(t.dataset.hist10)history10(+t.dataset.hist10)
+  else if(t.dataset.cmp10)history10(+t.dataset.cmp10,true)
+  else if(t.dataset.resume10)retry10(NOTES[+t.dataset.resume10],false)
+  else if(t.dataset.gre)retry10(NOTES[+t.dataset.gre],true)
   else if(t.dataset.gall){const l=t.dataset.gall==='__new'?NOTES.filter(n=>!n.seen):NOTES.filter(n=>n.email===t.dataset.gall);gSeen(l).then(()=>{toast('확인으로 표시했어요');route(true)})}
   else if(t.id==='grefresh')gRefresh();
   else if(t.dataset.pad){closeP();openPad(+t.dataset.pad)}
