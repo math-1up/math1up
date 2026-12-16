@@ -11,8 +11,8 @@
 const CLIENT_ID = 'YOUR_CLIENT_ID.apps.googleusercontent.com';
 const TEACHER_EMAILS = ['teacher@example.com'];   // 전체 관리자 전용. 담당 교사는 앱에서 등록
 const ROOT_NAME = '풀이노트';
-const HEAD = ['제출시각','이메일','이름','구글이름','문항번호','문항','학생답','채점','파일ID','파일링크','선생님코멘트','코멘트시각','확인','학년','반','번호','제출횟수','공유','수업','계정키'];
-const C = { at:0, email:1, name:2, gname:3, p:4, label:5, r:6, ok:7, id:8, url:9, cm:10, cmAt:11, seen:12, g:13, c:14, n:15, cnt:16, share:17 };
+const HEAD = ['제출시각','이메일','이름','구글이름','문항번호','문항','학생답','채점','파일ID','파일링크','선생님코멘트','코멘트시각','확인','학년','반','번호','제출횟수','공유','수업','계정키','첨삭필기'];
+const C = { at:0, email:1, name:2, gname:3, p:4, label:5, r:6, ok:7, id:8, url:9, cm:10, cmAt:11, seen:12, g:13, c:14, n:15, cnt:16, share:17, ink:20 };
 const LOGH = ['시각','이메일','이름','학년','반','번호','문항번호','학생답','정답','첫시도','계정키','서버시각'];
 const TASKH = ['ID','만든시각','제목','대상','문항','마감','메모','수업'];
 
@@ -262,14 +262,15 @@ function handle6(u,q){
       const permitted=new Set(rows(null,a).map(n=>n.id));
       return q.ids.every(k=>permitted.has(k))?seen(q.ids):deny6();
     }
-    case 'img':case 'comment':case 'share':case 'delete':{
+    case 'coach9':case 'img':case 'comment':case 'share':case 'delete':{
       const data=sheet().getDataRange().getValues(),i=findRow(data,id),d=data[i];
       if(!id||i<1)return deny6();
       if(q.act==='img')return a.note(d)||shareOK(d)?img(u,true,id):deny6();
       if(!a.note(d))return deny6();
+      if(q.act==='coach9')return {ok:true,ink:JSON.parse(d[C.ink]||'[]'),cm:d[C.cm]||'',cmAt:stamp9(d)};
       if(q.act==='delete')return teacher&&!admin?deny6():del(u,admin,id);
       if(!teacher)return deny6();
-      if(q.act==='comment')return comment(q);
+      if(q.act==='comment')return comment(q,d,i);
       const to=String(q.to||'');
       if(to&&(d[18]?to!=='room':!admin||!/^(전체|[1-3](-[0-9]{1,2})?)$/.test(to)))return deny6();
       return share(id,to);
@@ -284,7 +285,7 @@ function doPost(e){
   try{
     const u=verify(q.token);
     if(!u)return out({ok:false,err:'login'});
-    if(!['boot','log','tasks','notes','shared','img'].includes(q.act))lock.waitLock(20000);
+    if(!['boot','log','tasks','notes','shared','img','coach9'].includes(q.act))lock.waitLock(20000);
     return out(handle6(u,q));
   }catch(_){return out({ok:false,err:'server'})}
   finally{if(lock.hasLock()){try{SpreadsheetApp.flush()}finally{lock.releaseLock()}}}
@@ -368,7 +369,7 @@ function submit(u, q) {
     label.replace(/[\\/:*?"<>|]/g, ' ') + ' ' + Utilities.formatDate(now, Session.getScriptTimeZone(), 'yyyyMMdd-HHmm') + '.png'));
   const sh = sheet(), data = sh.getDataRange().getValues();
   const okv = q.ok === true ? '정답' : q.ok === false ? '오답' : '';
-  const row = [now, u.email, text6(name), text6(u.name), p, text6(label), text6(q.r), okv, file.getId(), file.getUrl(), '', '', '', s.g, s.c, s.n, 1, '', q.room, sid6(u)];
+  const row = [now, u.email, text6(name), text6(u.name), p, text6(label), text6(q.r), okv, file.getId(), file.getUrl(), '', '', '', s.g, s.c, s.n, 1, '', q.room, sid6(u), ''];
   for (let i = 1; i < data.length; i++) {
     if (data[i][C.email] === u.email && Number(data[i][C.p]) === p && String(data[i][18]||'')===q.room && (!data[i][19]||data[i][19]===row[19])) {
       try { DriveApp.getFileById(data[i][C.id]).setTrashed(true); } catch (e) {}
@@ -388,7 +389,7 @@ function rows(email,a) {
     if (!d[C.id] || !a.note(d)) continue;
     if (email && d[C.email] !== email) continue;
     outR.push({ room:String(d[18]||''), at: new Date(d[C.at]).getTime(), email: d[C.email], name: d[C.name], p: Number(d[C.p]), label: d[C.label], r: d[C.r],
-      ok: d[C.ok] === '정답' ? true : d[C.ok] === '오답' ? false : null, id: d[C.id], cm: d[C.cm],
+      ok: d[C.ok] === '정답' ? true : d[C.ok] === '오답' ? false : null, id: d[C.id], hasInk: !!d[C.ink], cm: d[C.cm],
       cmAt: d[C.cmAt] ? new Date(d[C.cmAt]).getTime() : 0, seen: d[C.seen] === '확인',
       g: Number(d[C.g]) || 0, c: Number(d[C.c]) || 0, n: Number(d[C.n]) || 0, cnt: Number(d[C.cnt]) || 1, share: String(d[C.share] || '') });
   }
@@ -413,11 +414,25 @@ function del(u, teacher, id) {
   return { ok: true };
 }
 
-function comment(q) {
-  const sh = sheet(), data = sh.getDataRange().getValues(), i = findRow(data, String(q.id || ''));
-  if (i < 0) return { ok: false, err: 'gone' };
-  sh.getRange(i + 1, C.cm + 1, 1, 3).setValues([[text6(q.cm).slice(0, 2000), new Date(), '확인']]);
-  return { ok: true };
+function stamp9(d){return d[C.cmAt]?new Date(d[C.cmAt]).getTime():0}
+function comment(q,d,i) {
+  const prev=stamp9(d);
+  if(q.baseAt!==undefined&&q.baseAt!==prev)return {ok:false,err:'stale'};
+  let ink=d[C.ink]||'';
+  if(q.ink!==undefined){
+    if(q.baseAt===undefined||!Array.isArray(q.ink)||q.ink.length>800||
+        !q.ink.every(r=>Array.isArray(r)&&r.length>=3&&['red','blue','mark','text'].includes(r[0])&&
+        (r[0]==='text'?r.length===4&&typeof r[3]==='string'&&r[3].length<=100:r.length%2===1)&&
+        r.slice(1,r[0]==='text'?3:r.length).every(x=>Number.isInteger(x)&&x>=0&&x<=10000)))
+      return {ok:false,err:'bad_ink'};
+    ink=q.ink.length?JSON.stringify(q.ink):'';
+    if(ink.length>44000)return {ok:false,err:'too_big'};
+  }
+  const sh=sheet(),now=new Date(Math.max(Date.now(),prev+1));
+  const update=[text6(q.cm).slice(0,2000),now,'확인',...d.slice(13,20),ink];
+  sh.getRange(i+1,11,1,11).setValues([update]);
+  const at=sh.getRange(i+1,12).getValues()[0][0];
+  return {ok:true,cmAt:new Date(at).getTime(),hasInk:!!ink};
 }
 function seen(ids) {
   const sh = sheet(), data = sh.getDataRange().getValues(), want = Object.create(null);
@@ -490,7 +505,7 @@ function shared(shareOK) {
   const data = sheet().getDataRange().getValues(), o = [];
   for (let i = 1; i < data.length; i++) {
     const d = data[i];
-    if (d[C.id] && shareOK(d)) o.push({ id: d[C.id], p: Number(d[C.p]), label: d[C.label], cm: d[C.cm], at: new Date(d[C.at]).getTime() });
+    if (d[C.id] && shareOK(d)) o.push({ id: d[C.id], p: Number(d[C.p]), label: d[C.label], at: new Date(d[C.at]).getTime() });
   }
   return o;
 }
