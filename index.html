@@ -806,12 +806,31 @@ function gOut(){if(!leave9())return;
 }
 if(GMODE){const sc=document.createElement('script');sc.src='https://accounts.google.com/gsi/client';sc.async=true;
   sc.onload=()=>{google.accounts.id.initialize({client_id:GC.clientId,callback:onCred,auto_select:false});gBtns()};
-  if(gLive())setTimeout(gBoot,0);document.head.appendChild(sc);
+  if(gLive())setTimeout(()=>{if(!BOOTED)gBoot()},0);document.head.appendChild(sc);
   document.querySelectorAll('[data-notes-nav]').forEach(a=>a.textContent='풀이노트')}
+// Retry reads only. A lost response to a submission must never create another attempt.
+async function read11(url,opts,validate,session){
+  for(let i=0;;i++){
+    if(session&&session!==GT)throw {code:'session'};
+    const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),25000);
+    try{
+      const r=await fetch(url,{...opts,signal:controller.signal});
+      if(!r.ok)throw {code:[408,429].includes(r.status)||r.status>=500?'server':'http'};
+      const j=await r.json();
+      if(session&&session!==GT)throw {code:'session'};
+      return validate(j)
+    }catch(e){
+      if(i>=2||!(e instanceof TypeError||e instanceof SyntaxError||e?.name==='AbortError'||e?.code==='server'))throw e
+    }finally{clearTimeout(timer)}
+    await new Promise(resolve=>setTimeout(resolve,(i+1)*850+Math.random()*450))
+  }
+}
 async function gcall(body,keep){
   if(!gLive())throw {code:'login'};
-  const r=await fetch(GC.gas,{method:'POST',keepalive:!!keep,headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({...body,token:GT.token})});
-  const j=await r.json();if(!j.ok)throw {code:j.err||'server'};return j;
+  const opts={method:'POST',keepalive:!!keep,headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({...body,token:GT.token})};
+  const check=j=>{if(!j?.ok)throw {code:j?.err||'server'};return j};
+  if(['boot','notes','log','pre8','coach9','conversation10','tasks','img','shared'].includes(body.act))return read11(GC.gas,opts,check,GT);
+  return check(await (await fetch(GC.gas,opts)).json())
 }
 let GTEACH=false;
 async function gImg(id){const j=await gcall({act:'img',id,stu:stuGet()});return j.src}
@@ -1119,7 +1138,7 @@ function mount9(state,im,initial,draft,panel=null){
 
 async function gSaveCm(k,inDlg){const n=NOTES[k],el=inDlg?$('#dcm'):document.querySelector(`[data-gcm="${k}"]`),v=el.value.trim();
   try{const saved=await gcall({act:'comment',id:n.id,cm:v,baseAt:n.cmAt});n.cm=v;n.cmAt=saved.cmAt;updateCm10(n);n.seen=true;navBadge();toast('저장했어요');if(!inDlg)route(true);else el.defaultValue=v}catch(e){toast(e?.code==='login'?'다시 로그인해 주세요':e?.code==='stale'?'다른 곳에서 수정했어요. 새로고침해 주세요':e?.code==='gone'?'학생이 삭제한 풀이예요':'저장하지 못했어요')}}
-function gRefresh(){NOTES=null;if(view==='notes')route(true)}
+function gRefresh(){if(notesFlight11||BOOTING)return;notesError11=false;saved11=NOTES;NOTES=null;if(view==='notes')route(true)}
 document.addEventListener('visibilitychange',()=>{if(GMODE&&!document.hidden&&view==='notes'&&NOTES&&Date.now()-NLOAD>60000&&![...document.querySelectorAll('textarea.cm')].some(t=>t.value!==t.defaultValue)&&!$('#dlg').classList.contains('on'))gRefresh()});
 
 /* teacher & student lists */
@@ -1134,11 +1153,15 @@ async function loadNotes(){
 }
 function vNotes(){
   const who=OWNER?'학생 풀이노트':GMODE&&!NOTES?'풀이노트':'내 풀이노트';
-  const head=`<div class="run"><span>${who}</span><span>${NOTES?NOTES.length+'개':''}</span></div><h1>${who}</h1>`;
+  let head=`<div class="run"><span>${who}</span><span>${NOTES?NOTES.length+'개':''}</span></div><h1>${who}</h1>`;
   if(GMODE&&!gLive()){setTimeout(()=>{document.querySelectorAll('.gbtn').forEach(e=>e.hidden=false);gBtns()},0);return head+`<div class="empty">구글 계정으로 로그인하면 내가 제출한 풀이노트와 선생님 코멘트를 볼 수 있어요.<div style="display:flex;justify-content:center;margin-top:14px"><span class="gbtn"></span></div></div>`}
   if(!DB&&!GMODE)return head+`<div class="empty">이 화면은 기기 저장 전용입니다. 제출은 선생님이 안내한 웹앱에서 구글 로그인 후 이용하세요.<br>학생은 문항 아래 ‘태블릿으로 풀기’로 쓰고, 이 기기에 저장된 풀이를 ‘이미지로 보기’로 저장할 수 있어요.</div>`;
+  if(GMODE){
+    if(notesError11)head+='<div class="box">풀이 목록을 갱신하지 못했어요. '+(NOTES?'이전 목록을 표시합니다. ':'')+'<button type="button" class="btn g" id="retryNotes11">다시 시도</button></div>';
+    if(!NOTES){if(notesError11)return head;fetchNotes11();return head+'<div class="empty">풀이를 불러오는 중…</div>'}
+    return vNotesG(head)
+  }
   if(!NOTES){loadNotes().then(n=>{NOTES=n||[];if(location.hash==='#notes')route(true)}).catch(e=>{NOTES=[];if(e?.code==='login'){GT=null}toast('풀이노트를 불러오지 못했어요');route(true)});return head+'<div class="empty">불러오는 중…</div>'}
-  if(GMODE)return vNotesG(head);
   if(!NOTES.length)return head+`<div class="empty">${OWNER?'아직 제출된 풀이노트가 없어요. 학생이 문항 아래 ‘태블릿으로 풀기’에서 쓰고 제출하면 여기에 모여요.':'제출한 풀이노트가 없어요.'}</div>`;
   const names=[...new Set(NOTES.map(n=>n.name))];
   const f=F.who||'';const rows=NOTES.filter(n=>!f||n.name===f);
@@ -1165,7 +1188,7 @@ async function saveCm(k){const n=NOTES[k],v=document.querySelector(`[data-cm="${
 
 
 /* ================= v4: 과제 · 반별 통계 · 리포트 · 모범 풀이 ================= */
-let TASKS=[],MINE=new Map(),SHARED=[],LOG=null,LOGAT=0,AQT=0,BOOTING=false,BOOTED=false;
+let TASKS=[],MINE=new Map(),SHARED=[],LOG=null,LOGAT=0,AQT=0,BOOTING=null,BOOTED=false;
 window.SHARED=SHARED;
 // Per-account events. A null value records a removal, including "다시 풀기".
 function studyProfile(s){
@@ -1308,7 +1331,7 @@ function accountBar(){
  for(const a of bar.querySelectorAll('a'))a.classList.toggle('here',a.hash===location.hash);
 }
 $('#accountLogout').addEventListener('click',gOut);
-$('#accountRetry').addEventListener('click',()=>location.reload());
+$('#accountRetry').addEventListener('click',()=>gBoot());
 if(GMODE){
  accountBar();
  const expire=()=>{if(!gLive()&&GT){
@@ -1530,12 +1553,59 @@ function roomPad(){
 }
 
 
-async function gBoot(){if(!GMODE||!gLive()||BOOTING)return;BOOTING=true;
-  try{const j=await gcall({act:'boot',stu:stuGet()});OWNER=j.teacher;GTEACH=j.teacher;roomState(j);LOG=null;NOTES=mapRows(j.rows||[]);NLOAD=Date.now();
-    TASKS=j.tasks||[];MINE=new Map(j.mine||[]);SHARED=j.shared||[];window.SHARED=SHARED;BOOTED=true;cloudReady=true;navBadge();if(!OWNER)syncStudy();if($('#pad').classList.contains('on'))roomPad();
-    if(['home','notes','tasks','stats','rooms','students','login','report'].includes(view))route(true)}
-  catch(e){BOOTED=true;accountBar();setCloudStatus('로그인 확인 실패 · 지금 동기화를 눌러 다시 시도하세요');if(view==='home'||view==='report')route(true);if(e?.code==='unknown_act')loadNotes().then(n=>{NOTES=n;navBadge()}).catch(()=>{})}
-  BOOTING=false}
+let ready11=false,bootError11='',notesFlight11=null,notesError11=false,saved11=null;
+function gBoot(){
+  if(!GMODE||!gLive())return;
+  const session=GT;
+  if(BOOTING?.session===session)return BOOTING.promise;
+  BOOTED=false;bootError11='';accountBar();
+  const job=BOOTING={session};
+  job.promise=(async()=>{
+    try{
+      const j=await gcall({act:'boot',stu:stuGet()});
+      if(session!==GT)return;
+      const rows=mapRows(j.rows||[]),mine=new Map(j.mine||[]);
+      OWNER=GTEACH=j.teacher;roomState(j);LOG=null;NOTES=rows;NLOAD=Date.now();
+      notesError11=false;notesFlight11=null;saved11=null;
+      TASKS=j.tasks||[];MINE=mine;SHARED=j.shared||[];window.SHARED=SHARED;cloudReady=true;
+      navBadge();if($('#pad').classList.contains('on'))roomPad()
+    }catch(e){
+      if(session!==GT)return;
+      bootError11=e?.code==='login'?'로그인 시간이 만료됐어요. 다시 로그인해 주세요.':'서버에 연결하지 못했어요. 연결을 확인해 주세요.';
+      if(e?.code==='login'){GT=null;sessionStorage.removeItem('gb.gt');roomReady=false;ADMIN6=false;OWNER=false;ROOMS=[];NOTES=null;TASKS=[];LOG=null;pre8=null;SHARED=[];window.SHARED=SHARED;gBtns()}
+      setCloudStatus(bootError11)
+    }finally{
+      if(BOOTING===job){
+        BOOTING=null;BOOTED=true;accountBar();
+        if(ready11&&['home','notes','tasks','stats','rooms','students','login','report'].includes(view))route(true);
+        if(ready11&&cloudReady&&!OWNER&&session===GT)syncStudy()
+      }
+    }
+  })();
+  return job.promise
+}
+function fetchNotes11(){
+  if(notesFlight11)return;
+  const job=notesFlight11={session:GT};
+  loadNotes().then(n=>{
+    if(notesFlight11!==job||job.session!==GT)return;
+    NOTES=n||[];saved11=null;notesError11=false
+  }).catch(e=>{
+    if(notesFlight11!==job||job.session!==GT)return;
+    NOTES=saved11;notesError11=true;
+    if(e?.code==='login')gBoot()
+  }).finally(()=>{
+    if(notesFlight11!==job)return;
+    notesFlight11=null;
+    if(job.session===GT&&location.hash==='#notes')route(true)
+  })
+}
+addEventListener('online',()=>{
+  if(!ready11){loadData11();return}
+  if(!gLive())return;
+  if(bootError11)gBoot();
+  else if(view==='notes'&&notesError11)gRefresh()
+});
 const stuOk=s=>s&&s.g&&s.c&&s.n&&s.name;
 window.qAns=function(i,r,ok,first){if(!GMODE||!gLive()||OWNER||accountKey(GT)!==profileKey)return;for(const t of TASKS)if(t.room&&t.ps.includes(i)){const m=new Map(t.progress||[]);m.set(i,ok?1:(m.get(i)||0));t.progress=[...m]}MINE.set(i,ok?1:(MINE.get(i)||0));const q=store.get('aq',[]);q.push({p:i,r,ok,first,t:Date.now()});store.set('aq',q.slice(-500));clearTimeout(AQT);AQT=setTimeout(flushAns,4000);navBadge()};
 let flushing=false;
@@ -1710,10 +1780,16 @@ function vGrade(id,r){const v=V28.items.find(x=>x.id===id);if(!v||!String(r).tri
 
 let view='';
 function route(keep){
+  if(!ready11)return;
   const h=decodeURIComponent(location.hash.slice(1));
   if(!keep)page=20;
   let v='home',html;
-  if(h.startsWith('t-')){v='theme';html=vTheme(h.slice(2))}
+  if(GMODE&&gLive()&&['notes','tasks','students','rooms','stats','login'].includes(h)&&(!BOOTED||!roomReady)){
+    v=h;
+    if(!BOOTED&&!BOOTING)gBoot();
+    html='<div class="empty" role="status">'+(bootError11?esc(bootError11)+' <button class="btn g" type="button" id="retryBoot11">다시 시도</button>':'계정과 학습 기록을 불러오는 중…')+'</div>'
+  }
+  else if(h.startsWith('t-')){v='theme';html=vTheme(h.slice(2))}
   else if(h==='all'){v='all';html=vAll()}
   else if(h==='wrong'){v='wrong';html=vWrong()}
   else if(h==='set'){v='set';html=vSet()}
@@ -1731,7 +1807,7 @@ function route(keep){
   accountBar();const y=scrollY;$('#main').innerHTML=(v==='home'||v==='report'?cloudPanel():'')+html;view=v;
   document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===v));
   toc(h.startsWith('t-')?h.slice(2):null);$('.book').classList.toggle('wide',['home','notes','tasks','stats','rooms','students','login','report','v28'].includes(v));$('#toc').classList.remove('on');
-  scrollTo(0,keep?y:0);if(v==='students')rows8();if(v==='notes'&&NOTES){if(GMODE)gPaint();else paintThumbs()}
+  scrollTo(0,keep?y:0);if(v==='students'&&roomReady&&BOOTED)rows8();if(v==='notes'&&NOTES){if(GMODE)gPaint();else paintThumbs()}
   if(GMODE&&document.querySelector('main .gbtn'))setTimeout(gBtns,0);
 }
 function refreshProgress(){
@@ -1787,14 +1863,28 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'){if($('#dlg').classL
 let qt;$('#q').addEventListener('input',()=>{clearTimeout(qt);qt=setTimeout(()=>{if(location.hash!=='#all')location.hash='all';else route()},250)});
 addEventListener('hashchange',()=>{if(!location.hash.startsWith('#p-'))closeP();route()});
 
-fetch('data.json',{cache:'no-cache'}).then(r=>r.json()).then(d=>{
+let dataFlight11=null;
+document.addEventListener('click',e=>{
+  if(e.target.id==='retryData11')loadData11();
+  if(e.target.id==='retryBoot11')gBoot();
+  if(e.target.id==='retryNotes11')gRefresh()
+});
+function loadData11(){
+  if(dataFlight11||ready11)return;
+  $('#main').innerHTML='<div class="empty" role="status">문제를 불러오는 중…</div>';
+  dataFlight11=read11('data.json',{cache:'no-cache'},d=>{
+    if(!Array.isArray(d?.probs)||!Array.isArray(d?.themes))throw {code:'server'};
+    return d
+  }).then(d=>{
   P=d.probs;TH=d.themes;
   YEARS.splice(0,YEARS.length,...Array.from(new Set(P.map(p=>p.y))).sort((a,b)=>a-b));
   document.documentElement.style.setProperty('--year-count',YEARS.length);
   TH.forEach(t=>{t.main=[];t.all=[];TM[t.c]=t});
   P.forEach((p,i)=>p.th.forEach((c,k)=>{if(!TM[c])return;TM[c].all.push(i);if(!k)TM[c].main.push(i)}));
-  wrong=new Set([...wrong].filter(i=>i<P.length));counts();route();if(cloudReady)syncStudy();
-}).catch(()=>{$('#main').innerHTML='<div class="empty">데이터를 불러오지 못했어요. 새로고침해 주세요.</div>'});
+  wrong=new Set([...wrong].filter(i=>i<P.length));counts();ready11=true;route();if(cloudReady&&!OWNER)syncStudy();
+}).catch(()=>{ready11=false;$('#main').innerHTML='<div class="empty">문제를 불러오지 못했어요. <button type="button" id="retryData11" class="btn g">다시 시도</button></div>'}).finally(()=>dataFlight11=null)
+}
+loadData11();
 }
 </script>
 </body>
