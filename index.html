@@ -45,8 +45,8 @@ button{cursor:pointer;background:none;border:0;padding:0}
 .toc a i{font-style:normal;color:var(--spot);font-weight:700;font-size:12px}
 .toc a em{font-style:normal;color:var(--mute);font-size:12px}
 .toc a.on{font-weight:700}
-.toc a.on span{border-bottom:2px solid var(--spot)}
-.toc a:hover span{text-decoration:underline}
+.toc a.on>span{border-bottom:2px solid var(--spot)}
+.toc a:hover>span{text-decoration:underline}
 .tocbtn{display:none}
 main{padding:0 max(16px,4vw) 90px}
 .run{display:flex;justify-content:space-between;gap:12px;font-size:12px;color:var(--mute);padding:12px 0 8px;border-bottom:1px solid var(--rule)}
@@ -122,8 +122,8 @@ h1{font:700 clamp(26px,3.2vw,38px)/1.2 "Noto Serif KR",serif;margin:14px 0 6px;l
 .ch h2 span{font:400 12px "Noto Sans KR",sans-serif;color:var(--mute);align-self:end}
 .ch a{display:grid;grid-template-columns:32px minmax(0,1fr) auto;gap:6px;align-items:baseline;text-decoration:none;font-size:14px;padding:3px 0}
 .ch a i{font-style:normal;color:var(--spot);font-weight:700;font-size:12px}
-.ch a span{display:flex;gap:4px;align-items:baseline}
-.ch a span::after{content:"";flex:1;border-bottom:1px dotted var(--mute);transform:translateY(-4px)}
+.ch a>span{min-width:0}
+
 .ch a em{font-style:normal;font-size:12px;color:var(--mute)}
 .ch a:hover b{text-decoration:underline}
 .ch a b{font-weight:400}
@@ -302,7 +302,7 @@ body,.serif,h1,h2,.big,.brand,.code,.ch h2,.score b,.codebox b,.ph .src,.ph .no,
 .head nav a.on{background:#006241;color:white}.head nav a.on sup{color:#ffe18a}
 .q,.row input:not([type=radio]):not([type=checkbox]),.row select{border:1px solid var(--rule);padding:8px 12px;border-radius:12px;background:var(--bg)}.q{flex:1 1 190px;font-size:14px}
 .book{max-width:1370px;grid-template-columns:246px minmax(0,1fr)}main{padding-inline:clamp(14px,2.5vw,34px)}.run{padding:18px 0 12px;border:0;font-weight:600}
-.toc{background:var(--surface);padding:20px 14px 60px;scrollbar-width:thin;border-color:var(--rule)}.toc h4{font-family:var(--sans);color:var(--spot);border-color:var(--rule)}.toc a{border-radius:9px;padding:6px}.toc a:hover,.toc a.on{background:var(--tint)}.toc a.on span{border:0}
+.toc{background:var(--surface);padding:20px 14px 60px;scrollbar-width:thin;border-color:var(--rule)}.toc h4{font-family:var(--sans);color:var(--spot);border-color:var(--rule)}.toc a{border-radius:9px;padding:6px}.toc a:hover,.toc a.on{background:var(--tint)}.toc a.on>span{border:0}
 .intro,.ch,.opener,.tools,.box,.pb,.pb:nth-child(2n),.cls,.task,.dash,.dlg .in,.frame{background:var(--surface);border:1px solid var(--rule);border-radius:20px}
 .intro,.opener,.box,.ch{box-shadow:0 4px 16px #134b3010}
 .box{margin-top:16px;padding:16px 20px}.box h2{font-size:18px}.box p{margin:4px 0}
@@ -315,7 +315,7 @@ body,.serif,h1,h2,.big,.brand,.code,.ch h2,.score b,.codebox b,.ph .src,.ph .no,
 .intro .score{justify-content:space-between;gap:8px;flex-wrap:nowrap;text-align:center}.intro .score div{flex:1;font-size:12px}.intro .score b{color:var(--spot);font-size:27px;margin-bottom:4px}
 .intro .codebox{border-color:var(--rule);border-width:1px}.intro .row{flex-wrap:nowrap}.intro .row input{width:100%}.intro .btn{flex:none}
 .contents{column-gap:16px;padding-top:18px;column-width:275px}.ch{padding:17px;margin-bottom:16px}.ch h2{border-bottom:1px solid var(--rule);padding:0 4px 11px;margin-bottom:6px;font-size:18px;align-items:center}
-.ch h2 span{background:var(--tint);color:var(--spot);border-radius:20px;padding:3px 10px;font-weight:700;white-space:nowrap}.ch a{padding:8px 4px;align-items:center;border-radius:9px;line-height:1.45}.ch a:hover{background:var(--tint)}.ch a:hover b{text-decoration:none}.ch a span:after{display:none}.ch a b{font-weight:500}.ch a em{font-variant-numeric:tabular-nums}
+.ch h2 span{background:var(--tint);color:var(--spot);border-radius:20px;padding:3px 10px;font-weight:700;white-space:nowrap}.ch a{padding:8px 4px;align-items:center;border-radius:9px;line-height:1.45}.ch a:hover{background:var(--tint)}.ch a:hover b{text-decoration:none}.ch a>span:after{display:none}.ch a b{font-weight:500}.ch a em{font-variant-numeric:tabular-nums}
 .opener{padding:24px;gap:22px}.opener .code{font-size:40px;letter-spacing:-.04em}.opener h1{font-size:clamp(23px,2.4vw,32px)}.frame{border:0;border-radius:16px;background:var(--tint);padding:16px}.frame b{color:var(--spot)}
 .yrs div{max-height:125px;gap:1px;overflow:hidden}.yrs s{min-height:1px}.yrs,.side h3{border-color:var(--rule)}
 .tools{gap:10px 18px;padding:16px;margin:14px 0}.tools .seg{border:0;flex-wrap:wrap;gap:4px;max-width:100%}.tools .seg button,.tools .seg button+button{border:1px solid var(--rule);border-radius:10px;background:var(--bg);color:var(--ink);padding:7px 10px}
@@ -464,6 +464,96 @@ body:has(#dlg.on){overflow:hidden}
 #dlgin>.top #dlgx{min-height:44px}
 #pad .pfoot [hidden],#pad .pfoot .gbtn{display:none!important}
 #receipt18:not([open]){display:none}
+</style><style>
+/* 목차의 직계 요소만 정렬하고 수식 내부의 조판은 건드리지 않는다. */
+.contents .ch h2,.toc h4{align-items:center;gap:8px;text-align:left}
+.contents .ch h2>span,.toc h4>span{align-self:center;flex:none;font-variant-numeric:tabular-nums}
+.contents .ch>a,.toc>a{grid-template-columns:32px minmax(0,1fr) 30px;gap:7px;align-items:center;text-align:left;min-height:38px}
+.contents .ch>a>i,.toc>a>i{font-variant-numeric:tabular-nums;white-space:nowrap;letter-spacing:0}
+.contents .ch>a>em,.toc>a>em{font-variant-numeric:tabular-nums;text-align:right}
+.contents .ch>a>span,.toc>a>span{display:block;min-width:0;line-height:1.55;word-break:keep-all;overflow-wrap:anywhere}
+.contents .ch>a>span>b{display:inline;white-space:normal}
+.contents .ch .math15,.toc .math15{display:inline-block;vertical-align:baseline;padding:.06em .08em;line-height:normal}
+.contents .ch>a:hover>span>b{text-decoration:none;color:#006241}
+.contents .ch>a:hover,.toc>a:hover{background:#eef7f2}
+@media(max-width:900px){.book.wide>.toc.on{display:block;z-index:48}.toc>a{min-height:44px}}
+/* 교사용 풀이노트 */
+.noteTop19,.noteHead19,.find19,.sort19,.states19,.pages19,.noteTime19{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.noteTop19,.noteHead19{justify-content:space-between}
+.noteTop19{margin:10px 0 22px}
+.noteTop19 h1{margin:0;line-height:1.35}
+.noteTop19 p,.noteHead19 p,#time19,.quiet19,.meta19,.sort19{color:var(--muted,#536864);font-size:13px}
+.noteTop19 p,.noteHead19 p{margin:4px 0 0;line-height:1.55;overflow-wrap:anywhere}
+.noteTime19 button{display:inline-flex;align-items:center;gap:7px;border:1px solid #cedfd6;background:white;color:#14523f;min-height:42px}
+.noteTime19 button:before{content:"↻";font:21px/1 Arial}
+.noteTime19 button:disabled:before{animation:spin18 .95s linear infinite}
+.desk19{display:grid;grid-template-columns:clamp(258px,25vw,316px) minmax(0,1fr);gap:20px;align-items:start;letter-spacing:-.02em}
+.people19,#items19{border-radius:18px;background:white;border:1px solid #dce8e1;min-width:0;box-shadow:0 3px 12px #133c2f06;scroll-margin-top:80px}
+.people19{position:sticky;top:68px;padding:18px;display:flex;flex-direction:column;max-height:calc(100dvh - 84px)}
+.people19 h2,.noteHead19 h2{font-size:18px;margin:0;line-height:1.45;font-weight:750;letter-spacing:-.035em}
+.people19 h2{margin-bottom:13px}
+.desk19 select,.find19 input{border:1px solid #ccdcd4;border-radius:9px;min-width:0;min-height:40px;padding:6px 9px;background:white;color:#16382f;font:500 14px var(--sans)}
+.find19{gap:7px;margin-bottom:12px}
+.find19>*{width:100%}
+#students19{overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;padding-right:2px}
+#students19 h3{font-size:13px;color:#607b6f;font-weight:650;margin:12px 0 0;border-top:1px solid #e6ede9;padding:10px 9px 4px}
+.person19{display:flex;align-items:center;gap:7px;width:100%;font-size:14px;border-radius:9px;min-height:44px;padding:7px 9px;text-align:left;font-weight:600;background:white}
+.person19 b{flex:1;overflow-wrap:anywhere;font-weight:600}
+.person19 .seat19{width:29px;color:#637871;font-size:12px;flex:none}
+.num19,.all19 span{font-size:12px;color:#587066;white-space:nowrap;margin-left:auto;font-weight:500}
+.person19[aria-pressed=true],.person19:hover{color:#006642;background:#eaf6ee}
+.person19[aria-pressed=true] b{font-weight:750}
+.fresh19,.badges19 span,.badges19 b{white-space:nowrap;padding:4px 7px;background:#eff4f1;color:#536c60;font-size:12px;line-height:1.35;border-radius:7px;font-weight:600}
+.fresh19,.badges19 .unseen19{background:#e0f3ea;color:#006440}
+.badges19 .todo19{background:#fff1d7;color:#864c0a}
+.badges19 b{background:#eff2ff;color:#465787}
+#items19{padding:20px;outline:none}
+.noteHead19{margin-bottom:15px}
+.states19{gap:6px}
+.states19 button{background:#f4f7f5;border:1px solid #e7eeea;border-radius:20px;min-height:36px;font-size:13px;line-height:1.3;color:#456156;font-weight:550;padding:6px 11px;white-space:nowrap}
+.states19 button b{font-size:12px;font-weight:700;margin-left:3px}
+.states19 button[aria-pressed=true]{background:#006241;color:white;border-color:#006241}
+.states19 button:hover{border-color:#006241}
+.sort19{margin:16px 0 7px;gap:10px}
+.sort19>span{margin-right:auto;font-variant-numeric:tabular-nums}
+.sort19 select{min-height:36px;font-size:13px}
+.rows19{border-top:1px solid #dae6de}
+.note19{border-bottom:1px solid #e5eee8}
+.open19{box-sizing:border-box;width:100%;text-align:left;display:grid;grid-template-columns:minmax(0,1fr) minmax(110px,30%) 80px;gap:14px;align-items:center;padding:16px 8px;line-height:1.55;background:white}
+.open19:hover,.open19:focus-visible{background:#f4faf7}
+.label19{display:flex;flex-direction:column;gap:3px;overflow-wrap:anywhere}
+.label19 b{font-weight:700;font-size:15px;color:#17382f;word-break:keep-all}
+.by19{font-weight:650;color:#00724f;font-size:13px}
+.badges19{display:flex;flex-wrap:wrap;gap:4px;align-items:center;justify-content:flex-start}
+.go19{font-size:13px;font-weight:700;display:inline-flex;align-items:center;justify-content:flex-end;gap:7px;color:#006241;white-space:nowrap}
+.go19 span{font:22px/1 Arial}
+.pages19{justify-content:center;margin:18px 0 0}
+.pages19 .btn[disabled]{opacity:.45}
+#dlgin .share19 select{padding:4px 7px;border:1px solid var(--rule);border-radius:7px;max-width:100%;min-height:38px;font-size:14px}
+.share19{margin:10px 0}
+@media(max-width:1050px){
+ .desk19{gap:12px}#items19,.people19{padding:14px}
+ .open19{grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;padding:14px 5px}
+ .label19,.badges19{grid-column:1}.go19{grid-column:2;grid-row:1/3}
+}
+@media(max-width:850px){
+ .desk19{grid-template-columns:minmax(0,1fr)}
+ .people19{position:static;max-height:none}
+ #students19{max-height:204px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 6px}
+ #students19 h3,.all19{grid-column:1/-1}
+ .find19{display:grid;grid-template-columns:minmax(110px,1fr) minmax(130px,2fr)}
+ .people19,#items19{scroll-margin-top:106px}
+ .noteTop19{margin:8px 0 14px}
+}
+@media(max-width:580px){
+ #students19{display:block;max-height:194px}
+ .noteTime19{width:100%;justify-content:space-between}
+ .noteHead19{gap:4px}.states19 button{font-size:12px;padding:6px 9px}
+ .open19{grid-template-columns:1fr auto;gap:8px}
+ .label19{grid-column:1/-1}.badges19{grid-column:1;grid-row:2}.go19{grid-column:2;grid-row:2}
+ .desk19 .sort19{gap:6px}.sort19 .lnk{order:3}
+ .desk19 input{font-size:16px}
+}
 </style></head>
 <body class="gate15">
 <div id="accountBar" role="region" aria-label="계정 및 수업 관리" hidden>
@@ -787,7 +877,17 @@ function sheet(ids){
 }
 function stat(ids){const d=ids.filter(i=>tries[i]),o=d.filter(i=>tries[i].ok);return {d:d.length,o:o.length}}
 
+
+let tocThemes19=null,tocMath19=false;
 function toc(cur){
+  const root=$('#toc');
+  if(tocThemes19===TH&&root.querySelector('a')&&tocMath19===!!window.katex){
+    root.querySelector('a.on')?.classList.remove('on');
+    const next=cur&&[...root.querySelectorAll('a')].find(a=>a.hash==='#t-'+cur);
+    if(next){next.classList.add('on');next.scrollIntoView({block:'nearest'})}
+    return
+  }
+  tocThemes19=TH;tocMath19=!!window.katex;
   $('#toc').innerHTML='<button class="tocbtn tocx" id="closetoc" type="button">닫기</button>'+AREAS.map(([a,n])=>{const ts=TH.filter(t=>t.c[0]===a);
     return `<h4>${esc(n)}<span>${ts.length}</span></h4>${ts.map(t=>`<a href="#t-${t.c}" class="${t.c===cur?'on':''}"><i>${t.c}</i><span>${concept(t.n)}</span><em>${t.all.length}</em></a>`).join('')}`}).join('');
   const on=$('#toc a.on');if(on)on.scrollIntoView({block:'nearest'});
@@ -1155,7 +1255,7 @@ function given17(id){
  <div class="devices17"><b>${esc(t.roomTitle||t.target||'수업 과제')}</b><span>${t.due?'마감 '+esc(t.due):'기한 없음'}</span></div>
  ${t.memo?'<p>'+esc(t.memo)+'</p>':''}<div class="sheet">${t.ps.map((i,k)=>block(i,k+1)).join('')}</div>`
 }
-const roomSig17=rs=>JSON.stringify(rs.map(x=>[x.id,x.active,x.paused,x.title]));
+const roomSig17=rs=>JSON.stringify(rs.map(x=>[x.id,!!x.active,!!x.paused,x.title]).sort((a,b)=>String(a[0]).localeCompare(String(b[0]))));
 let revision17='',refreshing17=false;
 async function refresh17(){
  if(refreshing17||!can15()||partial16||BOOTING)return;
@@ -1207,7 +1307,7 @@ function openP(i){if(!can15()||!P[i])return;
   if(sh.length){const d=document.createElement('div');d.className='rec';d.innerHTML=`<b>선생님이 고른 모범 풀이</b>${sh.map((x,k)=>`<a href="#" data-sopen="${esc(x.id)}">모범 풀이 ${k+1} 보기</a>`).join('')}`;$('#dlgin .tags').after(d)}
 }
 let DLGN=false;
-const closeP=()=>{if(!leave9())return;$('#dlgin').classList.remove('wide10');$('#dlg').classList.remove('on');if(DLGN){DLGN=false;if(view==='notes')route(true)}};
+const closeP=()=>{if(!leave9())return;$('#dlgin').classList.remove('wide10');$('#dlg').classList.remove('on');if(DLGN){DLGN=false;navigation19=[];if(view==='notes'){if(OWNER&&$('#desk19'))paintDesk19(true);else route(true)}}};
 
 /* ---------- 풀이노트 (tablet handwriting) ---------- */
 const COLS=['#111111','#1f4fd6','#d9381e'],NW=1000;
@@ -1670,7 +1770,7 @@ async function panel10(el,n,archive){
   return data
 }
 async function history10(k,compare=false,idx,archive=0){
-  const root=NOTES?.[k];if(!root||!leave9())return;
+  const root=NOTES?.[k];if(!root||!leave9())return;if(OWNER&&!DLGN)navigation19=visible19.slice();
   const all=rounds10(root),focus=all.findIndex(x=>OWNER?x.ask:x.unread);
   idx=idx??(compare||focus<0?all.length-1:focus);
   const n=all[idx],state=coach9={n,k,dirty:false,busy:false};
@@ -1739,18 +1839,135 @@ function navBadge(){counts();const nw=NOTES?(OWNER?NOTES.filter(n=>!n.seen||pend
 function groupStu(){const m=new Map();for(const n of NOTES){let s=m.get(n.email);if(!s){s={email:n.email,name:n.name,g:n.g,c:n.c,n:n.n,items:[],nw:0};m.set(n.email,s)}s.items.push(n);if(!n.seen)s.nw++}return [...m.values()]}
 const stuLab=s=>(s.g?`${s.g}학년 `:'')+(s.c?`${s.c}반 `:'')+(s.n?`${s.n}번 `:'')+(s.name||'');
 const when=t=>new Date(t).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'});
+// 교사는 목록에서 메타데이터만 탐색한다. 풀이 원본과 첨삭은 선택 후 서버에 요청한다.
+const desk19={scope:'',search:'',filter:'all',order:'recent',page:0,top:0};
+let visible19=[],position19=new Map(),roster19=[],navigation19=[];
+const filters19=[
+ ['all','전체',()=>true],['new','새 풀이',n=>!n.seen],['ask','답변 대기',pending10],
+ ['retry','다시 풀기 요청',n=>n.status==='retry'],['waiting','첨삭 미열람',n=>rounds10(n).some(x=>receipt10(x)==='첨삭 미열람')],
+ ['read','첨삭 열람',n=>rounds10(n).some(x=>receipt10(x)==='첨삭 열람')],['done','해결 완료',n=>n.status==='done']
+];
+const name19=s=>s.name||s.email||'이름 미입력';
+const class19=s=>(s.g||0)+'-'+(s.c||0);
+const classLabel19=s=>s.g&&s.c?s.g+'학년 '+s.c+'반':'학반 미입력';
+const order19=(a,b)=>(a.g||0)-(b.g||0)||(a.c||0)-(b.c||0)||(a.n||999)-(b.n||999)||name19(a).localeCompare(name19(b),'ko');
+const when19=t=>new Date(t).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false});
+const resetDesk19=()=>{Object.assign(desk19,{scope:'',search:'',filter:'all',order:'recent',page:0,top:0});roster19=[];visible19=[];position19.clear();navigation19=[];F.stu=''};
+function notesFrame19(){
+ const students=groupStu().sort(order19);
+ const classes=new Map(students.map(s=>[class19(s),classLabel19(s)]));
+ if(!classes.has(desk19.scope))desk19.scope='';
+ const options=[['','전체 학반'],...classes].map(([v,l])=>`<option value="${v}"${desk19.scope===v?' selected':''}>${l}</option>`).join('');
+ const time=NLOAD?new Date(NLOAD).toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'}):'';
+ return `<div class="noteTop19"><div><h1>학생 풀이노트</h1><p>${students.length}명 · ${NOTES.length}문항 · 누적 ${NOTES.reduce((a,n)=>a+rounds10(n).length,0)}회 제출</p></div>
+  <div class="noteTime19"><span id="time19" role="status">${time?'마지막 확인 '+esc(time):''}</span>
+  <button class="btn g" type="button" id="grefresh">목록 새로고침</button></div></div>
+  <div class="desk19" id="desk19">
+  <section class="people19" aria-label="제출 학생"><h2>제출 학생</h2>
+   <div class="find19"><select id="cls19" aria-label="학년과 반 선택">${options}</select>
+   <input type="search" id="name19" placeholder="이름 또는 번호 검색" aria-label="이름 또는 번호 검색" value="${esc(desk19.search)}" autocomplete="off"></div>
+   <div id="students19">${people19(students)}</div>
+  </section>
+  <section id="items19" tabindex="-1" aria-label="제출 문항">${entries19()}</section></div>`
+}
+function people19(students=groupStu().sort(order19)){
+ const term=desk19.search.replace(/\s/g,'').toLowerCase();
+ roster19=students.filter(s=>(!desk19.scope||desk19.scope===class19(s))&&(!term||[name19(s),s.n+'번',stuLab(s),[s.g,s.c,s.n].join('-')].some(v=>v.replace(/\s/g,'').toLowerCase().includes(term))));
+ if(!roster19.some(s=>s.email===F.stu))F.stu='';
+ let last='',html=`<button type="button" class="person19 all19" data-person19="all" aria-pressed="${!F.stu}">전체 학생 <span>${roster19.length}명</span></button>`;
+ for(const [idx,s] of roster19.entries()){
+   const c=class19(s);
+   if(last!==c){html+=`<h3>${classLabel19(s)}</h3>`;last=c}
+   html+=`<button type="button" class="person19" data-person19="${idx}" aria-pressed="${s.email===F.stu}"><span class="seat19">${s.n?s.n+'번':'–'}</span><b>${esc(name19(s))}</b>${s.nw?`<span class="fresh19">새 ${s.nw}</span>`:''}<span class="num19">${s.items.length}문항</span></button>`
+ }
+ return html+(roster19.length?'':'<p class="quiet19">조건에 맞는 학생이 없어요.</p>')
+}
+function entries19(){
+ const who=roster19.find(s=>s.email===F.stu);
+ const emails=new Set(roster19.map(s=>s.email));
+ const rows=who?who.items:NOTES.filter(n=>emails.has(n.email));
+ const count=rows.reduce((a,n)=>a+rounds10(n).length,0);
+ position19=new Map(NOTES.map((r,i)=>[r,i]));
+ const chips=filters19.map(([id,title,fn])=>`<button type="button" data-status19="${id}" aria-pressed="${desk19.filter===id}">${title} <b>${rows.filter(fn).length}</b></button>`).join('');
+ visible19=rows.filter(filters19.find(a=>a[0]===desk19.filter)[2]).sort((a,b)=>desk19.order==='old'?a.at-b.at:desk19.order==='student'?order19(a,b)||b.at-a.at:b.at-a.at);
+ const pages=Math.max(1,Math.ceil(visible19.length/25));desk19.page=Math.min(pages-1,Math.max(0,desk19.page));
+ const start=25*desk19.page;
+ const sort=[['recent','최신순'],['old','오래된순'],['student','학번순']].map(([v,l])=>`<option value="${v}"${desk19.order===v?' selected':''}>${l}</option>`).join('');
+ const shown=visible19.slice(start,start+25);
+ const fresh=visible19.filter(n=>!n.seen).length;
+ const caption=who?stuLab(who):desk19.search?'검색 결과':desk19.scope?classLabel19(roster19[0]||{}):'전체 학생';
+ return `<div class="noteHead19"><div><h2>${esc(caption)}</h2><p>${who?esc(who.email)+' · ':''}${rows.length}문항 · 총 ${count}회 제출</p></div>
+  ${who?'<button type="button" class="lnk" id="back19">학생 목록으로</button>':''}</div>
+  <div class="states19" aria-label="처리 상태">${chips}</div>
+  <div class="sort19"><span>${visible19.length?`${start+1}–${start+shown.length} / ${visible19.length}문항`:'0문항'}</span>
+  ${fresh&&(who||desk19.filter==='new')?`<button class="lnk" type="button" id="seen19">새 풀이 ${fresh}개 확인 표시</button>`:''}
+  <select id="sort19" aria-label="문항 정렬">${sort}</select></div>
+  ${shown.length?`<div class="rows19">${shown.map(n=>line19(n,!who)).join('')}</div>`:`<div class="empty">${!NOTES.length?'아직 제출된 풀이가 없어요.':!rows.length?'학생 이름이나 반을 확인해 주세요.':'이 상태에 해당하는 풀이가 없어요.'}</div>`}
+  ${pages>1?`<div class="pages19"><button class="btn g" type="button" data-page19="-1" ${start?'':'disabled'}>이전</button><span>${desk19.page+1} / ${pages}</span><button class="btn g" type="button" data-page19="1" ${desk19.page+1<pages?'':'disabled'}>다음</button></div>`:''}`
+}
+function line19(n,many){
+ const k=position19.get(n),feedback=receipt10(n),last=n.history?.filter(x=>x.ask).map(x=>x.cnt+'차')||[];
+ const stamp=n.at?when19(n.at):'';
+ const meta=[n.room&&roomName(n.room),stamp,n.ok===true?'정답':n.ok===false?'오답':'채점 전',n.share?'공유 중':''].filter(Boolean).map(esc).join(' · ');
+ const state=[!n.seen&&'새 풀이',pending10(n)&&((last.length?last.join(', ')+' ':'')+'답변 대기'),n.status==='retry'?'다시 풀기 요청':n.status==='done'?'해결 완료':n.status==='review'?'검토 중':n.status==='reply'?'답변 완료':'',feedback].filter(Boolean);
+ return `<article class="note19">
+  <button type="button" class="open19" data-gn="${k}" aria-label="${esc(stuLab(n)+' '+n.label+' '+n.cnt+'차 풀이 열기')}">
+    <span class="label19">${many?`<span class="by19">${esc(stuLab(n))}</span>`:''}<b>${esc(n.label||'문항 '+(n.p+1))}</b><span class="meta19">${meta}</span></span>
+    <span class="badges19"><b>${n.cnt}차 제출</b>${state.map(s=>`<span class="${s==='새 풀이'?'unseen19':s.includes('대기')||s.includes('요청')?'todo19':''}">${esc(s)}</span>`).join('')}</span>
+    <span class="go19">풀이 열기 <span aria-hidden="true">›</span></span>
+  </button></article>`
+}
+function paintDesk19(all,scroll=false){
+ const list=$('#students19'),detail=$('#items19');if(!list||!detail||!OWNER||!NOTES)return;
+ if(all){desk19.top=list.scrollTop;list.innerHTML=people19();list.scrollTop=desk19.top}
+ detail.innerHTML=entries19();
+ if(scroll){detail.focus({preventScroll:true});detail.scrollIntoView({block:'start'})}
+}
+document.addEventListener('input',e=>{
+ if(e.target.id!=='name19')return;
+ desk19.search=e.target.value;desk19.page=0;F.stu='';desk19.filter='all';$('#students19').scrollTop=0;paintDesk19(true)
+});
+document.addEventListener('change',e=>{
+ if(e.target.id==='cls19'){desk19.scope=e.target.value;desk19.page=0;desk19.filter='all';F.stu='';$('#students19').scrollTop=0;paintDesk19(true)}
+ if(e.target.id==='sort19'){desk19.order=e.target.value;desk19.page=0;paintDesk19(false)}
+});
+document.addEventListener('click',async e=>{
+ const b=e.target.closest('#desk19 button');if(!b||!OWNER||!NOTES||!can15())return;
+ const d=b.dataset;
+ if(d.person19!==undefined){
+  F.stu=d.person19==='all'?'':roster19[+d.person19]?.email||'';
+  desk19.page=0;desk19.filter='all';
+  for(const p of document.querySelectorAll('[data-person19]'))p.setAttribute('aria-pressed',String(p===b));
+  paintDesk19(false,matchMedia('(max-width:850px)').matches)
+ }else if(d.status19){desk19.filter=d.status19;desk19.page=0;paintDesk19(false)}
+ else if(d.page19){desk19.page+=Number(d.page19);paintDesk19(false,true)}
+ else if(b.id==='back19'){
+  F.stu='';desk19.filter='all';desk19.page=0;paintDesk19(true);
+  $('#name19').focus({preventScroll:true});$('.people19').scrollIntoView({block:'start'})
+ }else if(b.id==='seen19'){
+  const fresh=visible19.filter(n=>!n.seen);
+  if(!fresh.length||!confirm('현재 조건의 새 풀이 '+fresh.length+'개를 확인한 것으로 표시할까요?'))return;
+  b.disabled=true;const success=await gSeen(fresh);
+  toast(success?'확인으로 표시했어요':'일부 항목을 확인하지 못했어요. 목록을 새로고침해 주세요.');
+  if(!$('#dlg.on'))paintDesk19(true)
+ }
+});
+
+function shareField19(n,k){return `<div class="share19"><select data-gsh="${k}" aria-label="모범 풀이로 공유">${(n.room?[['','모범 풀이 공유 안 함'],['room','이 수업에만 공유']]:[['','모범 풀이 공유 안 함'],...(n.g&&n.c?[[n.g+'-'+n.c,`${n.g}학년 ${n.c}반에 공유`]]:[]),...(n.g?[[String(n.g),`${n.g}학년 전체에 공유`]]:[]),['전체','모든 학생에게 공유']]).map(([v,l])=>`<option value="${esc(v)}"${n.share===v?' selected':''}>${l}</option>`).join('')}</select></div>`}
 function gCard(n,withWho){const k=NOTES.indexOf(n),newCm=!OWNER&&unread10(n);
-  return `<article class="nc ${OWNER&&!n.seen||newCm?'new':''}"><button class="th" data-gn="${k}" type="button" aria-label="${esc(n.label)} 풀이 크게 보기"><img data-gimg="${k}" alt=""></button>
-  <div><b class="serif">${esc(n.label||'')}</b>${OWNER&&!n.seen?'<span class="badge">새 풀이</span>':''}${newCm?'<span class="badge">새 소식</span>':''}
+  return `<article class="nc ${newCm?'new':''}"><button class="th" data-gn="${k}" type="button" aria-label="${esc(n.label)} 풀이 크게 보기"><img data-gimg="${k}" alt=""></button>
+  <div><b class="serif">${esc(n.label||'')}</b>${newCm?'<span class="badge">새 소식</span>':''}
   <div class="area">${n.room?esc(roomName(n.room))+' · ':''}${withWho?esc(stuLab(n))+' · ':''}${when(n.at)}${n.cnt>1?` · 다시 제출 ${n.cnt-1}회`:''} · ${n.ok===true?'<span class="ok">정답</span>':n.ok===false?`오답(${esc(n.r)})`:'채점 안 함'}</div></div>
   ${strip10(n,k)}
-  ${OWNER||feedback10(n)?`<button type="button" class="btn g" data-gn="${k}">${OWNER?n.hasInk?'첨삭 수정':'풀이에 첨삭하기':'선생님 첨삭 보기'}</button>`:''}
-  ${OWNER?`<textarea maxlength="2000" class="cm" data-gcm="${k}" placeholder="코멘트를 적고 저장해요">${esc(n.cm||'')}</textarea>
-  <div class="row"><button class="btn g" data-gcs="${k}" type="button">${n.seen?'코멘트 저장':'확인하고 저장'}</button>
-  <select data-gsh="${k}" aria-label="모범 풀이로 공유">${(n.room?[['','모범 풀이 공유 안 함'],['room','이 수업에만 공유']]:[['','모범 풀이 공유 안 함'],...(n.g&&n.c?[[n.g+'-'+n.c,`${n.g}학년 ${n.c}반에 공유`]]:[]),...(n.g?[[String(n.g),`${n.g}학년 전체에 공유`]]:[]),['전체','모든 학생에게 공유']]).map(([v,l])=>`<option value="${esc(v)}"${n.share===v?' selected':''}>${l}</option>`).join('')}</select></div>`
-  :`<div class="cmv ${n.cm?'':'none'}">${n.cm?'선생님: '+esc(n.cm):n.hasInk?'풀이 위에 첨삭이 있어요':'아직 선생님 코멘트가 없어요'}</div>
-  <div class="row"><button class="btn g" data-resume10="${k}" type="button">초안 열기</button><button class="btn" data-gre="${k}" type="button">다시 풀기</button></div>`}</article>`}
+  ${feedback10(n)?`<button type="button" class="btn g" data-gn="${k}">선생님 첨삭 보기</button>`:''}
+  <div class="cmv ${n.cm?'':'none'}">${n.cm?'선생님: '+esc(n.cm):n.hasInk?'풀이 위에 첨삭이 있어요':'아직 선생님 코멘트가 없어요'}</div>
+  <div class="row"><button class="btn g" data-resume10="${k}" type="button">초안 열기</button><button class="btn" data-gre="${k}" type="button">다시 풀기</button></div></article>`}
+
+
+
+
 function vNotesG(head){
+  if(OWNER)return (notesError11?head:'')+notesFrame19();
   if(!OWNER&&SHARED.length){const sh=`<div class="dhead" style="margin-top:28px"><h2>선생님이 고른 모범 풀이</h2><span class="area">이름 없이 공유돼요</span></div><div class="ncards">${SHARED.map(x=>`<article class="nc"><button class="th" data-sopen="${esc(x.id)}" type="button"><img data-simg="${esc(x.id)}" alt=""></button><div><b class="serif">${esc(x.label||'')}</b></div><div class="row"><a class="btn g" style="display:inline-flex;align-items:center;text-decoration:none" href="#p-${x.p}">문항 보기</a></div></article>`).join('')}</div>`;
     head=head;const own=NOTES.length?vNotesG2(head):head+'<div class="empty">아직 제출한 풀이노트가 없어요. 문항 아래 ‘태블릿으로 풀기’로 풀고 제출해 보세요.</div>';return own+sh}
   return vNotesG2(head)}
@@ -1761,39 +1978,47 @@ function vNotesG2(head){
     return head+`<div class="tools"><span>${esc(stuLab(me))} · 제출 ${NOTES.length}문항${newc?` · 새 소식 ${newc}개`:''}</span><span style="margin-left:auto">${tb}</span></div>
     <p class="area">다시 풀기는 빈 종이를 열어요. 제출한 풀이와 첨삭은 그대로 남습니다. 코칭 기록에서 회차별 질문과 답변을 확인하세요.</p>
     <div class="ncards">${NOTES.map(n=>gCard(n)).join('')}</div>`}
-  const S=groupStu(),nw=NOTES.filter(n=>!n.seen).length,gs=[...new Set(S.map(s=>s.g||0))].sort((a,b)=>(a||99)-(b||99));
-  if(F.gg===undefined)F.gg=gs.length===1?String(gs[0]):'';
-  const gsel=F.gg===''?null:+F.gg;
-  const gbtn=(v,l,c)=>`<button class="${F.gg===v?'on':''}" data-f="gg" data-v="${v}" type="button">${l}${c?`<span class="nb">${c}</span>`:''}</button>`;
-  const tools=`<div class="tools"><span class="seg">${gbtn('','전체',nw)}${gs.map(g=>gbtn(String(g),g?g+'학년':'미입력',S.filter(s=>(s.g||0)===g).reduce((a,s)=>a+s.nw,0))).join('')}</span>
-    <span class="n">학생 ${S.length}명 · 풀이 ${NOTES.length}개</span>
-    <span style="margin-left:auto;display:flex;gap:6px">${nw?`<button class="btn" data-f="stu" data-v="__new" type="button">새 풀이 ${nw}개 모아 보기</button>`:''}${tb}</span></div>`;
-  const queues=[['__ask','답변 대기',pending10],['__read','첨삭 열람',n=>rounds10(n).some(x=>receipt10(x)==='첨삭 열람')],['__waiting','첨삭 미열람',n=>rounds10(n).some(x=>receipt10(x)==='첨삭 미열람')],['__retry','다시 풀기 요청',n=>n.status==='retry'],['__done','해결 완료',n=>n.status==='done']];
-  const reports=queues.map(([id,title,fn])=>({id,title,items:NOTES.filter(n=>(gsel===null||n.g===gsel)&&fn(n))}));
-  const filter10=`<div class="row bar10">${reports.map(r=>`<button type="button" class="btn ${F.stu===r.id?'':'g'}" data-f="stu" data-v="${r.id}">${r.title} ${r.items.length}</button>`).join('')}</div>`;
-  const cl=new Map();S.filter(s=>gsel===null||(s.g||0)===gsel).forEach(s=>{const key=(s.g||0)*100+(s.c||0);if(!cl.has(key))cl.set(key,[]);cl.get(key).push(s)});
-  const roster=`<div class="roster">${[...cl.keys()].sort((a,b)=>a-b).map(key=>{const ss=cl.get(key).sort((a,b)=>(a.n||99)-(b.n||99)||String(a.name).localeCompare(b.name)),g=Math.floor(key/100),c=key%100,cn=ss.reduce((a,s)=>a+s.nw,0);
-    return `<section class="cls"><h3><span>${g?g+'학년 ':''}${c?c+'반':'반 미입력'}${cn?`<span class="nb">${cn}</span>`:''}</span><small>${ss.length}명</small></h3><ul>${ss.map(s=>`<li><button class="${F.stu===s.email?'on':''}" data-f="stu" data-v="${esc(s.email)}" type="button"><span class="no">${s.n||'–'}</span>${esc(s.name||s.email)}<span class="ct">${s.items.length}</span>${s.nw?`<span class="nb">${s.nw}</span>`:''}</button></li>`).join('')}</ul></section>`}).join('')||'<p class="area">이 학년에 제출한 학생이 없어요.</p>'}</div>`;
-  let det='';
-  const report=reports.find(r=>r.id===F.stu);
-  if(report){det=`<div class="dhead"><h2>${report.title} · ${report.items.length}문항</h2></div><div class="ncards">${report.items.map(n=>gCard(n,1)).join('')||'해당 기록이 없어요.'}</div>`}
-  else if(F.stu==='__new'){const it=NOTES.filter(n=>!n.seen);det=`<div class="dhead"><h2>새로 올라온 풀이</h2><span class="area">${it.length}개 · 오래된 순</span>${it.length?`<button class="lnk" data-gall="__new" type="button">모두 확인으로 표시</button>`:''}</div>${it.length?`<div class="ncards">${it.slice().reverse().map(n=>gCard(n,1)).join('')}</div>`:'<div class="empty">새 풀이를 모두 확인했어요.</div>'}`}
-  else{const s=S.find(x=>x.email===F.stu);
-    det=s?`<div class="dhead"><h2>${esc(stuLab(s))}</h2><span class="area">${esc(s.email)} · 제출 ${s.items.length}문항 · 총 ${s.items.reduce((a,n)=>a+rounds10(n).length,0)}회 · 해결 ${s.items.filter(n=>n.status==="done").length}문항${s.nw?` · 새 풀이 ${s.nw}개`:''}</span>${s.nw?`<button class="lnk" data-gall="${esc(s.email)}" type="button">모두 확인으로 표시</button>`:''}</div><div class="ncards">${s.items.map(n=>gCard(n)).join('')}</div>`
-    :`<div class="empty">왼쪽 반 목록에서 학생 이름을 누르면 그 학생이 제출한 풀이가 여기에 나와요.<br>빨간 숫자는 아직 확인하지 않은 새 풀이 수예요.</div>`}
-  return head+tools+filter10+`<div class="nlay ${F.stu?'sel':''}">${roster}<div class="detail">${det}</div></div>`;
+  return head;
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 }
 
 
 
-function gSeen(list){const ids=list.filter(n=>!n.seen).map(n=>n.id);if(!ids.length)return Promise.resolve();list.forEach(n=>n.seen=true);navBadge();return gcall({act:'seen',ids}).catch(()=>{})}
-async function gOpen(k){const n=NOTES[k];if(!n||!leave9())return;DLGN=true;$('#dlgin').classList.remove('wide10');
+async function gSeen(list){
+ const pending=list.filter(n=>!n.seen);
+ for(let i=0;i<pending.length;i+=500){
+  const group=pending.slice(i,i+500);
+  try{await gcall({act:'seen',ids:group.map(n=>n.id)})}catch{return false}
+  group.forEach(n=>n.seen=true)
+ }
+ if(pending.length)navBadge();return true
+}
+async function gOpen(k){const n=NOTES?.[k];if(!n||!leave9())return;if(OWNER&&!DLGN)navigation19=visible19.slice();DLGN=true;$('#dlgin').classList.remove('wide10');
   const card=document.querySelector(`[data-gcm="${k}"]`),draft=card&&card.value!==card.defaultValue?card.value:null;
   const state=coach9={n,k,dirty:false,busy:false};
-  const list=OWNER?(F.stu==='__new'?NOTES.filter(x=>!x.seen||x===n):NOTES.filter(x=>x.email===n.email)):NOTES,pos=list.indexOf(n);
+  const list=OWNER&&navigation19.includes(n)?navigation19:OWNER?NOTES.filter(r=>r.email===n.email):NOTES,pos=list.indexOf(n);
   $('#dlgin').innerHTML=`<div class="top"><b class="serif">${esc(stuLab(n))} · ${esc(n.label||'')}</b><span style="display:flex;gap:6px">${pos>0?`<button class="btn g" data-gn="${NOTES.indexOf(list[pos-1])}" type="button">← 이전</button>`:''}${pos<list.length-1?`<button class="btn g" data-gn="${NOTES.indexOf(list[pos+1])}" type="button">다음 →</button>`:''}<button class="btn g" id="dlgx" type="button">닫기</button></span></div>
   <div class="area">${when(n.at)}${n.cnt>1?` · 다시 제출 ${n.cnt-1}회`:''} · ${n.ok===true?'정답':n.ok===false?`오답(${esc(n.r)})`:'채점 안 함'} · <a href="#p-${n.p}">문항 보기</a></div>
-  <div class="row bar10"><strong>${esc(tag10(n))}</strong><button type="button" class="btn g" data-hist10="${k}">${OWNER?'코칭 기록 · 답변':'코칭 기록 · 질문하기'}</button>${n.history?.length?`<button type="button" class="btn g" data-cmp10="${k}">풀이 비교</button>`:''}</div>
+  <div class="row bar10"><strong>${esc(tag10(n))}</strong><button type="button" class="btn g" data-hist10="${k}">${OWNER?'코칭 기록 · 답변':'코칭 기록 · 질문하기'}</button>${n.history?.length?`<button type="button" class="btn g" data-cmp10="${k}">풀이 비교</button>`:''}</div>${OWNER?shareField19(n,k):''}
   <p class="area" id="dload">풀이와 첨삭을 불러오는 중…</p>`;
   $('#dlg').classList.add('on');$('#dlg').scrollTop=0;
 
@@ -1802,7 +2027,7 @@ async function gOpen(k){const n=NOTES[k];if(!n||!leave9())return;DLGN=true;$('#d
     const im=new Image();im.alt='학생 풀이';im.src=src;await im.decode();
     if(state!==coach9)return;
     if(draft!==null&&data.cmAt!==n.cmAt)throw {code:'stale'};
-    if(OWNER)gSeen([n]);
+    if(OWNER&&!n.seen)gSeen([n]).then(ok=>{if(!ok&&can15())toast('읽음 표시를 저장하지 못했어요.');else if(!DLGN&&view==='notes')paintDesk19(true)});
     Object.assign(n,{cm:data.cm,cmAt:data.cmAt,hasInk:!!data.ink.length});
     mount9(state,im,data.ink,draft);
     if(!OWNER){await view10(n,data);if(coach9===state)$('#dlgin .bar10 strong').textContent=tag10(n)}
@@ -1925,8 +2150,16 @@ function mount9(state,im,initial,draft,panel=null){
 
 async function gSaveCm(k,inDlg){const n=NOTES[k],el=inDlg?$('#dcm'):document.querySelector(`[data-gcm="${k}"]`),v=el.value.trim();
   try{const saved=await gcall({act:'comment',id:n.id,cm:v,baseAt:n.cmAt});n.cm=v;n.cmAt=saved.cmAt;updateCm10(n);n.seen=true;navBadge();notice18('ok','코멘트를 저장했어요',n.cnt+'차 풀이 · '+n.label);if(!inDlg)route(true);else el.defaultValue=v}catch(e){toast(e?.code==='login'?'다시 로그인해 주세요':e?.code==='stale'?'다른 곳에서 수정했어요. 새로고침해 주세요':e?.code==='gone'?'학생이 삭제한 풀이예요':'저장하지 못했어요')}}
-function gRefresh(){if(notesFlight11||BOOTING)return;notesError11=false;saved11=NOTES;NOTES=null;if(view==='notes')route(true)}
-document.addEventListener('visibilitychange',()=>{if(GMODE&&!document.hidden&&view==='notes'&&NOTES&&Date.now()-NLOAD>60000&&![...document.querySelectorAll('textarea.cm')].some(t=>t.value!==t.defaultValue)&&!$('#dlg').classList.contains('on'))gRefresh()});
+function gRefresh(){
+ if(notesFlight11||BOOTING||view!=='notes'||!can15()||$('#dlg.on')||$('#pad.on'))return;
+ const b=$('#grefresh');
+ if(b){b.disabled=true;b.textContent='확인 중…'}
+ const desk=$('#desk19');
+ if(desk){desk.setAttribute('aria-busy','true');desk.inert=true;desk19.top=$('#students19').scrollTop}
+ else document.querySelectorAll('main .ncards').forEach(el=>el.inert=true);
+ notesError11=false;saved11=NOTES;fetchNotes11()
+}
+
 
 /* teacher & student lists */
 let NOTES=null,NOTESU=null;
@@ -1944,7 +2177,7 @@ function vNotes(){
   if(GMODE&&!gLive()){setTimeout(()=>{document.querySelectorAll('.gbtn').forEach(e=>e.hidden=false);gBtns()},0);return head+`<div class="empty">구글 계정으로 로그인하면 내가 제출한 풀이노트와 선생님 코멘트를 볼 수 있어요.<div style="display:flex;justify-content:center;margin-top:14px"><span class="gbtn"></span></div></div>`}
   if(!DB&&!GMODE)return head+`<div class="empty">이 화면은 기기 저장 전용입니다. 제출은 선생님이 안내한 웹앱에서 구글 로그인 후 이용하세요.<br>학생은 문항 아래 ‘태블릿으로 풀기’로 쓰고, 이 기기에 저장된 풀이를 ‘이미지로 보기’로 저장할 수 있어요.</div>`;
   if(GMODE){
-    if(notesError11)head+='<div class="box">풀이 목록을 갱신하지 못했어요. '+(NOTES?'이전 목록을 표시합니다. ':'')+'<button type="button" class="btn g" id="retryNotes11">다시 시도</button></div>';
+    if(notesError11)head=(OWNER&&NOTES?'':head)+'<div class="box">풀이 목록을 갱신하지 못했어요. '+(NOTES?'이전 목록을 표시합니다. ':'')+'<button type="button" class="btn g" id="retryNotes11">다시 시도</button></div>';
     if(!NOTES){if(notesError11)return head;fetchNotes11();return head+'<div class="empty">풀이를 불러오는 중…</div>'}
     return vNotesG(head)
   }
@@ -2050,7 +2283,7 @@ function applyStudy(events){
  tries=next;wrong=new Set(wv);mine=sv.map(x=>x[0]);
  const persisted=[store.set('tries',next),store.set('wrong',wv),store.set('set',mine),store.set('vt',vt)].every(Boolean);
  cloudBase=studyNow();counts();
- if(differs && !F.edit&&!$('#pad').classList.contains('on')&&!$('#dlg').classList.contains('on')&&!document.activeElement?.matches('input,textarea,select'))route(true);
+ if(differs && view!=='notes'&& !F.edit&&!$('#pad').classList.contains('on')&&!$('#dlg').classList.contains('on')&&!document.activeElement?.matches('input,textarea,select'))route(true);
  return persisted
 }
 async function syncRun18(previous){
@@ -2433,7 +2666,7 @@ function fetchNotes11(){
   }).finally(()=>{
     if(notesFlight11!==job)return;
     notesFlight11=null;
-    if(job.session===GT&&location.hash==='#notes')route(true)
+    if(job.session===GT&&location.hash==='#notes'&&can15())route(true)
   })
 }
 addEventListener('online',()=>{
@@ -2651,7 +2884,7 @@ function route(keep){
   accountBar();const y=scrollY;$('#main').innerHTML=(v==='home'||v==='report'?cloudPanel():'')+html;view=v;
   document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===(v==='shared'?'set':v)));
   toc(h.startsWith('t-')?h.slice(2):null);$('.book').classList.toggle('wide',['set','shared','home','notes','tasks','stats','rooms','students','login','report','v28'].includes(v));$('#toc').classList.remove('on');
-  scrollTo(0,keep?y:0);if(v==='students'&&roomReady&&BOOTED)rows8();if(v==='notes'&&NOTES){if(GMODE)gPaint();else paintThumbs()}
+  scrollTo(0,keep?y:0);if(v==='students'&&roomReady&&BOOTED)rows8();if(v==='notes'&&NOTES){if(GMODE){if(OWNER){imageObs18?.disconnect();if($('#students19'))$('#students19').scrollTop=desk19.top}else gPaint()}else paintThumbs()}
   if(GMODE&&document.querySelector('main .gbtn'))setTimeout(gBtns,0);
 }
 function refreshProgress(){
@@ -2678,7 +2911,7 @@ document.addEventListener('click',e=>{
   else if(t.dataset.cmp10)history10(+t.dataset.cmp10,true)
   else if(t.dataset.resume10)retry10(NOTES[+t.dataset.resume10],false)
   else if(t.dataset.gre)retry10(NOTES[+t.dataset.gre],true)
-  else if(t.dataset.gall){const l=t.dataset.gall==='__new'?NOTES.filter(n=>!n.seen):NOTES.filter(n=>n.email===t.dataset.gall);gSeen(l).then(()=>{toast('확인으로 표시했어요');route(true)})}
+
   else if(t.id==='grefresh')gRefresh();
   else if(t.dataset.pad){closeP();openPad(+t.dataset.pad)}
   else if(t.dataset.note){openNote(+t.dataset.note)}
@@ -2717,7 +2950,7 @@ document.addEventListener('click',e=>{
 let allowed15=false,checking15=false,last15=0,epoch15=0,loadError15=false;
 function can15(){return !!(GMODE&&allowed15&&gLive()&&roomReady&&(OWNER||ROOMS.some(r=>r.active===true&&!r.paused)))}
 function lock15(){
- allowed15=false;partial16=false;historyError16=false;epoch15++;cloudReady=false;cloudVerified='';loadError15=false;
+ resetDesk19();notesFlight11=null;saved11=null;tocThemes19=null;allowed15=false;partial16=false;historyError16=false;epoch15++;cloudReady=false;cloudVerified='';loadError15=false;
  if(ready11){saveDraft();clearTimeout(AQT);clearTimeout(cloudTimer)}
  ready11=false;dataFlight11=null;P=[];TH=[];TM={};V28=null;V28L=false;
  NOTES=null;LOG=null;SHARED=[];window.SHARED=[];TASKS=[];MINE=new Map();pre8=null;
@@ -2761,7 +2994,14 @@ async function poll15(force=false){
 }
 setInterval(()=>poll15(),30000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)poll15()});
-addEventListener('pageshow',e=>{if(e.persisted){lock15();location.reload()}});
+// Restore back/forward cache via a permission check, without reloading an active tab.
+addEventListener('pageshow',e=>{
+ if(!GMODE||!e.persisted)return;
+ if(GT?.id17&&resident17()?.id17!==GT.id17){lock15();GT=null;roomReady=false;OWNER=ADMIN6=false;ROOMS=[];entrance15();return}
+ if(gLive()){
+  lock15();roomReady=false;OWNER=ADMIN6=false;ROOMS=[];gBoot();entrance15()
+ }else{lock15();GT=null;roomReady=false;OWNER=ADMIN6=false;ROOMS=[];entrance15()}
+});
 document.addEventListener('click',e=>{if(e.target.id==='reload15')location.reload()});
 function loadData11(immediate){
  if(!can15()){entrance15();return}
