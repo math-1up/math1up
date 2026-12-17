@@ -366,6 +366,104 @@ body,.serif,h1,h2,.big,.brand,.code,.ch h2,.score b,.codebox b,.ph .src,.ph .no,
 #give17 input,#give17 select{width:100%;min-width:0;box-sizing:border-box;background:white;max-width:100%}
 #give17 p,#give17 h2{margin:0}#give17 button{min-height:46px}
 @media(max-width:560px){.tabs17{gap:12px;font-size:14px}.tabs17 b{margin-left:4px;font-size:11px}.tabs17 a{flex:1}.devices17{gap:3px}}
+</style><style>
+/* 화면 너비에 맞춘 상단 탐색 */
+@media screen{
+ #accountBar{align-items:center;column-gap:12px}
+ #accountBar a,#accountBar button{justify-content:center;line-height:1.2;min-height:38px}
+ #accountBar .identity{align-items:center}
+ .head{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:11px 16px;padding-block:13px 10px}
+ .brand{grid-row:1;grid-column:1;white-space:nowrap}
+ #opentoc{grid-row:1;grid-column:2;justify-self:start}
+ .head #q{grid-row:1;grid-column:3;width:clamp(250px,34vw,420px);margin:0;min-width:0}
+ .head #nav{grid-column:1/-1;grid-row:2;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px;align-items:stretch;padding:4px;background:#f0f5f2;border:1px solid #e4ece8;border-radius:15px}
+ .head #nav a[hidden]{display:none!important}
+ .head #nav a{display:flex;justify-content:center;align-items:center;line-height:1.25;padding:0 3px;min-width:0;min-height:44px;margin:0;gap:4px;color:#29483f;font-size:14px;font-weight:650;letter-spacing:-.035em}
+ .head #nav a:hover{background:#e0eee7}
+ .head #nav a.on{background:#006241;color:white;box-shadow:0 2px 4px #06492f20}
+ .head #nav a sup:empty{display:none}
+ .head #nav a sup,.head #nav a .nb{font:700 11px/18px var(--sans);position:static;display:inline-flex;align-items:center;justify-content:center;min-width:18px;min-height:18px;border-radius:12px;background:#d6ebe0;color:#07563e!important;margin:0;padding:0 4px}
+ .head #nav a.on sup,.head #nav a.on .nb{color:#073b2b!important;background:#ffe393}
+ @media(max-width:1040px){
+  .head #nav{grid-auto-columns:initial;grid-template-columns:repeat(4,1fr) 1.15fr .72fr repeat(2,1fr) 1.26fr}
+  .head #nav:has(#navstat[hidden]){grid-template-columns:repeat(4,1fr) 1.15fr .72fr 1fr 1.26fr}
+  .head #nav a{font-size:13px;gap:2px;padding:0;letter-spacing:-.055em}
+ }
+ @media(max-width:740px){
+  .head{display:flex;gap:8px 10px;padding:10px 12px}
+  .head #q{flex:1 1 190px;max-width:100%;width:100%;min-width:0;order:2}
+  #opentoc{margin-left:auto}
+  .head #nav,.head #nav:has(#navstat[hidden]){order:3;flex:1 0 100%;grid-auto-flow:row;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px}
+  .head #nav:has(#navstat[hidden]){grid-template-columns:repeat(4,minmax(0,1fr))}
+  .head #nav a{min-height:40px;font-size:13px}
+  #accountBar{gap:2px 8px;padding:6px 12px;justify-content:flex-end}
+  #accountBar .identity{gap:8px;line-height:1.4}
+  #accountBar a,#accountBar button{min-height:34px;font-size:13px}
+ }
+ @media(max-width:520px){.head #q{flex-basis:100%}.head #nav a[data-v="v28"]{font-size:12px;white-space:normal;text-align:center}}
+ @media(max-width:374px){.head #nav a{font-size:12px}.head #nav a{white-space:normal;text-align:center}}
+}
+/* 고정 닫기 및 필기 도구 */
+#dlgx,#pclose,#closetoc{display:inline-flex;flex:none;justify-content:center;align-items:center;gap:6px;min-height:44px;padding:0 15px;background:#16382f;border:1px solid #11362b;color:#fff;border-radius:12px;font:700 15px/1 var(--sans);white-space:nowrap;box-shadow:0 2px 5px #0d352a20}
+#dlgx::before,#pclose::before,#closetoc::before{content:"";width:17px;height:17px;background:linear-gradient(45deg,transparent 44%,white 45% 55%,transparent 56%),linear-gradient(-45deg,transparent 44%,white 45% 55%,transparent 56%)}
+#dlgx:hover,#pclose:hover,#closetoc:hover{background:#006241}
+#dlgx:focus-visible,#pclose:focus-visible,#closetoc:focus-visible{outline:3px solid #e0a628;outline-offset:2px}
+#dlg{overscroll-behavior:contain}
+#dlgin{overflow:visible;padding-top:0}
+#dlgin>.top{position:sticky;top:0;z-index:8;min-height:64px;padding:10px 0;background:white;gap:8px;border-bottom:1px solid #d2e1db}
+#dlgin>.top>:first-child{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;min-width:0}
+#dlgin>.top>:last-child{flex-shrink:0}
+#dlgin>.top button{white-space:nowrap}
+#dlgin .tools9{top:65px;z-index:6;background:white}
+#pad .pbar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;padding:8px max(12px,2vw);background:white;border-bottom:1px solid #d1e1da}
+#ptitle{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;max-width:100%;font:700 15px/1.4 var(--sans)}
+#pclose{grid-column:2;grid-row:1}
+.penrow18{grid-column:1/-1;display:flex;flex-wrap:nowrap;overflow-x:auto;gap:7px;scrollbar-width:thin;overscroll-behavior-x:contain}
+.penrow18 .g{flex:none;border:1px solid var(--rule);border-radius:10px;overflow:hidden;white-space:nowrap}
+.penrow18 .g button+button{border-color:var(--rule)}.penrow18 .g button.on{background:#006241;color:white}
+#pad .pfoot{background:white;gap:7px;padding:8px max(12px,2vw) max(8px,env(safe-area-inset-bottom))}
+#pad .pfoot .msg{flex:1 1 100%;font-size:13px;line-height:1.45;overflow-wrap:anywhere}
+#pad .pfoot .gbtn{display:none}
+#pad .pfoot select{max-width:100%;min-width:0}
+#pad #psend{margin-left:auto;min-height:44px;white-space:nowrap}
+#pad #roomPad{flex:1 1 125px;max-width:300px}
+#toast{z-index:1001;font-size:15px;line-height:1.5;padding:13px 20px;max-width:92vw;width:max-content;border-radius:14px;font-weight:650;text-align:center;box-shadow:0 5px 22px #0c342e33}
+@media(max-width:680px){
+ #dlg{padding:6px}#dlgin{padding:0 12px 20px}
+ #dlgin>.top [data-gn]{padding:0 6px;min-width:0;font-size:12px}
+ #dlgin .tools9{flex-wrap:nowrap;overflow-x:auto}#dlgin .tools9>*{flex-shrink:0}
+ #pad .pfoot .msg{max-height:40px;overflow:auto}
+ #pad .pfoot .stu{display:flex;gap:4px;width:100%}
+ #pad .pfoot .stu input,#pad .pfoot .stu select{min-width:0;width:20%;height:35px}
+ #pad .pfoot .stu #pname{flex:1}
+ #pad .pfoot .btn{padding:0 9px;font-size:13px}
+ #pad #roomPad{flex-basis:88px;max-width:100%}
+ #pad .pfoot{gap:5px;padding-inline:8px}
+}
+@media(max-height:530px){#pad .pfoot .msg{display:none}#pad .pbar{padding-block:4px}#ptitle{display:none}.penrow18{grid-column:1;grid-row:1}#pad .pfoot .stu{width:auto;max-width:310px}}
+#receipt18{position:fixed;inset:0;box-sizing:border-box;width:min(390px,calc(100vw - 40px));margin:auto;background:#fff;color:#16382f;padding:28px 24px 22px;border:0;border-radius:22px;text-align:center;box-shadow:0 20px 75px #062a2050;z-index:2000}
+#receipt18::backdrop{background:rgb(6 35 25/.46)}
+#receipt18 .icon18{width:50px;height:50px;border-radius:50%;display:grid;place-items:center;margin:0 auto 16px;font:800 28px/1 var(--sans);color:#fff;background:#007850}
+#receipt18[data-kind="error"] .icon18{background:#ad4122}
+#receipt18[data-kind="wait"] .icon18{background:none;box-sizing:border-box;border:4px solid #d9ebe4;border-top-color:#007850;animation:spin18 .9s linear infinite}
+@keyframes spin18{to{transform:rotate(360deg)}}
+#receipt18 h2{margin:0;font-size:21px;letter-spacing:-.04em;line-height:1.45;word-break:keep-all}
+#receipt18 p{margin:10px 0 0;line-height:1.65;font-size:15px;color:#52655f;word-break:keep-all;overflow-wrap:anywhere;white-space:pre-line}
+#receipt18 button{margin-top:22px;width:100%;min-height:46px;font-weight:700;font-size:16px;border-radius:12px}
+#receipt18 button[hidden]{display:none}
+@media(prefers-reduced-motion:reduce){#receipt18 .icon18{animation:none!important}}
+@media(min-width:741px) and (max-width:1040px){.head #nav:has(#navtask[hidden]){grid-template-columns:repeat(6,1fr) 1.3fr}}
+#pad #roomPad{height:40px;border-radius:9px;border:1px solid #b8cec4;padding:0 6px;background:white;font-size:14px}
+@media(max-width:680px){#dlgin #save9{position:sticky;right:0;box-shadow:-7px 0 0 white;min-height:40px}#dlgin #save9:disabled{opacity:1;color:#fff;background:#71847f}}
+
+@media(min-width:901px){#closetoc{display:none}}
+body:has(#dlg.on){overflow:hidden}
+#accountBar [hidden],.head #nav a[hidden]{display:none!important}
+#dlgin>.top{box-sizing:border-box;height:65px}
+#dlgin>.top .btn{min-height:40px}
+#dlgin>.top #dlgx{min-height:44px}
+#pad .pfoot [hidden],#pad .pfoot .gbtn{display:none!important}
+#receipt18:not([open]){display:none}
 </style></head>
 <body class="gate15">
 <div id="accountBar" role="region" aria-label="계정 및 수업 관리" hidden>
@@ -400,11 +498,13 @@ body,.serif,h1,h2,.big,.brand,.code,.ch h2,.score b,.codebox b,.ph .src,.ph .no,
 <div class="pad" id="pad" role="dialog" aria-modal="true" aria-label="풀이노트">
   <div class="pbar">
     <span class="t" id="ptitle">풀이노트</span>
+    <div class="penrow18" role="group" aria-label="필기 도구">
     <span class="g" id="pcol"><button class="on" data-c="0" type="button" aria-label="검정 펜"><span class="dot" style="background:#111"></span></button><button data-c="1" type="button" aria-label="파랑 펜"><span class="dot" style="background:#1f4fd6"></span></button><button data-c="2" type="button" aria-label="빨강 펜"><span class="dot" style="background:#d9381e"></span></button></span>
     <span class="g" id="pw"><button class="on" data-w="2.2" type="button">가늘게</button><button data-w="4.5" type="button">굵게</button></span>
     <span class="g" id="ptool"><button class="on" data-t="pen" type="button">펜</button><button data-t="erase" type="button">지우개</button><button data-t="space" type="button" title="누른 곳부터 아래로 끌면 줄 사이가 벌어져요">공간 넣기</button><button data-t="hand" type="button">화면 이동</button></span>
     <span class="g"><button id="pundo" type="button">되돌리기</button><button id="predo" type="button">다시</button><button id="pclear" type="button">모두 지우기</button></span>
     <span class="g"><button id="pzo" type="button" aria-label="축소">−</button><button id="pzr" type="button" aria-label="원래 크기">100%</button><button id="pzi" type="button" aria-label="확대">+</button></span>
+    </div>
     <button class="btn g" id="pclose" type="button">닫기</button>
   </div>
   <div class="pwrap" id="pwrap"><canvas id="pc"></canvas><canvas id="pmap" aria-label="풀이 전체 지도: 누르면 그 위치로 이동"></canvas>
@@ -415,7 +515,12 @@ body,.serif,h1,h2,.big,.brand,.code,.ch h2,.score b,.codebox b,.ph .src,.ph .no,
     <button class="btn g" id="pimg" type="button">이미지로 보기</button>
     <select hidden id="roomPad" aria-label="제출 수업"></select><button class="btn" id="psend" type="button">선생님께 제출</button></div>
 </div>
-<div class="toast" id="toast"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<dialog id="receipt18" aria-labelledby="result18" aria-describedby="detail18">
+  <div class="icon18" aria-hidden="true"></div>
+  <div aria-live="polite" aria-atomic="true"><h2 id="result18"></h2><p id="detail18"></p></div>
+  <button class="btn" type="button" id="confirm18">확인</button>
+</dialog>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -501,7 +606,77 @@ document.addEventListener('change',async e=>{
 let wrong=new Set(store.get('wrong',[])),mine=store.get('set',[]),tries=store.get('tries',{});
 const save=()=>{store.set('wrong',[...wrong]);store.set('set',mine);store.set('tries',tries);counts();recordStudy()};
 const counts=()=>{$('#cw').textContent=wrong.size||'';$('#cs').textContent=OWNER?mine.length||'':TASKS.length||''};
-const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),1800)};
+const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),3400)};
+const receipt18=$('#receipt18');
+function notice18(kind,title,detail){
+ const wait=kind==='wait',b=$('#confirm18');
+ receipt18.dataset.kind=kind;receipt18.querySelector('.icon18').textContent=wait?'':kind==='error'?'!':'✓';
+ $('#result18').textContent=title;$('#detail18').textContent=detail;b.hidden=wait;
+ if(!receipt18.open)receipt18.showModal();
+ if(!wait)b.focus({preventScroll:true})
+}
+function done18(){if(receipt18.open)receipt18.close()}
+$('#confirm18').onclick=done18;
+receipt18.addEventListener('cancel',e=>{if(receipt18.dataset.kind==='wait')e.preventDefault()});
+document.addEventListener('keydown',e=>{if(receipt18.open&&e.key==='Escape')e.stopImmediatePropagation()},true);
+let posting18=false,studyFlight18=null;
+function syncStudy(previous){
+ if(studyFlight18)return studyFlight18;
+ return studyFlight18=syncRun18(previous).finally(()=>{studyFlight18=null})
+}
+async function submit18(st,name){
+ if(posting18)return;
+ const session=GT,btn=$('#psend'),pick=$('#roomPad'),rid=pick.hidden?'':pick.value,i=N.i;
+ const room=ROOMS.find(r=>r.id===rid&&r.active);
+ const problem=P[i]?label(P[i]):'';
+ const msg=s=>$('#pmsg').textContent=s;
+ const bad=(s,title='제출 전 확인해 주세요')=>{msg(s);notice18('error',title,s)};
+ if(!gLive())return bad('Google 계정으로 다시 로그인해 주세요.');
+ if(OWNER)return bad('학생 계정에서만 풀이를 제출할 수 있어요.');
+ if(!N.strokes.length)return bad('아직 쓴 풀이가 없어요. 풀이를 적은 다음 제출하세요.');
+ if(!studyProfile(st)||!name)return bad('학년, 반, 번호, 이름을 확인하세요.');
+ if(!room)return bad('제출할 수업을 선택하세요.');
+ if(!can15()||!P[i])return bad('수업 승인 상태를 다시 확인하세요.');
+ posting18=btn.disabled=true;
+ saveDraft();
+ const key=studyProfile(st);
+ const where=room.title+' · '+problem;
+ let sent=false;
+ try{
+   notice18('wait','풀이를 제출하고 있어요',where+'\n저장 결과가 나올 때까지 잠시 기다려 주세요.');
+   msg('선생님께 풀이를 제출하는 중…');
+   if(key!==cloudVerified)await syncStudy();
+   if(session!==GT||!can15())return;
+   if(key!==cloudVerified)return bad('등록한 학년, 반, 번호, 이름과 동기화 상태를 확인하세요.\n'+cloudStatus);
+   const c=document.createElement('canvas');
+   await renderNote(c,i,N.strokes,N.H,1);
+   if(session!==GT||!can15())return;
+   const png=c.toDataURL('image/png');
+   if(!png.startsWith('data:image/png;base64,'))return bad('풀이 이미지를 만들지 못했어요. 풀이 길이나 기기 메모리를 확인하세요.');
+   sent=true;
+   const result=await gcall({act:'submit',room:rid,p:i,label:problem,name,grade:st.g,cls:st.c,no:st.n,r:tries[i]?.r||'',ok:tries[i]?tries[i].ok:null,png});
+   if(!result.id)throw Error('receipt');
+   if(session!==GT||!can15())return;
+   const turn=(result.cnt||1)+'차 풀이';
+   NOTES=null;saved11=null;notesFlight11=null;notesError11=false;
+   cacheImage18(result.id,png);
+   msg(turn+' 제출 완료 · 선생님 첨삭은 풀이노트에서 확인하세요.');
+   notice18('ok','선생님께 풀이를 제출했어요',where+'\n'+turn+'가 저장됐어요. '+(result.cnt>1?'이전 풀이와 첨삭도 그대로 남아 있어요.':'첨삭은 풀이노트에서 확인하세요.'));
+   fetchNotes11()
+ }catch(err){
+   if(session!==GT||!can15())return;
+   const known={too_big:'풀이 이미지가 너무 커서 저장되지 않았어요.',forbidden:'현재 수업의 승인 상태를 확인하세요.',bad_note:'풀이 이미지를 확인해 주세요.',roster_locked:'수업에 등록된 학생 정보를 확인하세요.'};
+   if(sent&&!known[err?.code]){
+    NOTES=null;notesFlight11=null;notesError11=false;
+    bad('저장 응답을 받지 못했어요. 중복 제출을 피하려면 풀이노트에서 이번 회차를 먼저 확인하세요.','제출 결과를 확인하지 못했어요')
+   }else bad(known[err?.code]||'연결 상태를 확인하고 다시 제출하세요.','풀이를 제출하지 못했어요')
+ }finally{
+   posting18=btn.disabled=false;
+   if(receipt18.dataset.kind==='wait')done18()
+ }
+}
+
+
 const examGroup=p=>p.org==='평가원'||['3월','6월','9월'].includes(p.e)?'평가원':'일반모의고사';
 const month=p=>p.e==='수능'?13:parseInt(p.e)||0;
 const exam=p=>p.org==='일반모의고사'?p.e+' 전국연합학력평가':p.e==='예시'?'예시문항':p.e==='수능'?'수능':['6월','9월'].includes(p.e)?p.e+' 모평':p.e;
@@ -1049,7 +1224,7 @@ async function loadSprite(i){
  return new Promise(res=>{const im=new Image();im.onload=()=>res({im,y,h});im.onerror=()=>res(null);im.src=url})
 }
 async function renderNote(cv,i,strokes,H,scale){
-  const sp=await loadSprite(i);if(!sp)throw Error('image');const ih=sp?Math.round(sp.h*760/522):0;H=Math.max(H||0,ih+900);
+  const sp=N.i===i&&N.img?N.img:await loadSprite(i);if(!sp)throw Error('image');const ih=sp?Math.round(sp.h*760/522):0;H=Math.max(H||0,ih+900);
   cv.width=Math.round(NW*scale);cv.height=Math.round(H*scale);const x=cv.getContext('2d');
   x.setTransform(scale,0,0,scale,0,0);x.fillStyle='#fff';x.fillRect(0,0,NW,H);
   if(sp)x.drawImage(sp.im,0,sp.y,522,sp.h,0,0,760,ih);
@@ -1105,8 +1280,9 @@ const draftKey=i=>'note.'+i;
 function stuGet(){const s=store.get('stu',null)||{};if(!s.name)s.name=store.get('name','');return s}
 function stuFill(){const s=stuGet();$('#sg').value=s.g||'';$('#sc').value=s.c||'';$('#sn').value=s.n||'';$('#pname').value=s.name||(GT?.name||'')}
 function stuRead(){const s={g:$('#sg').value,c:$('#sc').value.replace(/\D/g,''),n:$('#sn').value.replace(/\D/g,''),name:$('#pname').value.trim()};if(!GMODE||studyProfile(s)){store.set('stu',s);store.set('name',s.name)}return s}
+let openPaper18=0;
 async function openPad(i,options={}){
-  N.i=i;const d=options.fresh?null:store.get(draftKey(i),null);N.strokes=d?unpack(d.s):[];N.img=await loadSprite(i);if(!N.img||!can15())return toast('문항을 불러오지 못했어요. 다시 시도해 주세요.');N.ih=N.img?Math.round(N.img.h*760/522):0;
+  const request=++openPaper18;N.i=i;const d=options.fresh?null:store.get(draftKey(i),null);N.strokes=d?unpack(d.s):[];const image=await loadSprite(i);if(request!==openPaper18)return;N.img=image;if(!N.img||!can15())return toast('문항을 불러오지 못했어요. 다시 시도해 주세요.');N.ih=N.img?Math.round(N.img.h*760/522):0;
   N.H=Math.max(d?.H||0,N.ih+1000);N.dirty=false;N.cur=null;HIST=[];REDO=[];MAPC=null;V.x=0;V.y=-16;V.z=1;
   $('#ptitle').textContent=label(P[i])+' 풀이';stuFill();
   document.querySelectorAll('.stu select,#sc,#sn').forEach(e=>e.hidden=!GMODE);
@@ -1192,23 +1368,23 @@ const seg1=(g,b)=>{document.querySelectorAll(g+' button').forEach(x=>x.classList
 async function submitNote(){
   const st=stuRead(),name=st.name;
   if(GMODE){
-    if(!gLive()){$('#pmsg').textContent='구글 로그인이 필요해요. 왼쪽 버튼으로 로그인해 주세요.';gBtns();return}
-    const miss=!st.g?'#sg':!st.c?'#sc':!st.n?'#sn':!name?'#pname':'';
-    if(miss){$('#pmsg').textContent='학년, 반, 번호, 이름을 모두 적어 주세요. 선생님이 반별로 찾아봐요.';$(miss).focus();return}
-    if(!OWNER&&(!studyProfile(st)||studyProfile(st)!==cloudVerified)){
-      $('#pmsg').textContent='등록 정보 확인 중…';await syncStudy();
-      if(!cloudVerified||studyProfile(st)!==cloudVerified){$('#pmsg').textContent=cloudStatus+' · 정보 확인 후 다시 제출하세요.';return}
-    }
-    if(!N.strokes.length){$('#pmsg').textContent='아직 쓴 풀이가 없어요.';return}
-    const pick=$('#roomPad'),rid=pick.hidden?'':pick.value;
-    if(OWNER){$('#pmsg').textContent='학생 계정에서 제출하세요.';return}
-    if(!rid){$('#pmsg').textContent='제출할 수업을 선택하세요.';return}
-    $('#psend').disabled=true;$('#pmsg').textContent='제출하는 중…';
-    try{const c=document.createElement('canvas');await renderNote(c,N.i,N.strokes,N.H,1);
-      await gcall({act:'submit',room:rid,p:N.i,label:label(P[N.i]),name,grade:st.g,cls:st.c,no:st.n,r:tries[N.i]?.r||'',ok:tries[N.i]?tries[N.i].ok:null,png:c.toDataURL('image/png')});
-      saveDraft();NOTES=null;$('#pmsg').textContent='제출했어요. 선생님 코멘트는 ‘풀이노트’ 메뉴에서 볼 수 있어요. 다시 제출해도 기존 풀이와 첨삭은 회차별로 남아요.';toast('풀이노트를 제출했어요')}
-    catch(err){$('#pmsg').textContent=err?.code==='login'?'로그인이 만료됐어요. 다시 로그인한 뒤 제출해 주세요.':'제출하지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요. 풀이는 이 기기에 저장돼 있어요.';if(err?.code==='login'){GT=null;gBtns()}}
-    $('#psend').disabled=false;return;
+    return submit18(st,name);
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
   }
   if(!DB||!UID){$('#pmsg').textContent='이 화면에서는 온라인 제출을 지원하지 않아요. 지금은 이 기기에만 저장돼요.';return}
   if(!name){$('#pmsg').textContent='이름을 먼저 적어 주세요.';$('#pname').focus();return}
@@ -1355,7 +1531,9 @@ async function gcall(body,keep){
     if(active!==GT&&!keep)throw {code:'session'};
     const opts={method:'POST',keepalive:!!keep,headers:{'Content-Type':'text/plain;charset=utf-8'},body:payload};
     if(['start16','catalog15','variants15','sprites15','access15','boot','notes','log','pre8','coach9','conversation10','tasks','img','shared'].includes(body.act))return read11(GC.gas,opts,check,active);
-    return check(await (await fetch(GC.gas,opts)).json())
+    const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),60000);
+    try{return check(await (await fetch(GC.gas,{...opts,signal:controller.signal})).json())}
+    finally{clearTimeout(timer)}
   };
   try{
     let j;
@@ -1387,7 +1565,61 @@ async function gcall(body,keep){
 }
 
 let GTEACH=false;
-async function gImg(id){const j=await gcall({act:'img',id,stu:stuGet()});return j.src}
+// Immutable images only, scoped to this open session. Comments and access are rechecked.
+const images18=new Map(),fetching18=new Map();
+let imageObs18=null;
+function clearImages18(){
+ imageObs18?.disconnect();images18.clear();fetching18.clear()
+}
+function cacheImage18(id,src){
+ if(!can15()||!src||src.length>3000000)return;
+ while(images18.size>=12)images18.delete(images18.keys().next().value);
+ images18.set(id,src)
+}
+async function gImg(id,shared=false){
+ if(!can15())throw {code:'approval_required'};
+ if(!shared&&images18.has(id))return images18.get(id);
+ if(fetching18.has(id))return fetching18.get(id);
+ const epoch=epoch15;
+ const run=gcall({act:'img',id,stu:stuGet()}).then(j=>{
+  if(epoch!==epoch15||!can15())throw {code:'session'};
+  if(!shared)cacheImage18(id,j.src);
+  return j.src
+ });
+ fetching18.set(id,run);
+ try{return await run}finally{if(fetching18.get(id)===run)fetching18.delete(id)}
+}
+async function note18(id,archive=0){
+ if(archive)return Promise.all([gImg(id),gcall({act:'conversation10',id,archive})]);
+ const image18=!images18.has(id)&&!fetching18.has(id);
+ const [data,img]=await Promise.all([gcall({act:'coach9',id,image18}),image18?null:gImg(id)]);
+ const src=data.src||img||await gImg(id);
+ if(data.src)cacheImage18(id,src);
+ return [src,data]
+}
+function gPaint(){
+ imageObs18?.disconnect();
+ const queue=[],epoch=epoch15;
+ let busy=0;
+ const load=async()=>{
+  while(busy<3&&queue.length&&can15()&&epoch===epoch15){
+    const im=queue.shift();
+    if(!im.isConnected||im.dataset.done)continue;
+    const id=im.dataset.simg||NOTES?.[+im.dataset.gimg]?.id;
+    if(!id)continue;
+    busy++;im.dataset.done='1';
+    gImg(id,!!im.dataset.simg).then(src=>{if(im.isConnected&&epoch===epoch15&&can15())im.src=src})
+      .catch(()=>{im.alt='미리보기 불러오기 실패 · 눌러서 열기'}).finally(()=>{busy--;load()})
+  }
+ };
+ const ims=[...document.querySelectorAll('img[data-gimg]:not([data-done]),img[data-simg]:not([data-done])')];
+ imageObs18=new IntersectionObserver((entries,obs)=>{
+  for(const e of entries)if(e.isIntersecting){obs.unobserve(e.target);queue.push(e.target)}
+  load()
+ },{rootMargin:'240px 0px'});
+ for(const im of ims)imageObs18.observe(im)
+}
+
 let NLOAD=0;
 const mapRows=rows=>rows.map(r=>({...r,gm:1,g:r.g||0,c:r.c||0,n:r.n||0,cnt:r.cnt||1,cmAt:r.cmAt||0,share:r.share||''}));
 const rounds10=n=>[...(n.history||[]),n];
@@ -1426,7 +1658,7 @@ function retry10(n,fresh){
 }
 async function panel10(el,n,archive){
   el.innerHTML='<p class="area">풀이를 불러오는 중…</p>';
-  const [src,data]=await Promise.all([gImg(n.id),gcall(archive?{act:'conversation10',id:n.id,archive}:{act:'coach9',id:n.id})]);
+  const [src,data]=await note18(n.id,archive);
   const im=new Image();im.src=src;im.alt=n.cnt+'차 풀이';await im.decode();
   if(!el.isConnected)return;
   el.innerHTML=`<div class="row"><b>${n.cnt}차 ${archive?'이전 첨삭':esc(status10[n.status]||'제출')}</b><span class="area">${when(n.at)} · ${n.ok===true?'정답':n.ok===false?'오답':'채점 안 함'}</span>
@@ -1489,7 +1721,7 @@ async function history10(k,compare=false,idx,archive=0){
       state.busy=true;input.disabled=true;b.disabled=true;
       try{
         const res=await gcall({act:'event10',id:n.id,kind,status:n.status,body:chat?input.value:''});
-        apply10(n,res);state.dirty=false;state.busy=false;toast(chat?'보냈어요':status10[kind]);history10(k,false,idx)
+        apply10(n,res);state.dirty=false;state.busy=false;notice18('ok',chat?(OWNER?'답변을 보냈어요':'질문을 보냈어요'):(status10[kind]||'기록을 저장했어요'),n.cnt+'차 풀이 · '+n.label);history10(k,false,idx)
       }catch(e){state.busy=false;input.disabled=false;b.disabled=false;toast(e.code==='stale'?'기록이 바뀌었어요. 새로고침해 주세요':'저장하지 못했어요. 다시 시도해 주세요')}
     });
     const data=await panel10($('#image10'),n,archive);
@@ -1551,9 +1783,9 @@ function vNotesG2(head){
     :`<div class="empty">왼쪽 반 목록에서 학생 이름을 누르면 그 학생이 제출한 풀이가 여기에 나와요.<br>빨간 숫자는 아직 확인하지 않은 새 풀이 수예요.</div>`}
   return head+tools+filter10+`<div class="nlay ${F.stu?'sel':''}">${roster}<div class="detail">${det}</div></div>`;
 }
-async function gPaint(){const ims=[...document.querySelectorAll('img[data-gimg]:not([data-done]),img[data-simg]:not([data-done])')];let q=0;
-  const work=async()=>{while(q<ims.length){const im=ims[q++];im.dataset.done=1;const id=im.dataset.simg||NOTES?.[+im.dataset.gimg]?.id;if(!id)continue;try{im.src=await gImg(id)}catch(e){im.alt='불러오지 못함'}}};
-  await Promise.all([work(),work(),work(),work()])}
+
+
+
 function gSeen(list){const ids=list.filter(n=>!n.seen).map(n=>n.id);if(!ids.length)return Promise.resolve();list.forEach(n=>n.seen=true);navBadge();return gcall({act:'seen',ids}).catch(()=>{})}
 async function gOpen(k){const n=NOTES[k];if(!n||!leave9())return;DLGN=true;$('#dlgin').classList.remove('wide10');
   const card=document.querySelector(`[data-gcm="${k}"]`),draft=card&&card.value!==card.defaultValue?card.value:null;
@@ -1564,12 +1796,13 @@ async function gOpen(k){const n=NOTES[k];if(!n||!leave9())return;DLGN=true;$('#d
   <div class="row bar10"><strong>${esc(tag10(n))}</strong><button type="button" class="btn g" data-hist10="${k}">${OWNER?'코칭 기록 · 답변':'코칭 기록 · 질문하기'}</button>${n.history?.length?`<button type="button" class="btn g" data-cmp10="${k}">풀이 비교</button>`:''}</div>
   <p class="area" id="dload">풀이와 첨삭을 불러오는 중…</p>`;
   $('#dlg').classList.add('on');$('#dlg').scrollTop=0;
-  if(OWNER)gSeen([n]);
+
   try{
-    const [src,data]=await Promise.all([gImg(n.id),gcall({act:'coach9',id:n.id})]);
+    const [src,data]=await note18(n.id);
     const im=new Image();im.alt='학생 풀이';im.src=src;await im.decode();
     if(state!==coach9)return;
     if(draft!==null&&data.cmAt!==n.cmAt)throw {code:'stale'};
+    if(OWNER)gSeen([n]);
     Object.assign(n,{cm:data.cm,cmAt:data.cmAt,hasInk:!!data.ink.length});
     mount9(state,im,data.ink,draft);
     if(!OWNER){await view10(n,data);if(coach9===state)$('#dlgin .bar10 strong').textContent=tag10(n)}
@@ -1684,14 +1917,14 @@ function mount9(state,im,initial,draft,panel=null){
     try{
       const res=await gcall({act:'comment',id:n.id,cm:v,ink,baseAt:n.cmAt});
       Object.assign(n,{cm:v,cmAt:res.cmAt,hasInk:res.hasInk,seen:true});base=JSON.stringify(ink);updateCm10(n);
-      cm.value=cm.defaultValue=v;navBadge();toast('첨삭을 저장했어요')
+      cm.value=cm.defaultValue=v;navBadge();notice18('ok','첨삭을 저장했어요',n.cnt+'차 풀이 · '+n.label+'\n학생이 풀이노트에서 확인할 수 있어요.')
     }catch(e){alert(({stale:'다른 곳에서 먼저 수정했습니다. 새로고침 후 확인해 주세요.',login:'다시 로그인해 주세요.',forbidden:'제출물이 변경되었거나 권한이 없습니다.'})[e.code]||'저장하지 못했습니다. 다시 시도해 주세요.')}
     finally{state.busy=false;update()}
   }
 }
 
 async function gSaveCm(k,inDlg){const n=NOTES[k],el=inDlg?$('#dcm'):document.querySelector(`[data-gcm="${k}"]`),v=el.value.trim();
-  try{const saved=await gcall({act:'comment',id:n.id,cm:v,baseAt:n.cmAt});n.cm=v;n.cmAt=saved.cmAt;updateCm10(n);n.seen=true;navBadge();toast('저장했어요');if(!inDlg)route(true);else el.defaultValue=v}catch(e){toast(e?.code==='login'?'다시 로그인해 주세요':e?.code==='stale'?'다른 곳에서 수정했어요. 새로고침해 주세요':e?.code==='gone'?'학생이 삭제한 풀이예요':'저장하지 못했어요')}}
+  try{const saved=await gcall({act:'comment',id:n.id,cm:v,baseAt:n.cmAt});n.cm=v;n.cmAt=saved.cmAt;updateCm10(n);n.seen=true;navBadge();notice18('ok','코멘트를 저장했어요',n.cnt+'차 풀이 · '+n.label);if(!inDlg)route(true);else el.defaultValue=v}catch(e){toast(e?.code==='login'?'다시 로그인해 주세요':e?.code==='stale'?'다른 곳에서 수정했어요. 새로고침해 주세요':e?.code==='gone'?'학생이 삭제한 풀이예요':'저장하지 못했어요')}}
 function gRefresh(){if(notesFlight11||BOOTING)return;notesError11=false;saved11=NOTES;NOTES=null;if(view==='notes')route(true)}
 document.addEventListener('visibilitychange',()=>{if(GMODE&&!document.hidden&&view==='notes'&&NOTES&&Date.now()-NLOAD>60000&&![...document.querySelectorAll('textarea.cm')].some(t=>t.value!==t.defaultValue)&&!$('#dlg').classList.contains('on'))gRefresh()});
 
@@ -1820,7 +2053,7 @@ function applyStudy(events){
  if(differs && !F.edit&&!$('#pad').classList.contains('on')&&!$('#dlg').classList.contains('on')&&!document.activeElement?.matches('input,textarea,select'))route(true);
  return persisted
 }
-async function syncStudy(previous){
+async function syncRun18(previous){
  if(!GMODE||OWNER||cloudBusy||!P.length||!cloudReady||profileKey===accountKey(null))return;
  if(!gLive()||accountKey(GT)!==profileKey){setCloudStatus('다시 로그인하세요');return}
  const stu=stuGet(),key=studyProfile(stu);
@@ -2092,11 +2325,18 @@ document.addEventListener('click',async e=>{
  const ask={change8:'학생 본인과 새 이메일을 직접 확인하셨나요? 이전 계정의 모든 수업 연결을 해제하고 새 계정으로 이 수업만 승인합니다. 개인 기록은 이전되지 않습니다.',remove:(b.textContent==='거절'?'참여 신청을 거절할까요?':'명단에서 제외할까요? 학생의 개인 학습 기록은 유지됩니다.'),pause:r?.paused?'새 코드로 수업을 재개할까요?':'담당 교사의 수업 접근을 차단하고 기존 코드를 중지할까요?',leave:'이 수업 참여를 취소할까요? 개인 학습 기록은 유지됩니다.',rotate:'새 코드를 발급할까요? 기존 코드는 더 이상 사용할 수 없습니다.'};
  if(ask[op]&&!confirm(ask[op]))return;
  roomBusy=true;b.disabled=true;
+ const applying=op==='join',approving=op==='approve'||op==='change8';
+ if(applying||approving)notice18('wait',applying?'참여 신청을 보내고 있어요':'수업 참여를 승인하고 있어요','결과가 나올 때까지 잠시 기다려 주세요.');
  try{
-   await gcall(q);toast(op==='join'?'승인을 요청했어요':'저장했어요');
+   const result=await gcall(q);
+   if(applying)notice18('ok','수업 참여를 신청했어요',(result.roomTitle?result.roomTitle+'\n':'')+'선생님이 승인하면 문제를 풀 수 있어요. 다시 신청하지 않아도 됩니다.');
+   else if(approving)notice18('ok','수업 참여를 승인했어요',r?.title||'수업에 참여할 수 있습니다.');
+   else toast('저장했어요');
    pre8=null;LOG=null;NOTES=null;TASKS=[];roomReady=false;ROOMS=[];await gBoot();
    if(!roomReady)entrance15()
- }catch(err){toast(({forbidden:'수업 권한이 변경됐어요. 새로고침하세요.',not_listed:'학교 명단과 일치하지 않습니다. 학년·반·번호·이름을 확인하세요.',bound:'다른 계정이나 학번이 연결되어 있습니다. 관리자에게 문의하세요.',pending:'이 학번은 이미 신청 중입니다. 관리자에게 문의하세요.',profile_mismatch:'기존 학습 기록과 학생 정보가 다릅니다. 이전에 등록한 정보를 확인해 주세요.',bad_code:'코드를 확인하거나 새 코드를 요청하세요.',already:'이미 신청한 수업입니다.',invalid_room:'이메일과 수업명을 확인하세요.',duplicate_room:'같은 수업명이 있어요.',login:'다시 로그인하세요.'})[err.code]||'처리 결과를 새로고침해서 확인하세요.')}
+ }catch(err){const message=({forbidden:'수업 권한이 변경됐어요. 새로고침하세요.',not_listed:'학교 명단과 일치하지 않습니다. 학년·반·번호·이름을 확인하세요.',bound:'다른 계정이나 학번이 연결되어 있습니다. 관리자에게 문의하세요.',pending:'이 학번은 이미 신청 중입니다. 관리자에게 문의하세요.',profile_mismatch:'기존 학습 기록과 학생 정보가 다릅니다. 이전에 등록한 정보를 확인해 주세요.',bad_code:'코드를 확인하거나 새 코드를 요청하세요.',already:'이미 신청한 수업입니다.',invalid_room:'이메일과 수업명을 확인하세요.',duplicate_room:'같은 수업명이 있어요.',login:'다시 로그인하세요.'})[err.code]||'서버 응답을 받지 못했어요. 수업 목록을 확인한 뒤 다시 시도하세요.';
+ if(applying||approving)notice18('error',err.code==='already'?'이미 신청한 수업이에요':applying?'신청 결과를 확인해 주세요':'승인 결과를 확인해 주세요',message);
+ else toast(message)}
  finally{roomBusy=false;b.disabled=false}
 });
 function roomPad(){
@@ -2132,7 +2372,7 @@ function gBoot(){
     try{
       let j;
       if(!ready11){
-        try{j=await gcall({act:'start16',zip:typeof DecompressionStream==='function'})}
+        try{j=await gcall({act:'start16',withBoot18:/^#(notes|rooms|students|set(?:-my|-inbox)?|sheet-.+|tasks|stats|report)$/.test(location.hash),stu:stuGet(),zip:typeof DecompressionStream==='function'})}
         catch(e){if(!['unknown_act','server'].includes(e?.code)&&!(e instanceof TypeError))throw e}
         if(session!==GT||BOOTING!==job)return;
         if(j?.allowed===true){
@@ -2147,7 +2387,7 @@ function gBoot(){
           }
         }
       }
-      if(j?.allowed!==false)j=await gcall({act:'boot',stu:stuGet()});
+      if(j?.allowed!==false&&!j?.withBoot18)j=await gcall({act:'boot',stu:stuGet()});
       if(session!==GT||BOOTING!==job)return;
       partial16=false;historyError16=false;
       if(typeof j.allowed!=='boolean')throw Error('version');
@@ -2328,7 +2568,7 @@ function vReport(){const ids=Object.keys(tries).map(Number).filter(i=>P[i]);
   <section><div class="dhead"><h2>더 연습할 테마</h2></div>${weak.length?weak.map(([c,y])=>`<a class="brow" href="#t-${c}"><i>${c}</i><span><b>${concept(TM[c].n)}</b></span>${pbar(y.o,y.n,1)}<em>${y.o}/${y.n}</em></a>`).join('')+`<button class="btn" id="weakset" type="button" style="margin-top:12px">이 테마들로 학습지 만들기</button>`:'<p class="area">2문항 이상 푼 테마 중 정답률이 70%보다 낮은 테마가 여기에 떠요. 지금은 없어요.</p>'}
   <p class="area" style="margin-top:16px">기기를 바꾸기 전 동기화 완료를 확인하거나 아래에서 파일로 백업하세요.</p></section></div>`}
 async function sOpen(id){const x=SHARED.find(s=>s.id===id);$('#dlgin').innerHTML=`<div class="top"><b class="serif">모범 풀이 · ${esc(x?.label||'')}</b><button class="btn g" id="dlgx" type="button">닫기</button></div><p class="area" id="dload">불러오는 중…</p>`;
-  $('#dlg').classList.add('on');try{const src=await gImg(id);$('#dload')?.remove();const im=document.createElement('img');im.src=src;im.alt='모범 풀이';im.style.cssText='width:100%;border:1px solid var(--rule);background:#fff';$('#dlgin').appendChild(im)}catch(e){if($('#dload'))$('#dload').textContent='불러오지 못했어요.'}}
+  $('#dlg').classList.add('on');try{const src=await gImg(id,true);$('#dload')?.remove();const im=document.createElement('img');im.src=src;im.alt='모범 풀이';im.style.cssText='width:100%;border:1px solid var(--rule);background:#fff';$('#dlgin').appendChild(im)}catch(e){if($('#dload'))$('#dload').textContent='불러오지 못했어요.'}}
 window.v4Click=function(t,e){
   if(t.id==='hsave'){const s={g:$('#hg').value,c:$('#hc').value.replace(/\D/g,''),n:$('#hn').value.replace(/\D/g,''),name:$('#hname').value.trim()};if(!studyProfile(s))return toast('학년 1~3, 반 1~40, 번호 1~99와 이름을 확인하세요');store.set('stu',s);store.set('name',s.name);F.edit=false;toast('저장했어요');cloudVerified='';TASKS=[];SHARED=[];window.SHARED=SHARED;route(true);gBoot();return true}
   if(t.id==='hedit'){F.edit=true;if(view==='report')location.hash='home';else route(true);return true}
@@ -2484,7 +2724,7 @@ function lock15(){
  N.img=null;N.i=-1;N.strokes=[];N.dirty=false;document.querySelectorAll('#pad canvas').forEach(c=>c.width=c.width);
  $('#dlg').classList.remove('on');$('#dlgin').textContent='';$('#pad').classList.remove('on');
  $('#toc').textContent='';$('#q').value='';document.body.style.overflow='';
- io.disconnect();clearSprites15();document.body.classList.add('gate15');
+ io.disconnect();clearSprites15();clearImages18();openPaper18++;done18();document.body.classList.add('gate15');
  $('#main').textContent='';navBadge()
 }
 function entrance15(){
