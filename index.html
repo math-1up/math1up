@@ -5,7 +5,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>테마별 수학 기출</title>
-<meta name="claude:search" content="평가원 수학 기출 1,594문항을 112개 테마로 묶은 문제집형 웹앱입니다. 테마를 고르면 핵심 개념과 연도별 출제표, 해당 기출이 시험지처럼 두 단으로 이어지고, 답을 고르면 바로 채점되고, 태블릿 펜으로 문항 위에 직접 풀어 선생님께 풀이노트를 제출할 수 있습니다. 틀린 문항은 오답노트에 모여 비슷한 기출을 추천하고, 문항을 골라 학습지 코드로 학생과 공유할 수 있습니다. 기출 문제집, 문제은행, 오답노트와 비슷합니다.">
+<meta name="claude:search" content="고1·고2·고3 수학 기출을 풀이 테마로 묶은 문제집형 웹앱입니다. 테마를 고르면 핵심 개념과 연도별 출제표, 해당 기출이 시험지처럼 두 단으로 이어지고, 답을 고르면 바로 채점되고, 태블릿 펜으로 문항 위에 직접 풀어 선생님께 풀이노트를 제출할 수 있습니다. 틀린 문항은 오답노트에 모여 비슷한 기출을 추천하고, 문항을 골라 학습지 코드로 학생과 공유할 수 있습니다. 기출 문제집, 문제은행, 오답노트와 비슷합니다.">
 <script src="config.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@500;700;900&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
@@ -288,6 +288,45 @@ details.cl summary{cursor:pointer;font-weight:700;font-size:14px;display:flex;ga
 .pair10 select,#rev10{max-width:100%;padding:7px}
 @media(max-width:680px){.pair10{grid-template-columns:1fr}.pair10 section+section{border-top:2px solid var(--ink);padding-top:15px}}
 </style>
+<style id="math1up-campus">
+:root{--bg:light-dark(#f5f9f6,#0e201b);--ink:light-dark(#15392e,#e5f4e9);--rule:light-dark(#dbe8df,#365448);--mute:light-dark(#536e63,#accaBC);--spot:light-dark(#006241,#90dfb5);--tint:light-dark(#e7f5ea,#1e4537);--surface:light-dark(#fff,#162c25);--sans:Pretendard,"Noto Sans KR","Malgun Gothic",sans-serif}
+body,.serif,h1,h2,.big,.brand,.code,.ch h2,.score b,.codebox b,.ph .src,.ph .no,.box h2,.dhead h2,.frame b{font-family:var(--sans)}
+.head,#accountBar{background:var(--surface);border-color:var(--rule);padding-inline:max(16px,calc((100vw - 1320px)/2))}
+#accountBar{font-size:13px;background:var(--tint)}#accountRole,#accountStudents,#accountRooms{color:var(--spot)}
+.head{align-items:center;gap:10px 18px;padding-block:14px}.brand{color:var(--spot);display:flex;align-items:center;gap:9px;font-size:19px;letter-spacing:-.045em}
+.brand i{font:bold italic 21px Georgia;background:#006241;color:#ffe18a;display:grid;place-items:center;width:38px;height:38px;border-radius:13px}
+.head nav{gap:4px}.head nav a,.tocbtn{font-weight:600;border:0;padding:8px 10px;border-radius:11px}.head nav a:hover,.tocbtn{color:var(--spot);background:var(--tint)}
+.head nav a.on{background:#006241;color:white}.head nav a.on sup{color:#ffe18a}
+.q,.row input:not([type=radio]):not([type=checkbox]),.row select{border:1px solid var(--rule);padding:8px 12px;border-radius:12px;background:var(--bg)}.q{flex:1 1 190px;font-size:14px}
+.book{max-width:1370px;grid-template-columns:246px minmax(0,1fr)}main{padding-inline:clamp(14px,2.5vw,34px)}.run{padding:18px 0 12px;border:0;font-weight:600}
+.toc{background:var(--surface);padding:20px 14px 60px;scrollbar-width:thin;border-color:var(--rule)}.toc h4{font-family:var(--sans);color:var(--spot);border-color:var(--rule)}.toc a{border-radius:9px;padding:6px}.toc a:hover,.toc a.on{background:var(--tint)}.toc a.on span{border:0}
+.intro,.ch,.opener,.tools,.box,.pb,.pb:nth-child(2n),.cls,.task,.dash,.dlg .in,.frame{background:var(--surface);border:1px solid var(--rule);border-radius:20px}
+.intro,.opener,.box,.ch{box-shadow:0 4px 16px #134b3010}
+.box{margin-top:16px;padding:16px 20px}.box h2{font-size:18px}.box p{margin:4px 0}
+.intro{padding:clamp(20px,3vw,36px);background:#006241;color:#fff;align-items:center;border:0;gap:24px;position:relative;overflow:hidden;isolation:isolate}
+.orbit{position:absolute;left:24%;bottom:-14%;width:38%;pointer-events:none;z-index:-1;opacity:.21}
+.intro .big{font-size:clamp(28px,3.1vw,46px);letter-spacing:-.055em;line-height:1.28;margin:9px 0 0}.intro .big span{color:#ffe18a}
+.intro .eyebrow{font-size:13px;color:#ccf1d5;font-weight:700;letter-spacing:.12em}.intro p{color:#e8f6ec;font-size:15px}
+.jump{display:inline-flex;color:#133c2c;text-decoration:none;font-weight:700;background:#ffe18a;border-radius:12px;font-size:14px;margin-top:18px;padding:10px 15px}
+.intro .summary{padding:20px;background:var(--surface);border-radius:18px;color:var(--ink)}
+.intro .score{justify-content:space-between;gap:8px;flex-wrap:nowrap;text-align:center}.intro .score div{flex:1;font-size:12px}.intro .score b{color:var(--spot);font-size:27px;margin-bottom:4px}
+.intro .codebox{border-color:var(--rule);border-width:1px}.intro .row{flex-wrap:nowrap}.intro .row input{width:100%}.intro .btn{flex:none}
+.contents{column-gap:16px;padding-top:18px;column-width:275px}.ch{padding:17px;margin-bottom:16px}.ch h2{border-bottom:1px solid var(--rule);padding:0 4px 11px;margin-bottom:6px;font-size:18px;align-items:center}
+.ch h2 span{background:var(--tint);color:var(--spot);border-radius:20px;padding:3px 10px;font-weight:700;white-space:nowrap}.ch a{padding:8px 4px;align-items:center;border-radius:9px;line-height:1.45}.ch a:hover{background:var(--tint)}.ch a:hover b{text-decoration:none}.ch a span:after{display:none}.ch a b{font-weight:500}.ch a em{font-variant-numeric:tabular-nums}
+.opener{padding:24px;gap:22px}.opener .code{font-size:40px;letter-spacing:-.04em}.opener h1{font-size:clamp(23px,2.4vw,32px)}.frame{border:0;border-radius:16px;background:var(--tint);padding:16px}.frame b{color:var(--spot)}
+.yrs div{max-height:125px;gap:1px;overflow:hidden}.yrs s{min-height:1px}.yrs,.side h3{border-color:var(--rule)}
+.tools{gap:10px 18px;padding:16px;margin:14px 0}.tools .seg{border:0;flex-wrap:wrap;gap:4px;max-width:100%}.tools .seg button,.tools .seg button+button{border:1px solid var(--rule);border-radius:10px;background:var(--bg);color:var(--ink);padding:7px 10px}
+.tools .seg button.on,.btn:not(.g),.ans .go,.ans .c.pick,.more{background:#006241;border-color:#006241;color:#fff}
+.tools .n{font-size:15px;font-weight:700;color:var(--spot)}.tools small{flex-basis:100%;color:var(--mute);font-size:12px}.tools input{accent-color:#006241}
+.sheet{gap:16px}.pb,.pb:nth-child(2n){padding:18px}.ph .no{font-size:19px;color:var(--spot)}.ph .src{font-size:14px}.pic{border-radius:9px;overflow:hidden}.tags{margin-bottom:15px}
+.btn,.more,.ans .go,.btn.g{border-radius:12px}.btn.g{border-color:var(--rule)}.ans .c{border-color:var(--rule);font-family:var(--sans)}.ans .c:hover{border-color:var(--spot)}
+.res.x{color:light-dark(#b63224,#ff998c)}.ans .c.right{border:2px solid var(--spot)}
+@media(max-width:1050px){.head nav{order:3;flex-basis:100%}.head{gap:9px}.q{max-width:380px}.sheet{gap:12px}}
+@media(max-width:900px){.book{grid-template-columns:minmax(0,1fr)}.toc{padding-top:60px}.tocx{z-index:42}.intro{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.header{flex-wrap:wrap}}
+@media(max-width:700px){.head{padding:10px 14px}.head nav a{font-size:13px;padding:6px 8px}.q{order:4;flex:1 1 100%;max-width:100%;height:38px}.brand{font-size:18px}.head .tocbtn{margin-left:auto}.intro{grid-template-columns:1fr;gap:16px}.intro .summary{padding:14px}.intro .big{font-size:28px}.intro p{font-size:14px}.orbit{top:1%;left:52%;width:66%}.tools,.box,.ch,.opener,.pb,.pb:nth-child(2n){padding:14px}.tools .seg button,.tools .seg button+button{padding:6px 8px}.run{gap:5px;flex-wrap:wrap;font-size:11px}.contents{columns:1}.box p{font-size:13px}.intro .row input{flex:1 1 120px}.tools{gap:8px}.ph{gap:6px}.ph .src{font-size:13px}}
+@media print{.head,#accountBar,.toc,.tools,.jump{display:none!important}.book{display:block}.pb{break-inside:avoid}.sheet{gap:0}}
+
+</style>
 </head>
 <body>
 <div id="accountBar" role="region" aria-label="계정 및 수업 관리" hidden>
@@ -299,10 +338,10 @@ details.cl summary{cursor:pointer;font-weight:700;font-size:14px;display:flex;ga
   <button type="button" id="accountLogout" hidden>로그아웃</button>
 </div>
 <header class="head">
-  <a class="brand" href="#home">평가원 기출 <span>테마편</span></a>
+  <a class="brand" href="#home"><i>1+</i>테마별 수학 기출</a>
   <button class="tocbtn" id="opentoc" type="button">테마 목록</button>
   <nav id="nav">
-    <a href="#home" data-v="home">목차</a>
+    <a href="#home" data-v="home">테마 목차</a>
     <a href="#all" data-v="all">전체 문항</a>
     <a href="#wrong" data-v="wrong">오답노트<sup id="cw"></sup></a>
     <a href="#set" data-v="set">학습지<sup id="cs"></sup></a>
@@ -342,9 +381,9 @@ details.cl summary{cursor:pointer;font-weight:700;font-size:14px;display:flex;ga
 {
 const $=s=>document.querySelector(s);
 const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const AREAS=[['A','지수·로그'],['B','삼각함수'],['C','수열'],['D','극한·연속'],['E','미분'],['F','적분'],['G','미적분'],['H','확률과 통계'],['I','기하'],['J','집합·명제·함수 (구 나형)'],['X','풀이원리 (단원 통합)']];
+const AREAS=[['A','지수·로그'],['B','삼각함수'],['C','수열'],['D','극한·연속'],['E','미분'],['F','적분'],['G','미적분'],['H','확률과 통계'],['I','기하'],['J','집합·명제·함수'],['K','공통수학 기초'],['L','중등 수학'],['X','풀이원리 (단원 통합)']];
 const LV={'2점(하)':0,'3점(중)':1,'4점(상)':2,'킬러·준킬러(최상)':3},LVN=['하','중','상','최상'];
-const YEARS=[2018,2019,2020,2021,2022,2023,2024,2025,2026,2027];
+const YEARS=[2017,2018,2019,2020,2021,2022,2023,2024,2025,2026,2027];
 const CIR='①②③④⑤';
 let TH=[],TM={},P=[],page=20;
 // Each login uses its own local records. Never upload guest or legacy records.
@@ -387,7 +426,7 @@ function restoreStudy(b){
    for(const [id,t] of Object.entries(src)){
      if(variant?!/^(6|16|17|18|27|29)-[12]$/.test(id):(!valid(+id)||String(+id)!==id))fail();
      if(!t||typeof t.r!=='string'||!/^([①-⑤]|\d{1,3})$/.test(t.r)||typeof t.ok!=='boolean'||!Number.isSafeInteger(t.t)||t.t<0)fail();
-     const ok=variant?t.ok:isMC(P[id])?P[id].a===t.r:Number(P[id].a)===Number(t.r);
+     const ok=variant?t.ok:P[id].a==='전원정답'?CIR.includes(t.r):isMC(P[id])?P[id].a===t.r:Number(P[id].a)===Number(t.r);
      if(!dest[id]||dest[id].t<t.t)dest[id]={r:t.r,ok,t:t.t};
    }
  }
@@ -416,11 +455,13 @@ let wrong=new Set(store.get('wrong',[])),mine=store.get('set',[]),tries=store.ge
 const save=()=>{store.set('wrong',[...wrong]);store.set('set',mine);store.set('tries',tries);counts();recordStudy()};
 const counts=()=>{$('#cw').textContent=wrong.size||'';$('#cs').textContent=mine.length||''};
 const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),1800)};
-const exam=p=>p.e==='예시'?'예시문항':p.e==='수능'?'수능':['6월','9월'].includes(p.e)?p.e+' 모평':p.e;
+const examGroup=p=>p.org==='평가원'||['3월','6월','9월'].includes(p.e)?'평가원':'일반모의고사';
+const month=p=>p.e==='수능'?13:parseInt(p.e)||0;
+const exam=p=>p.org==='일반모의고사'?p.e+' 전국연합학력평가':p.e==='예시'?'예시문항':p.e==='수능'?'수능':['6월','9월'].includes(p.e)?p.e+' 모평':p.e;
 const subn=s=>s==='확률과통계'?'확통':s;
-const label=p=>`${p.y} ${exam(p)} ${subn(p.s)} ${p.n}번`;
+const label=p=>[p.grade||'고3','·',p.y,p.org==='일반모의고사'?'':'평가원',exam(p),subn(p.s.replace(/^고[12]/,'')),p.n+'번'].filter(Boolean).join(' ');
 const lvl=p=>LV[p.lv]??1;
-const isMC=p=>CIR.includes(p.a);
+const isMC=p=>p.a==='전원정답'||CIR.includes(p.a);
 const sp=(i,now)=>{const [g,y,h,H]=P[i].im,u=`s/${String(g).padStart(3,'0')}.webp`;return `<div class="sp" role="img" aria-label="${esc(label(P[i]))} 문항" data-u="${u}" style="aspect-ratio:522/${h};background-position:0 ${H>h?y/(H-h)*100:0}%${now?`;background-image:url(${u})`:''}"></div>`};
 const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){const el=e.target;el.style.backgroundImage=`url(${el.dataset.u})`;io.unobserve(el)}}),{rootMargin:'700px'});
 const mo=new MutationObserver(()=>document.querySelectorAll('.sp[data-u]:not([style*="url("])').forEach(el=>io.observe(el)));
@@ -432,7 +473,7 @@ function answerRow(i){
   let res='';
   if(t){res=t.ok?`<span class="res o">정답</span>`:`<span class="res x">오답 · 정답 ${esc(p.a)}</span>`}
   if(isMC(p)){
-    return `<div class="ans">${[...CIR].map(c=>`<button class="c${t&&t.r===c?' pick':''}${t&&!t.ok&&c===p.a?' right':''}" data-pick="${i}" data-v="${c}" type="button" aria-label="${c}번 고르기">${c}</button>`).join('')}${res}${t?`<button class="acts" data-reset="${i}" type="button" style="font-size:13px;color:var(--mute);text-decoration:underline">다시 풀기</button>`:''}</div>`;
+    return `${p.a==='전원정답'?'<small>출제 기관에서 전원 정답으로 처리한 문항입니다.</small>':''}<div class="ans">${[...CIR].map(c=>`<button class="c${t&&t.r===c?' pick':''}${t&&!t.ok&&c===p.a?' right':''}" data-pick="${i}" data-v="${c}" type="button" aria-label="${c}번 고르기">${c}</button>`).join('')}${res}${t?`<button class="acts" data-reset="${i}" type="button" style="font-size:13px;color:var(--mute);text-decoration:underline">다시 풀기</button>`:''}</div>`;
   }
   return `<div class="ans"><input id="in-${i}" inputmode="numeric" placeholder="답" value="${t?esc(t.r):''}" aria-label="단답 입력"><button class="go" data-chk="${i}" type="button">채점</button>${res}${t?`<button data-reset="${i}" type="button" style="font-size:13px;color:var(--mute);text-decoration:underline">다시 풀기</button>`:''}</div>`;
 }
@@ -450,7 +491,7 @@ function block(i,k,opt={}){
 }
 function grade(i,v){
   const p=P[i];v=String(v).trim();if(!v||!p.a)return;if(!isMC(p)&&!/^[0-9]{1,3}$/.test(v))return toast('0~999 사이 정수를 입력하세요');
-  const ok=isMC(p)?v===p.a:Number(v)===Number(p.a),first=!tries[i];
+  const ok=p.a==='전원정답'?CIR.includes(v):isMC(p)?v===p.a:Number(v)===Number(p.a),first=!tries[i];
   tries[i]={r:v,ok,t:Date.now()};if(window.qAns)qAns(i,v,ok,first);
   if(!ok)wrong.add(i);
   save();redraw(i);toast(ok?'정답이에요':'틀렸어요. 오답노트에 넣었어요');
@@ -462,18 +503,18 @@ function recommend(i,k=6){
   return out.sort((a,b)=>b[0]-a[0]).slice(0,k).map(x=>x[1]);
 }
 
-let F={who:'',sys:'',pt:'',main:false,sort:'new',left:false,subj:'',exam:''};
+let F={grade:'',org:'',who:'',sys:'',pt:'',main:false,sort:'new',left:false,subj:'',exam:''};
 function filt(list){
   const r=list.filter(i=>{const p=P[i];
-    if(F.sys==='new'&&p.t!=='통합')return false;if(F.sys==='old'&&p.t==='통합')return false;
+    if(F.grade&&p.grade!==F.grade||F.org&&examGroup(p)!==F.org)return false;if(F.sys==='new'&&p.t!=='통합')return false;if(F.sys==='old'&&!p.s.endsWith('형'))return false;
     if(F.pt&&String(p.pt)!==F.pt)return false;if(F.left&&tries[i]?.ok)return false;
     if(F.subj&&p.sj!==F.subj)return false;if(F.exam&&p.e!==F.exam)return false;return true});
-  const S={new:(a,b)=>P[b].y-P[a].y||P[a].n-P[b].n,old:(a,b)=>P[a].y-P[b].y||P[a].n-P[b].n,easy:(a,b)=>lvl(P[a])-lvl(P[b])||P[b].y-P[a].y,hard:(a,b)=>lvl(P[b])-lvl(P[a])||P[b].y-P[a].y};
+  const S={new:(a,b)=>P[b].y-P[a].y||month(P[b])-month(P[a])||P[a].n-P[b].n,old:(a,b)=>P[a].y-P[b].y||month(P[a])-month(P[b])||P[a].n-P[b].n,easy:(a,b)=>lvl(P[a])-lvl(P[b])||P[b].y-P[a].y,hard:(a,b)=>lvl(P[b])-lvl(P[a])||P[b].y-P[a].y};
   return r.sort(S[F.sort]);
 }
 const seg=(key,arr)=>`<span class="seg">${arr.map(([v,l])=>`<button class="${F[key]===v?'on':''}" data-f="${key}" data-v="${v}" type="button">${l}</button>`).join('')}</span>`;
 function tools(n,extra=''){
-  return `<div class="tools">${extra}${seg('sys',[['','전체'],['new','2022~ 통합'],['old','~2021 가·나']])}${seg('pt',[['','전 배점'],['2','2점'],['3','3점'],['4','4점']])}${seg('sort',[['new','최신'],['old','과거'],['easy','쉬운'],['hard','어려운']])}<label><input type="checkbox" id="f-left"${F.left?' checked':''}> 맞힌 문항 빼기</label><span class="n">${n}문항</span></div>`;
+  return `<div class="tools">${seg('grade',[['','전 학년'],['고1','고1'],['고2','고2'],['고3','고3']])}${seg('org',[['','전체 시험군'],['평가원','평가원'],['일반모의고사','일반모의고사']])}<small>평가원 필터에는 전 학년 3·6·9월이 포함돼요. 실제 출처는 각 문항에 표시됩니다.</small>${extra}${seg('sys',[['','전 유형'],['new','통합'],['old','가·나형']])}${seg('pt',[['','전 배점'],['2','2점'],['3','3점'],['4','4점']])}${seg('sort',[['new','최신'],['old','과거'],['easy','쉬운'],['hard','어려운']])}<label><input type="checkbox" id="f-left"${F.left?' checked':''}> 맞힌 문항 빼기</label><span class="n">${n}문항</span></div>`;
 }
 function sheet(ids){
   if(!ids.length)return '<div class="empty">조건에 맞는 문항이 없어요.</div>';
@@ -489,10 +530,12 @@ function toc(cur){
 
 function vHome(){
   const s=stat(P.map((p,i)=>i));
-  return `<div class="run"><span>평가원 수학 기출 · 테마편</span><span>${YEARS[0]}~${YEARS.at(-1)}학년도</span></div>
-  <section class="intro"><div><div class="big">${P.length.toLocaleString()}문항,<br><span>${TH.length}</span>테마</div>
-  <p>모의평가와 수능, 예시문항 등을 풀이에 쓰이는 생각 단위로 묶었습니다. 테마를 펴면 개념 정리와 출제 연표 다음에 기출이 시험지처럼 이어지고, 답을 고르면 바로 채점됩니다.</p></div>
-  <div><div class="score" style="border:0;padding:0 0 14px"><div><b>${s.d}</b>푼 문항</div><div><b class="s">${s.d?Math.round(s.o/s.d*100)+'%':'–'}</b>정답률</div><div><b>${wrong.size}</b>오답노트</div></div>
+  return `<div class="run"><span>MATH 1UP　/　테마별 수학 기출</span><span>${YEARS[0]}~${YEARS.at(-1)}학년도</span></div>
+  <section class="intro">
+  <svg class="orbit" viewBox="0 0 320 250" fill="none" aria-hidden="true"><path d="M10 167H310M138 0V250M20 0Q140 430 262 8" stroke="#b4f1b9" stroke-width="2"/><path d="M10 213L307 45" stroke="#ffe18a" stroke-width="3"/><circle cx="215" cy="98" r="85" stroke="#fff" stroke-width="2"/><circle cx="215" cy="98" r="10" fill="#ffe18a"/></svg>
+  <div><div class="eyebrow">고1 · 고2 · 고3</div><h1 class="big">테마별 수학 기출</h1>
+  <p><strong>${P.length.toLocaleString()}문항 · ${TH.length}개 테마</strong><br>테마를 골라 개념을 짚고, 같은 풀이가 쓰이는 기출을 연습하세요.</p><a class="jump" href="#all">학년과 시험으로 찾기 →</a></div>
+  <div class="summary"><div class="score" style="border:0;padding:0 0 14px"><div><b>${s.d}</b>푼 문항</div><div><b class="s">${s.d?Math.round(s.o/s.d*100)+'%':'–'}</b>정답률</div><div><b>${wrong.size}</b>오답노트</div></div>
   <div class="codebox"><b>학습지 코드로 열기</b><div class="row"><input id="code" placeholder="s-1a-2b-3c" aria-label="학습지 코드"><button class="btn" id="opencode" type="button">열기</button></div></div></div></section>
   <div class="contents">${AREAS.map(([a,n])=>{const ts=TH.filter(t=>t.c[0]===a),tot=new Set(ts.flatMap(t=>t.all)).size;
     return `<section class="ch"><h2>${esc(n)}<span>${tot}문항</span></h2>${ts.map(t=>`<a href="#t-${t.c}"><i>${t.c}</i><span><b>${esc(t.n)}</b></span><em>${t.all.length}</em></a>`).join('')}</section>`}).join('')}</div>`;
@@ -540,7 +583,7 @@ function vTheme(c){
   ${sheet(ids)}`;
 }
 
-function match(p,q){return q.every(w=>(`${p.y} ${exam(p)} ${p.s} ${p.n}번 ${p.n} ${p.u} ${p.ty} ${p.sj} ${p.th.map(c=>c+' '+(TM[c]?.n||'')).join(' ')} ${p.tx}`).toLowerCase().includes(w))}
+function match(p,q){return q.every(w=>(`${label(p)} ${p.org==='일반모의고사'?'학평 교육청':'평가원'} ${p.e==='수능'?'수능':p.org==='평가원'?'모의평가':''} ${p.s} ${p.n}번 ${p.n} ${p.u} ${p.ty} ${p.sj} ${p.th.map(c=>c+' '+(TM[c]?.n||'')).join(' ')} ${p.tx}`).toLowerCase().includes(w))}
 function vAll(){
   const q=$('#q').value.trim().toLowerCase().split(/\s+/).filter(Boolean);
   const ths=q.length?TH.filter(t=>q.every(w=>(t.c+' '+t.n+' '+t.k.join(' ')).toLowerCase().includes(w))):[];
@@ -1255,7 +1298,7 @@ function applyStudy(events){
    if(k[0]==='w')wv.push(i);
    if(k[0]==='a'){
      const r=v[0],a=P[i].a;
-     next[i]={t,r,ok:isMC(P[i])?r===a:Number(r)===Number(a)}
+     next[i]={t,r,ok:a==='전원정답'?CIR.includes(r):isMC(P[i])?r===a:Number(r)===Number(a)}
    }
  }
  sv.sort((a,b)=>a[1]-b[1]||a[0]-b[0]);
@@ -1633,7 +1676,7 @@ const pbar=(a,b,weak)=>`<span class="bar${weak?' weak':''}"><i style="width:${b?
 
 /* 학생 정보·로그인 상자 */
 function stuBox(){if(!GMODE)return '';
-  if(!gLive())return `<div class="box"><h2>구글 계정으로 로그인하세요</h2><p>관리자는 등록된 학교 계정으로 로그인하면 상단에 ‘교사 관리’와 ‘학생 관리’가 표시됩니다.</p><p class="area">과제는 로그인 후 시작하세요. 로그인 전 풀이는 이 브라우저에 별도로 남아요. 이전 기록은 내 리포트에서 가져올 수 있어요.</p><p class="area" style="margin:0 0 8px">로그인하고 내 정보를 등록하면 채점·오답노트·학습지가 선생님의 비공개 저장소에 자동 백업돼요. 같은 계정과 학년·반·번호·이름으로 다른 기기에서도 이어서 공부할 수 있어요.</p><span class="gbtn"></span></div>`;
+  if(!gLive())return `<div class="box"><h2>구글 계정으로 로그인하세요</h2><p>과제는 로그인 후 시작하세요. 같은 계정과 학년·반·번호·이름으로 다른 기기에서도 이어서 풀 수 있어요.</p><details><summary class="area">학습 기록과 교사 관리 안내</summary><p class="area">로그인 전 풀이는 이 브라우저에 남고, 내 리포트에서 가져올 수 있어요. 로그인하고 내 정보를 등록하면 채점·오답노트·학습지가 선생님의 비공개 저장소에 자동 백업돼요. 관리자는 학교 계정으로 로그인한 뒤 상단에서 교사와 학생을 관리할 수 있어요.</p></details><span class="gbtn"></span></div>`;
   if(OWNER||!BOOTED)return '';const s=stuGet();
   if(stuOk(s)&&!F.edit)return '';
   return `<div class="box"><h2>내 정보</h2><p class="area" style="margin:0 0 6px">학년·반·번호를 적어야 선생님이 반별로 내 기록을 볼 수 있어요. 기기마다 같은 정보를 한 번 입력하세요.</p>
@@ -1789,7 +1832,7 @@ function route(keep){
     if(!BOOTED&&!BOOTING)gBoot();
     html='<div class="empty" role="status">'+(bootError11?esc(bootError11)+' <button class="btn g" type="button" id="retryBoot11">다시 시도</button>':'계정과 학습 기록을 불러오는 중…')+'</div>'
   }
-  else if(h.startsWith('t-')){v='theme';html=vTheme(h.slice(2))}
+  else if(h.startsWith('t-')){v='theme';F.exam=F.subj='';html=vTheme(h.slice(2))}
   else if(h==='all'){v='all';html=vAll()}
   else if(h==='wrong'){v='wrong';html=vWrong()}
   else if(h==='set'){v='set';html=vSet()}
@@ -1845,7 +1888,7 @@ document.addEventListener('click',e=>{
   else if(t.dataset.x){const i=+t.dataset.x;wrong.has(i)?wrong.delete(i):wrong.add(i);save();redraw(i);toast(wrong.has(i)?'오답노트에 넣었어요':'오답노트에서 뺐어요');if(view==='wrong')route(true)}
   else if(t.dataset.s){const i=+t.dataset.s,k=mine.indexOf(i);k<0?mine.push(i):mine.splice(k,1);save();redraw(i);toast(k<0?'학습지에 담았어요':'학습지에서 뺐어요');if(view==='set')route(true)}
   else if(t.dataset.open){e.preventDefault();openP(+t.dataset.open)}
-  else if(t.dataset.f){F[t.dataset.f]=t.dataset.v;if(t.dataset.f==='gg')F.stu='';if(t.dataset.f==='stu'||t.dataset.f==='gg'){route(true);if(t.dataset.f==='stu')document.querySelector('.detail')?.scrollIntoView({block:'start'})}else route()}
+  else if(t.dataset.f){F[t.dataset.f]=t.dataset.v;if(t.dataset.f==='gg')F.stu='';if(t.dataset.f==='stu'||t.dataset.f==='gg'){route(true);if(t.dataset.f==='stu')document.querySelector('.detail')?.scrollIntoView({block:'start'})}else {page=20;route(true)}}
   else if(t.dataset.mv){const [k,d]=t.dataset.mv.split(':').map(Number),j=k+d;if(j>=0&&j<mine.length){[mine[k],mine[j]]=[mine[j],mine[k]];save();route(true)}}
   else if(t.id==='more'){page+=20;route(true)}
   else if(t.id==='copy'){const v=$('#setcode').value;navigator.clipboard?.writeText(v).then(()=>toast('코드를 복사했어요'),()=>{$('#setcode').select();toast('코드를 선택했어요. 복사해 주세요')})}
@@ -1872,11 +1915,12 @@ document.addEventListener('click',e=>{
 function loadData11(){
   if(dataFlight11||ready11)return;
   $('#main').innerHTML='<div class="empty" role="status">문제를 불러오는 중…</div>';
-  dataFlight11=read11('data.json',{cache:'no-cache'},d=>{
+  dataFlight11=read11('data.json?v=20261217',{cache:'no-cache'},d=>{
     if(!Array.isArray(d?.probs)||!Array.isArray(d?.themes))throw {code:'server'};
     return d
   }).then(d=>{
   P=d.probs;TH=d.themes;
+  for(const p of P){p.grade??=p.s.startsWith('고')?p.s.slice(0,2):'고3';p.org??=p.s.startsWith('고')?'일반모의고사':'평가원'}
   YEARS.splice(0,YEARS.length,...Array.from(new Set(P.map(p=>p.y))).sort((a,b)=>a-b));
   document.documentElement.style.setProperty('--year-count',YEARS.length);
   TH.forEach(t=>{t.main=[];t.all=[];TM[t.c]=t});
