@@ -352,7 +352,21 @@ body,.serif,h1,h2,.big,.brand,.code,.ch h2,.score b,.codebox b,.ph .src,.ph .no,
 .codebox input{min-width:0}.busy16{margin:6px 0 12px}
 .entry15 .mark15{letter-spacing:.12em}
 </style>
-</head>
+<style>
+.keep17,.devices17,.tabs17{display:flex;align-items:center;gap:10px;line-height:1.5}
+.keep17{font-weight:700;color:#103e34;cursor:pointer}.keep17 input{accent-color:#087359;width:20px;height:20px;flex:none}
+.entry15 .hint17{font-size:13px;margin:5px 0 17px;line-height:1.6}
+.devices17{flex-wrap:wrap;justify-content:space-between;margin:12px 0 20px;color:var(--muted);font-size:14px}
+.tabs17{margin:18px 0 10px;border-bottom:1px solid var(--rule);gap:22px}
+.tabs17 a{color:var(--muted);text-decoration:none;padding:12px 1px;border-bottom:3px solid transparent;font-weight:700;word-break:keep-all}
+.tabs17 a[aria-current]{border-color:#087359;color:#07694f}
+.tabs17 b{display:inline-block;padding:3px 7px;background:#e9f6ef;color:#147258;font-size:12px;line-height:1.4;border-radius:8px;margin-left:6px}
+#give17{margin:0;background:#f4faf7;padding:18px;box-shadow:none;display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
+#give17 label{display:grid;gap:5px;font-size:14px;font-weight:600}
+#give17 input,#give17 select{width:100%;min-width:0;box-sizing:border-box;background:white;max-width:100%}
+#give17 p,#give17 h2{margin:0}#give17 button{min-height:46px}
+@media(max-width:560px){.tabs17{gap:12px;font-size:14px}.tabs17 b{margin-left:4px;font-size:11px}.tabs17 a{flex:1}.devices17{gap:3px}}
+</style></head>
 <body class="gate15">
 <div id="accountBar" role="region" aria-label="계정 및 수업 관리" hidden>
   <div class="identity"><b id="accountRole"></b><span id="accountMail" hidden></span></div>
@@ -415,12 +429,20 @@ let TH=[],TM={},P=[],page=20;
 function accountKey(session) {
   return session?.sub ? 'gb.u.'+session.sub+'.' : session?.email ? 'gb.mail.'+session.email+'.' : 'gb.guest.';
 }
-let profileKey=accountKey(null);
-try {
-  const session=JSON.parse(sessionStorage.getItem('gb.gt')||'null');
-  if(session?.exp*1000>Date.now()+60000 && window.GB_CFG?.site===location.host)
-    profileKey=accountKey(session);
-} catch {}
+const marker17='math1up.device.v17';
+function resident17(){
+ try{
+  const r=JSON.parse(localStorage.getItem(marker17)||'null');
+  if(/^[a-f0-9]{32}$/.test(r?.id17)&&r?.sub&&r.email)return {sub:r.sub,id17:r.id17,email:r.email,name:r.name||r.email}
+ }catch{}
+ return null
+}
+function initial17(){
+ try{const t=JSON.parse(sessionStorage.getItem('gb.gt')||'null');
+ if(t?.sub&&t.exp*1000>Date.now()+60000)return t}catch{}
+ return resident17()
+}
+let profileKey=accountKey(window.GB_CFG?.site===location.host?initial17():null);
 const store={
  get(k,d){try{return JSON.parse(localStorage.getItem(profileKey+k)??'null')??d}catch{return d}},
  set(k,v){try{localStorage.setItem(profileKey+k,JSON.stringify(v));return true}
@@ -478,7 +500,7 @@ document.addEventListener('change',async e=>{
 
 let wrong=new Set(store.get('wrong',[])),mine=store.get('set',[]),tries=store.get('tries',{});
 const save=()=>{store.set('wrong',[...wrong]);store.set('set',mine);store.set('tries',tries);counts();recordStudy()};
-const counts=()=>{$('#cw').textContent=wrong.size||'';$('#cs').textContent=mine.length||''};
+const counts=()=>{$('#cw').textContent=wrong.size||'';$('#cs').textContent=OWNER?mine.length||'':TASKS.length||''};
 const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),1800)};
 const examGroup=p=>p.org==='평가원'||['3월','6월','9월'].includes(p.e)?'평가원':'일반모의고사';
 const month=p=>p.e==='수능'?13:parseInt(p.e)||0;
@@ -604,7 +626,7 @@ function vHome(){
   <div><div class="eyebrow">고1 · 고2 · 고3</div><h1 class="big">테마별 수학 기출</h1>
   <p><strong>${P.length.toLocaleString()}문항 · ${TH.length}개 테마</strong><br>테마를 골라 개념을 짚고, 같은 풀이가 쓰이는 기출을 연습하세요.</p><a class="jump" href="#all">학년과 시험으로 찾기 →</a></div>
   <div class="summary"><div class="score" style="border:0;padding:0 0 14px"><div><b>${s.d}</b>푼 문항</div><div><b class="s">${s.d?Math.round(s.o/s.d*100)+'%':'–'}</b>정답률</div><div><b>${wrong.size}</b>오답노트</div></div>
-  <div class="codebox"><b>학습지 코드로 열기</b><p id="explain16">선생님이 고른 문제를 같은 순서로 풀 수 있어요. 받은 코드나 링크를 붙여 넣으세요.</p><div class="row"><input id="code" placeholder="#s-1a-2b-3c" aria-label="학습지 코드" aria-describedby="explain16" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="btn" id="opencode" type="button">열기</button></div></div></div></section>
+  <div class="codebox"><b>학습지</b><p id="explain16">${OWNER?'문제를 담고 수업을 골라 배부하세요.':'선생님이 보낸 과제와 내가 담은 문제를 따로 볼 수 있어요.'}</p><a class="btn" style="display:inline-flex;align-items:center;text-decoration:none" href="#set">${OWNER?'학습지 만들기':'선생님이 준 학습지'} →</a></div></div></section>
   <div class="contents">${AREAS.map(([a,n])=>{const ts=TH.filter(t=>t.c[0]===a),tot=new Set(ts.flatMap(t=>t.all)).size;
     return `<section class="ch"><h2>${esc(n)}<span>${tot}문항</span></h2>${ts.map(t=>`<a href="#t-${t.c}"><i>${t.c}</i><span><b>${concept(t.n)}</b></span><em>${t.all.length}</em></a>`).join('')}</section>`}).join('')}</div>`;
 }
@@ -932,15 +954,65 @@ const dec=h=>{
  return ids.length<=P.length&&ids.every(i=>i>=0&&i<P.length)?ids:[]
 };
 function vSet(){
-  if(!mine.length)return `<div class="run"><span>학습지</span><span></span></div><h1>학습지</h1><div class="empty">문항 아래 ‘학습지에 담기’를 누르면 여기에 순서대로 모여요. 코드를 학생에게 보내면 같은 학습지가 열려요.</div>`;
-  const code=enc(mine);
-  return `<div class="run"><span>학습지</span><span>${mine.length}문항</span></div>
-  <section class="opener"><div><h1>학습지 ${mine.length}문항</h1><p class="area">‘코드 복사’를 눌러 학생에게 보내세요. 수업 승인을 받은 학생이 목차의 ‘학습지 코드로 열기’에 넣으면 지금 담은 문제가 같은 순서로 열려요. 마감일과 제출 현황이 필요하면 과제로 내세요.</p>
-  <div class="row"><input id="setcode" readonly value="#${esc(code)}" aria-label="학습지 코드"><button class="btn" id="copy" type="button">코드 복사</button></div>
-  <div class="row"><a class="btn g" style="display:inline-flex;align-items:center;text-decoration:none" href="#${esc(code)}">학생 화면 보기</a><button class="btn g" id="clrs" type="button">비우기</button></div></div>
+ const mineTab=location.hash==='#set-my'||location.hash!=='#set-inbox'&&OWNER;
+ const tab=(own,txt,n)=>`<a href="#set-${own?'my':'inbox'}" ${mineTab===own?'aria-current="page"':''}>${txt}<b>${n}</b></a>`;
+ const head=`<div class="run"><span>학습지</span><span>${OWNER?'수업별 배부':'나의 공부방'}</span></div>
+ <h1>학습지</h1><div class="tabs17" aria-label="학습지 구분">${tab(false,OWNER?'배부한 학습지':'선생님이 준 학습지',TASKS.length)}${tab(true,'내가 만든 학습지',mine.length+'문항')}</div>`;
+ if(!mineTab)return head+`<div class="devices17"><span>${OWNER?'배부한 과제와 같은 목록입니다. <a href="#tasks">진도 확인 및 관리 →</a>':'승인된 수업의 과제가 여기에 자동으로 도착해요.'}</span><button type="button" class="lnk" id="refresh17">새로고침</button></div>
+ ${TASKS.length?'<div class="tasks">'+TASKS.map(t=>OWNER?`<article class="task"><h3><span>${esc(t.title)}</span><small>${dday(t.due)}</small></h3><p class="area">${esc(t.roomTitle||t.target)} · ${t.ps.length}문항</p><a href="#sheet-${encodeURIComponent(t.id)}">학습지 열기 →</a></article>`:taskCardS(t)).join('')+'</div>':'<div class="empty">'+(OWNER?'아직 배부한 학습지가 없습니다. <a href="#set-my">학습지 만들기 →</a>':'아직 받은 학습지가 없어요. 선생님이 내 수업에 배부하면 여기에 표시돼요.')+'</div>'}`;
+ if(!mine.length)return head+`<div class="empty">문항 아래 ‘학습지에 담기’를 누르면 여기에 순서대로 모여요.${OWNER?' 문항을 담은 뒤 수업을 골라 배부하세요.':''}<p><a href="#home">테마에서 문제 고르기 →</a></p></div>`;
+ const rs=ROOMS.filter(r=>!r.paused);
+ const form=!OWNER?'':!rs.length?'<p>배부하려면 먼저 수업을 개설하세요.</p>':mine.length>100?'<p>한 번에 100문항까지 배부할 수 있어요. 문항 수를 줄여 주세요.</p>':
+ `<form id="give17" class="box"><h2>수업에 배부하기</h2><p class="area">선택한 수업에서 승인된 학생에게만 과제로 표시됩니다. 배부한 뒤 여기서 문제를 바꿔도 학생에게 보낸 내용은 그대로예요.</p>
+ <label>수업<select id="sendRoom17" required><option value="">수업을 선택하세요</option>${roomOptions(rs)}</select></label>
+ <label>학습지 제목<input id="title17" maxlength="80" placeholder="예) 이차함수 복습" required></label>
+ <label>마감일 (선택)<input id="due17" type="date"></label><label>안내 (선택)<input id="memo17" maxlength="300"></label>
+ <button type="submit" class="btn">${mine.length}문항 배부하기</button></form>`;
+ return head+`<section class="opener"><div><div class="devices17"><strong>내가 담은 ${mine.length}문항</strong><button class="lnk" id="clrs" type="button">비우기</button></div>${form}</div>
   <div class="side"><h3>담은 순서</h3><ul class="with">${mine.map((i,k)=>`<li><i>${k+1}</i>${esc(label(P[i]))}<em><button data-mv="${k}:-1" type="button" aria-label="앞으로">▲</button> <button data-mv="${k}:1" type="button" aria-label="뒤로">▼</button></em></li>`).join('')}</ul></div></section>
   <div class="sheet">${mine.map((i,k)=>block(i,k+1)).join('')}</div>`;
 }
+function given17(id){
+ const t=TASKS.find(t=>t.id===id);
+ const back=`<a href="#set-inbox">← ${OWNER?'배부한 학습지':'선생님이 준 학습지'}</a>`;
+ if(!t||!t.ps?.length||t.ps.some(i=>!P[i]))return back+'<div class="empty">이 학습지를 열 수 없어요. 수업과 배부 목록을 확인하세요.</div>';
+ return `<div class="run">${back}<span>${t.ps.length}문항</span></div><h1>${esc(t.title)}</h1>
+ <div class="devices17"><b>${esc(t.roomTitle||t.target||'수업 과제')}</b><span>${t.due?'마감 '+esc(t.due):'기한 없음'}</span></div>
+ ${t.memo?'<p>'+esc(t.memo)+'</p>':''}<div class="sheet">${t.ps.map((i,k)=>block(i,k+1)).join('')}</div>`
+}
+const roomSig17=rs=>JSON.stringify(rs.map(x=>[x.id,x.active,x.paused,x.title]));
+let revision17='',refreshing17=false;
+async function refresh17(){
+ if(refreshing17||!can15()||partial16||BOOTING)return;
+ refreshing17=true;
+ const session=GT,rev=epoch15;
+ try{
+  const r=await gcall({act:'tasks',stu:stuGet()});
+  if(session!==GT||epoch15!==rev||BOOTING)return;
+  TASKS=r.tasks||[];revision17=r.rev17||'';MINE=new Map(r.mine||[]);navBadge();
+  if($('#refresh17')||!OWNER&&view==='tasks'||location.hash.startsWith('#sheet-')&&!TASKS.some(t=>'#sheet-'+t.id===location.hash))route(true);
+  else if(!OWNER&&view==='home'&&$('#history16'))$('#history16').innerHTML=extras16()
+ }catch(e){if(session===GT)toast('학습지 목록을 새로 불러오지 못했어요. 잠시 후 다시 확인해 주세요.')}
+ finally{refreshing17=false}
+}
+document.addEventListener('click',e=>{if(e.target.id==='refresh17'){e.target.disabled=true;refresh17().finally(()=>e.target.disabled=false)}});
+let sending17=false;
+document.addEventListener('submit',async e=>{
+ if(e.target.id!=='give17')return;
+ e.preventDefault();
+ if(sending17||!OWNER||!can15())return;
+ const room=$('#sendRoom17').value,title=$('#title17').value.trim(),due=$('#due17').value,memo=$('#memo17').value.trim(),ps=mine.slice();
+ if(!title||!ROOMS.some(r=>r.id===room&&!r.paused)||!ps.length||ps.length>100)return toast('수업과 제목, 문항 수를 확인해 주세요.');
+ const btn=e.target.querySelector('button');sending17=btn.disabled=true;
+ try{
+  const {id}=await gcall({act:'task_save',room,title,due,memo,ps,target:'전체'});
+  if(!TASKS.some(t=>t.id===id))TASKS.unshift({id,title,due,memo,ps,room,roomTitle:ROOMS.find(r=>r.id===room)?.title});
+  LOG=null;navBadge();toast('수업에 배부했어요. 과제에서 진도를 확인하세요.');
+  if(view==='set')location.hash='set-inbox'
+ }catch{toast('배부 결과를 확인하지 못했어요. 다시 보내기 전에 배부 목록을 확인하세요.')}
+ finally{sending17=btn.disabled=false}
+});
+
 function vShared(h){
   const ids=dec(h);if(!ids.length)return `<h1>학습지</h1><div class="empty">학습지 코드가 올바르지 않아요.</div>`;
   const s=stat(ids);
@@ -1155,23 +1227,93 @@ async function submitNote(){
 }
 /* ---------- 구글 계정 제출 (GitHub Pages 등 외부 주소에서) ---------- */
 const GC=window.GB_CFG||{},GSITEBAD=!!(GC.site&&GC.site!==location.host),GMODE=!!(GC.gas&&GC.clientId&&GC.site===location.host)&&!GSITEBAD;
-let GT=null;
-try{const s=JSON.parse(sessionStorage.getItem('gb.gt')||'null');if(GMODE&&s&&s.exp*1000>Date.now()+60000)GT=s}catch(e){}
-const gLive=()=>GT&&GT.exp*1000>Date.now()+30000;
+let GT=GMODE?initial17():null;
+const gLive=()=>!!(GT&&(GT.id17||GT.exp*1000>Date.now()+30000));
+let skew17=0,ending17=false;
+const hex17=a=>Array.from(new Uint8Array(a),n=>n.toString(16).padStart(2,'0')).join('');
+const random17=n=>hex17(crypto.getRandomValues(new Uint8Array(n)));
+const utf17=s=>new TextEncoder().encode(s);
+function key17(op,id,key){
+ return new Promise((resolve,reject)=>{
+   const open=indexedDB.open('math1up-device',1);
+   open.onupgradeneeded=()=>open.result.createObjectStore('keys');
+   open.onerror=open.onblocked=()=>reject(Error('storage'));
+   open.onsuccess=()=>{
+     const db=open.result;
+     try{
+       const tx=db.transaction('keys',op==='get'?'readonly':'readwrite'),store=tx.objectStore('keys');
+       const req=op==='put'?store.put(key,id):store[op](id);
+       tx.oncomplete=()=>resolve(req.result);
+       tx.onabort=tx.onerror=()=>reject(Error('storage'));
+     }catch(e){reject(e)}finally{db.close()}
+   }
+ })
+}
+async function prepare17(){
+ const id=random17(16),secret=random17(32);
+ const key=await crypto.subtle.importKey('raw',utf17(secret),{name:'HMAC',hash:'SHA-256'},false,['sign']);
+ await key17('put',id,key);
+ return {id,secret}
+}
+function purge17(active){
+ try{sessionStorage.removeItem('gb.gt')}catch{}
+ if(!active?.id17)return Promise.resolve();
+ try{if(resident17()?.id17===active.id17)localStorage.removeItem(marker17)}catch{}
+ return key17('delete',active.id17).catch(()=>{})
+}
+async function signed17(active,body){
+ if(!active.id17)return JSON.stringify({...body,token:active.token});
+ const id=active.id17,k=await key17('get',id);
+ if(!k||resident17()?.id17!==id)throw {code:'login'};
+ const ts=Date.now()+skew17,rand=random17(16),content=JSON.stringify({...body,owner17:active.sub});
+ const mac=hex17(await crypto.subtle.sign('HMAC',k,utf17(['v17',id,ts,rand,content].join('\n'))));
+ return JSON.stringify({device17:id,ts,rand,content,mac})
+}
+function devicePanel17(){
+ return '<div class="devices17"><span>'+(GT?.id17?'이 브라우저에서 로그인 유지 중':GT?.remember17?'로그인 유지 준비 중':'이 탭에서만 로그인 중')+'</span><button type="button" id="forget17" class="lnk">모든 개인 기기에서 로그아웃</button></div>'
+}
+window.addEventListener('storage',e=>{
+ if(!GMODE||ending17||e.key!==marker17&&e.key!==null)return;
+ if(GT?.id17&&resident17()?.id17!==GT.id17||!GT&&resident17()){
+   lock15();location.reload()
+ }
+});
+document.addEventListener('click',e=>{if(e.target.id==='forget17')gOut(true)});
+async function gOut(all=false){
+ all=all===true;
+ if(ending17||!leave9()||all&&!confirm('이 계정으로 로그인을 유지한 모든 브라우저의 연결을 끊을까요?'))return;
+ ending17=true;
+ const active=GT;
+ saveDraft();clearTimeout(AQT);clearTimeout(cloudTimer);
+ const pending=gLive()&&!OWNER?flushAns(true):Promise.resolve();
+ const revoke=active&&(active.id17||all)?signed17(active,{act:'end17',all}).catch(()=>null):Promise.resolve(null);
+ lock15();GT=null;accountBar();
+ $('#main').textContent='로그아웃 중입니다…';
+ try{google.accounts.id.disableAutoSelect()}catch{}
+ const payload=await revoke;
+ const cleared=purge17(active);
+ await Promise.race([pending,new Promise(r=>setTimeout(r,1300))]);
+ let ok=false;
+ try{
+  if(payload){
+   const f=fetch(GC.gas,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:payload,keepalive:true});
+   if(all)ok=(await (await Promise.race([f,new Promise((_,reject)=>setTimeout(reject,16000))])).json()).ok;
+   else await Promise.race([f,new Promise(r=>setTimeout(r,1900))])
+  }
+ }catch{}
+ await cleared;
+ if(all&&!ok)alert('이 브라우저에서는 로그아웃했어요. 다른 기기의 연결 해제는 확인되지 않아 다시 로그인해 시도해 주세요.');
+ location.reload()
+}
+
 function onCred(r){try{const b=r.credential.split('.')[1].replace(/-/g,'+').replace(/_/g,'/');const pl=JSON.parse(decodeURIComponent(escape(atob(b+'==='.slice((b.length+3)%4)))));
-  saveDraft();GT={sub:pl.sub,token:r.credential,email:pl.email,name:pl.name||pl.email,exp:pl.exp};sessionStorage.setItem('gb.gt',JSON.stringify(GT));if(location.hash==='#login')history.replaceState(null,'','#home');if(accountKey(GT)!==profileKey){location.reload();return}}catch(e){GT=null;toast('로그인 정보를 저장할 수 없어요. 브라우저 설정을 확인하세요.');return}
+  saveDraft();GT={remember17:!!$("#remember17")?.checked,sub:pl.sub,token:r.credential,email:pl.email,name:pl.name||pl.email,exp:pl.exp};sessionStorage.setItem('gb.gt',JSON.stringify(GT));if(location.hash==='#login')history.replaceState(null,'','#home');if(accountKey(GT)!==profileKey){location.reload();return}}catch(e){GT=null;toast('로그인 정보를 저장할 수 없어요. 브라우저 설정을 확인하세요.');return}
   gBtns();NOTES=null;F.stu='';if(!$('#pname').value&&GT)$('#pname').value=GT.name;gBoot();if(['#notes','#home'].includes(location.hash))route(true);if($('#pad').classList.contains('on'))$('#pmsg').textContent='로그인했어요. 이제 제출할 수 있어요.'}
 function gBtns(){accountBar();document.querySelectorAll('.gbtn').forEach(el=>{
   if(gLive()){el.innerHTML=esc(GT.email)+' <button type="button" class="gout" onclick="gOut()">로그아웃</button>';el.className='gbtn area';return}
   el.textContent='';el.className='gbtn';if(window.google?.accounts?.id)google.accounts.id.renderButton(el,{type:'standard',theme:'outline',size:'large',text:'signin_with',locale:'ko'})})}
 window.gOut=gOut;
-function gOut(){if(!leave9())return;
-  saveDraft();clearTimeout(AQT);clearTimeout(cloudTimer);
-  if(gLive()&&!OWNER)flushAns(true);
-  lock15();GT=null;sessionStorage.removeItem('gb.gt');
-  try{google.accounts.id.disableAutoSelect()}catch{}
-  location.reload()
-}
+
 if(GMODE){const sc=document.createElement('script');sc.src='https://accounts.google.com/gsi/client';sc.async=true;
   sc.onerror=()=>{if(!gLive()&&$('.entry15 .gbtn'))$('.entry15 .gbtn').innerHTML='<button id="reload15" class="btn">Google 로그인 다시 불러오기</button>'};
   sc.onload=()=>{google.accounts.id.initialize({client_id:GC.clientId,callback:onCred,auto_select:false});gBtns()};
@@ -1198,22 +1340,52 @@ async function read11(url,opts,validate,session){
 }
 async function gcall(body,keep){
   if(!gLive())throw {code:'login'};
-  const opts={method:'POST',keepalive:!!keep,headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({...body,token:GT.token})};
   const active=GT;
+  let enroll=null,linked=false;
+  const remember=body.act==='start16'&&!active.id17&&active.remember17;
+  if(remember)try{enroll=await prepare17()}catch{}
+  const req=enroll?{...body,enroll17:enroll}:body;
   const check=j=>{
     if(active!==GT)throw {code:'session'};
-    if(!j?.ok){
-     if(allowed15&&(j?.err==='approval_required'||j?.err==='login')){
-       lock15();roomReady=false;ROOMS=[];OWNER=ADMIN6=false;
-       if(j.err==='login'){GT=null;sessionStorage.removeItem('gb.gt')}else gBoot();
-       entrance15()
-     }
-     throw {code:j?.err||'server'}
-    }return j
+    if(!j?.ok)throw {code:j?.err||'server',now:j?.now};
+    return j
   };
-  if(['start16','catalog15','variants15','sprites15','access15','boot','notes','log','pre8','coach9','conversation10','tasks','img','shared'].includes(body.act))return read11(GC.gas,opts,check,GT);
-  return check(await (await fetch(GC.gas,opts)).json())
+  const send=async()=>{
+    const payload=await signed17(active,req);
+    if(active!==GT&&!keep)throw {code:'session'};
+    const opts={method:'POST',keepalive:!!keep,headers:{'Content-Type':'text/plain;charset=utf-8'},body:payload};
+    if(['start16','catalog15','variants15','sprites15','access15','boot','notes','log','pre8','coach9','conversation10','tasks','img','shared'].includes(body.act))return read11(GC.gas,opts,check,active);
+    return check(await (await fetch(GC.gas,opts)).json())
+  };
+  try{
+    let j;
+    try{j=await send()}catch(e){
+     if(active!==GT||e?.code!=='clock17'||!Number.isSafeInteger(e.now))throw e;
+     skew17=e.now-Date.now();j=await send()
+    }
+    if(remember&&active===GT&&(j.allowed||j.rooms?.length)){
+      if(enroll&&j.linked17)try{
+       const entry={id17:enroll.id,sub:active.sub,email:active.email,name:active.name};
+       localStorage.setItem(marker17,JSON.stringify(entry));
+       Object.assign(active,entry);delete active.token;linked=true;
+       sessionStorage.removeItem('gb.gt');accountBar()
+      }catch{}
+      if(!linked){
+       active.remember17=false;
+       toast('로그인 유지에 실패했어요. 기기 저장 공간이나 등록 기기 수를 확인하세요. 이 탭에서는 계속 이용할 수 있어요.')
+      }
+    }
+    return j
+  }catch(e){
+    if(active===GT&&e?.code==='login'){
+      purge17(active);lock15();roomReady=false;ROOMS=[];OWNER=ADMIN6=false;GT=null;entrance15()
+    }else if(active===GT&&allowed15&&e?.code==='approval_required'){
+      lock15();roomReady=false;ROOMS=[];OWNER=ADMIN6=false;if(!BOOTING)gBoot();entrance15()
+    }
+    throw e
+  }finally{if(enroll&&!linked)key17('delete',enroll.id).catch(()=>{})}
 }
+
 let GTEACH=false;
 async function gImg(id){const j=await gcall({act:'img',id,stu:stuGet()});return j.src}
 let NLOAD=0;
@@ -1329,7 +1501,7 @@ async function history10(k,compare=false,idx,archive=0){
 }
 
 const newCm=()=>OWNER||!NOTES?0:NOTES.filter(unread10).length;
-function navBadge(){const nw=NOTES?(OWNER?NOTES.filter(n=>!n.seen||pending10(n)).length:newCm()):0;document.querySelectorAll('[data-notes-nav]').forEach(a=>a.innerHTML='풀이노트'+(nw?`<span class="nb">${nw}</span>`:''));
+function navBadge(){counts();const nw=NOTES?(OWNER?NOTES.filter(n=>!n.seen||pending10(n)).length:newCm()):0;document.querySelectorAll('[data-notes-nav]').forEach(a=>a.innerHTML='풀이노트'+(nw?`<span class="nb">${nw}</span>`:''));
   if(!GMODE)return;accountBar();const nt=$('#navtask'),ns=$('#navstat');nt.hidden=!(gLive()&&(OWNER||TASKS.length));ns.hidden=!(gLive()&&OWNER);
   const left=OWNER?0:TASKS.filter(t=>{const g=taskProg(t);return g.done<g.n&&!(t.due&&dleft(t.due)<0)}).length;nt.innerHTML='과제'+(left?`<span class="nb">${left}</span>`:'')}
 function groupStu(){const m=new Map();for(const n of NOTES){let s=m.get(n.email);if(!s){s={email:n.email,name:n.name,g:n.g,c:n.c,n:n.n,items:[],nw:0};m.set(n.email,s)}s.items.push(n);if(!n.seen)s.nw++}return [...m.values()]}
@@ -1702,7 +1874,7 @@ function accountBar(){
  const live=gLive(),staff=live&&roomReady&&OWNER;
  const role=!live?'로그인 전':!roomReady?(BOOTED?'권한 확인 실패':'권한 확인 중'):ADMIN6?'관리자':OWNER?'담당 교사':'학생';
  $('#accountRole').textContent=role;
- $('#accountMail').textContent=live?GT.email:'';
+ $('#accountMail').textContent=live?GT.email+(GT.id17?' · 로그인 유지 중':''):'';
  $('#accountMail').hidden=!live;
  $('#accountLogin').hidden=!!live;
  $('#accountLogout').hidden=!live&&profileKey===accountKey(null);
@@ -1895,7 +2067,7 @@ function vRooms(){
  const head=`<div class="run"><span>수업</span><button class="lnk" type="button" data-room-op="refresh">새로고침</button></div><h1>${roomHeading()}</h1>`;
  const gate=gateT(head);if(gate)return gate;
  if(!roomReady)return head+'<p>수업 정보를 확인하고 있어요.</p>';
- return head+(OWNER?`<p><a href="#students">학생 관리 · 참여 승인과 명단 보기 →</a></p><p class="area">참여 코드를 학생에게 전달하고 이름과 계정을 확인한 뒤 승인하세요. 승인 이후의 채점 기록과 이 수업으로 제출한 풀이만 담당 교사에게 보입니다.</p>
+ return head+devicePanel17()+(OWNER?`<p><a href="#students">학생 관리 · 참여 승인과 명단 보기 →</a></p><p class="area">참여 코드를 학생에게 전달하고 이름과 계정을 확인한 뒤 승인하세요. 승인 이후의 채점 기록과 이 수업으로 제출한 풀이만 담당 교사에게 보입니다.</p>
  ${ADMIN6?`<section class="box room6"><h2>교사 등록 및 수업 만들기</h2><p class="area">수업마다 담당 교사 한 명을 지정합니다. 같은 교사에게 여러 수업을 맡기거나 본인 계정으로 수업을 만들 수 있습니다. 학교 Google Workspace 또는 Gmail 계정을 입력하세요.</p>${roomForm(null)}</section>`:'<p><a href="#tasks">과제 내기</a> · <a href="#notes">첨삭하기</a> · <a href="#stats">학습 통계</a></p>'}`:
  `<section class="box room6"><h2>수업 참여 신청</h2><p>승인되면 이름·학반·번호·이메일과 승인 이후 채점 기록, 이 수업에 제출한 풀이를 담당 교사가 볼 수 있어요. 개인 오답노트와 학습지는 그대로 유지돼요.</p>
  ${studyProfile(stuGet())?`<div class="row"><label>참여 코드<input id="join6" maxlength="18" placeholder="12자리 코드" autocomplete="off"></label><button type="button" class="btn" data-room-op="join">참여 신청</button></div>${year8?`<p class="area">${year8}학년도 명단과 학년, 반, 번호, 이름이 일치해야 신청됩니다.</p><label style="display:block"><input style="width:auto" type="checkbox" id="change8"> 이미 연결된 구글 계정을 이 계정으로 변경 요청 (관리자 확인 필요)</label>`:''}`:'<a href="#home">목차에서 먼저 내 정보를 등록하세요.</a>'}</section>`)+
@@ -1930,7 +2102,7 @@ document.addEventListener('click',async e=>{
 function roomPad(){
  const sel=$('#roomPad'),rs=ROOMS.filter(r=>r.active);
  sel.hidden=!GMODE||OWNER||!rs.length;
- const fromTask=TASKS.filter(t=>t.room&&'#'+enc(t.ps)===location.hash);
+ const fromTask=TASKS.filter(t=>t.room&&('#sheet-'+encodeURIComponent(t.id)===location.hash||'#'+enc(t.ps)===location.hash));
  sel.innerHTML=(rs.length>1?'<option value="">제출 수업 선택</option>':'')+roomOptions(rs);
  if(fromTask.length===1)sel.value=fromTask[0].room;
 }
@@ -1984,7 +2156,7 @@ function gBoot(){
       const rows=mapRows(j.rows||[]),mine=new Map(j.mine||[]);
       OWNER=GTEACH=j.teacher;roomState(j);LOG=null;NOTES=rows;NLOAD=Date.now();
       notesError11=false;notesFlight11=null;saved11=null;
-      TASKS=j.tasks||[];MINE=mine;SHARED=j.shared||[];window.SHARED=SHARED;cloudReady=allowed15;
+      revision17=j.rev17||"";TASKS=j.tasks||[];MINE=mine;SHARED=j.shared||[];window.SHARED=SHARED;cloudReady=allowed15;
       navBadge();if($('#pad').classList.contains('on'))roomPad()
     }catch(e){
       if(session!==GT)return;
@@ -2001,7 +2173,7 @@ function gBoot(){
         else if(job.fast&&view==='home'&&$('#history16')){
           $('#history16').innerHTML=extras16();
         }
-        else if(ready11&&['entry','home','notes','tasks','stats','rooms','students','login','report'].includes(view))route(true);
+        else if(ready11&&['entry','set','shared','home','notes','tasks','stats','rooms','students','login','report'].includes(view))route(true);
         if(!job.fast&&ready11&&cloudReady&&!OWNER&&session===GT)syncStudy()
       }
     }
@@ -2070,7 +2242,7 @@ function stuLine(){if(!GMODE||!gLive()||OWNER)return '';const s=stuGet();if(!stu
 function taskCardS(t){const g=taskProg(t),late=t.due&&dleft(t.due)<0;
   return `<article class="task${late?' late':''}"><h3><span>${t.room?esc(t.roomTitle)+' · ':''}${esc(t.title)}</span><small>${dday(t.due)}</small></h3>
   ${t.memo?`<div class="area">${esc(t.memo)}</div>`:''}<div class="row" style="flex-wrap:nowrap">${pbar(g.done,g.n)}<span class="area" style="white-space:nowrap">${g.done}/${g.n} · 맞힘 ${g.ok}</span></div>
-  <div class="row"><a class="btn${g.done<g.n?'':' g'}" style="display:inline-flex;align-items:center;text-decoration:none" href="#${enc(t.ps)}">${g.done?g.done<g.n?'이어 풀기':'다시 보기':'풀기'}</a>${t.due?`<span class="area">마감 ${t.due.slice(5).replace('-','/')}</span>`:''}</div></article>`}
+  <div class="row"><a class="btn${g.done<g.n?'':' g'}" style="display:inline-flex;align-items:center;text-decoration:none" href="#sheet-${encodeURIComponent(t.id)}">${g.done?g.done<g.n?'이어 풀기':'다시 보기':'풀기'}</a>${t.due?`<span class="area">마감 ${t.due.slice(5).replace('-','/')}</span>`:''}</div></article>`}
 function homeTop(){if(GSITEBAD)return `<div class="box"><b>이 사이트는 아직 구글 제출 설정 전이에요.</b> <span class="area">관리하는 선생님은 저장소의 config.js를 자기 OAuth 클라이언트 ID·Apps Script 주소·사이트 주소로 바꿔 주세요 (README 참고). 그 전까지는 문제 풀이와 채점만 이 기기에 저장돼요.</span></div>`;if(!GMODE)return '';return stuBox()+'<div id="history16">'+extras16()+'</div>'}
 function extras16(){
  let h=roomPanel();
@@ -2120,7 +2292,7 @@ function vTasks(){const head=`<div class="run"><span>과제</span><span>${TASKS.
     return `<article class="task"><h3><span>${t.room?esc(t.roomTitle)+' · ':''}${esc(t.title)}</span><small>${dday(t.due)}</small></h3>
     <div class="area">대상 ${t.room?esc(t.roomTitle):esc(t.target)} · ${t.ps.length}문항${t.due?` · 마감 ${t.due}`:''}${t.memo?` · ${esc(t.memo)}`:''}</div>
     <div class="row"><b>완료 ${fin}/${all}명</b>${pbar(fin,all)}</div>
-    <div class="row"><a class="btn g" style="display:inline-flex;align-items:center;text-decoration:none" href="#${enc(t.ps)}">문항 보기</a><button class="btn g" data-tset="${esc(t.id)}" type="button">학습지로 가져오기</button><button class="lnk" data-tdel="${esc(t.id)}" type="button">삭제</button></div>
+    <div class="row"><a class="btn g" style="display:inline-flex;align-items:center;text-decoration:none" href="#sheet-${encodeURIComponent(t.id)}">문항 보기</a><button class="btn g" data-tset="${esc(t.id)}" type="button">학습지로 가져오기</button><button class="lnk" data-tdel="${esc(t.id)}" type="button">삭제</button></div>
     ${parts||'<p class="area">아직 이 대상 반에서 기록을 남긴 학생이 없어요.</p>'}</article>`}).join('');
   return head+`<p class="area">학생은 구글 로그인 후 학년·반·번호를 적으면 첫 화면과 ‘과제’ 메뉴에서 과제를 봐요. 수업 과제는 승인된 학생을 기준으로 집계합니다. 이전에 푼 문제도 참여 후 다시 채점하면 반영됩니다.</p>`+form+
     `<div class="dhead"><h2>낸 과제</h2><button class="btn g" id="lrefresh" type="button">새로고침</button></div>${TASKS.length?`<div class="tasks" style="grid-template-columns:repeat(auto-fill,minmax(340px,1fr))">${list}</div>`:'<div class="empty">아직 낸 과제가 없어요.</div>'}`}
@@ -2164,16 +2336,16 @@ window.v4Click=function(t,e){
   if(t.id==='tsave'){const title=$('#tt').value.trim(),room=$('#troom').value,target=room?'전체':$('#ttarget').value.trim(),src=document.querySelector('input[name=tsrc]:checked')?.value;let ps=[];
     if(src==='set')ps=mine.slice();else{const c=$('#tcode').value.trim().toUpperCase(),n=Math.max(1,Math.min(30,+$('#tcount').value||5)),pt=$('#tpt').value;if(!TM[c])return toast('테마 코드를 확인해 주세요 (예: E08)');
       ps=TM[c].main.concat(TM[c].all.filter(i=>!TM[c].main.includes(i))).filter(i=>!pt||String(P[i].pt)===pt).sort((a,b)=>P[b].y-P[a].y).slice(0,n)}
-    if(!title||!target)return toast('제목과 대상을 적어 주세요');if(!ps.length)return toast('과제에 넣을 문항이 없어요');
+    if(!title||!target)return toast('제목과 대상을 적어 주세요');if(!ps.length)return toast('과제에 넣을 문항이 없어요');if(ps.length>100)return toast('한 번에 100문항까지 배부할 수 있어요.');
     t.disabled=true;gcall({act:'task_save',room,title,target,ps,due:$('#tdue').value,memo:$('#tmemo').value.trim()}).then(()=>{toast('과제를 냈어요');return loadLog(true)}).then(()=>route(true)).catch(e=>{t.disabled=false;toast(e?.code==='unknown_act'?'Apps Script를 v4로 다시 배포해야 해요':'과제를 저장하지 못했어요')});return true}
   if(t.dataset.tdel){if(!t.dataset.ok){t.dataset.ok=1;t.textContent='한 번 더 누르면 삭제';t.classList.add('warn');return true}
     gcall({act:'task_del',id:t.dataset.tdel}).then(()=>{TASKS=TASKS.filter(x=>x.id!==t.dataset.tdel);toast('삭제했어요');route(true)}).catch(()=>toast('삭제하지 못했어요'));return true}
-  if(t.dataset.tset){const x=TASKS.find(y=>y.id===t.dataset.tset);if(x){mine=x.ps.slice();save();location.hash='set'}return true}
+  if(t.dataset.tset){const x=TASKS.find(y=>y.id===t.dataset.tset);if(x){mine=x.ps.slice();save();location.hash='set-my'}return true}
   if(t.id==='lrefresh'){LOG=null;route(true);return true}
-  if(t.id==='topset'){mine=t.dataset.ids.split(',').map(Number);save();toast('학습지에 담았어요. 과제로 낼 수도 있어요');location.hash='set';return true}
+  if(t.id==='topset'){mine=t.dataset.ids.split(',').map(Number);save();toast('학습지에 담았어요. 과제로 낼 수도 있어요');location.hash='set-my';return true}
   if(t.id==='weakset'){const ids=Object.keys(tries).map(Number).filter(i=>P[i]);const TS=new Map();ids.forEach(i=>P[i].th.forEach(c=>{const y=TS.get(c)||{n:0,o:0};y.n++;if(tries[i].ok)y.o++;TS.set(c,y)}));
     const weak=[...TS.entries()].filter(([c,y])=>TM[c]&&y.n>=2&&y.o/y.n<.7).sort((a,b)=>a[1].o/a[1].n-b[1].o/b[1].n).slice(0,5).map(x=>x[0]);const out=[];
-    weak.forEach(c=>TM[c].main.filter(i=>!tries[i]&&!out.includes(i)).sort((a,b)=>P[b].y-P[a].y).slice(0,3).forEach(i=>out.push(i)));if(!out.length)return toast('새로 풀 문항이 없어요'),true;mine=out;save();location.hash='set';return true}
+    weak.forEach(c=>TM[c].main.filter(i=>!tries[i]&&!out.includes(i)).sort((a,b)=>P[b].y-P[a].y).slice(0,3).forEach(i=>out.push(i)));if(!out.length)return toast('새로 풀 문항이 없어요'),true;mine=out;save();location.hash='set-my';return true}
   if(t.dataset.sopen){e.preventDefault();sOpen(t.dataset.sopen);return true}
   return false}
 document.addEventListener('change',e=>{const t=e.target;if(!t.dataset?.gsh)return;const n=NOTES[+t.dataset.gsh];if(!n)return;
@@ -2212,15 +2384,16 @@ function route(keep){
   let h='';try{h=decodeURIComponent(location.hash.slice(1))}catch{history.replaceState(null,'','#home')}
   if(!keep)page=20;
   let v='home',html;
-  if(GMODE&&gLive()&&['notes','tasks','students','rooms','stats','login'].includes(h)&&(!BOOTED||!roomReady||partial16)){
-    v=h;
+  if(GMODE&&gLive()&&(h.startsWith('sheet-')||['set','set-my','set-inbox','notes','tasks','students','rooms','stats','login'].includes(h))&&(!BOOTED||!roomReady||partial16)){
+    v=h.startsWith('sheet-')?'shared':h.startsWith('set')?'set':h;
     if(!BOOTED&&!BOOTING&&!historyError16)gBoot();
     html='<div class="empty" role="status">'+(bootError11||historyError16?esc(bootError11||'학습 기록을 불러오지 못했어요.')+' <button class="btn g" type="button" id="retryBoot11">다시 시도</button>':'계정과 학습 기록을 불러오는 중…')+'</div>'
   }
   else if(h.startsWith('t-')){v='theme';F.exam=F.subj='';html=vTheme(h.slice(2))}
   else if(h==='all'){v='all';html=vAll()}
   else if(h==='wrong'){v='wrong';html=vWrong()}
-  else if(h==='set'){v='set';html=vSet()}
+  else if(['set','set-inbox','set-my'].includes(h)){v='set';html=vSet()}
+  else if(h.startsWith('sheet-')){v='shared';html=given17(h.slice(6))}
   else if(h.startsWith('s-')){v='shared';html=vShared(h)}
   else if(h==='notes'){v='notes';html=vNotes()}
   else if(h==='tasks'){v='tasks';html=vTasks()}
@@ -2236,8 +2409,8 @@ function route(keep){
   }
   else html=vHome(),html=homeTop()+html;
   accountBar();const y=scrollY;$('#main').innerHTML=(v==='home'||v==='report'?cloudPanel():'')+html;view=v;
-  document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===v));
-  toc(h.startsWith('t-')?h.slice(2):null);$('.book').classList.toggle('wide',['home','notes','tasks','stats','rooms','students','login','report','v28'].includes(v));$('#toc').classList.remove('on');
+  document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===(v==='shared'?'set':v)));
+  toc(h.startsWith('t-')?h.slice(2):null);$('.book').classList.toggle('wide',['set','shared','home','notes','tasks','stats','rooms','students','login','report','v28'].includes(v));$('#toc').classList.remove('on');
   scrollTo(0,keep?y:0);if(v==='students'&&roomReady&&BOOTED)rows8();if(v==='notes'&&NOTES){if(GMODE)gPaint();else paintThumbs()}
   if(GMODE&&document.querySelector('main .gbtn'))setTimeout(gBtns,0);
 }
@@ -2254,7 +2427,7 @@ function redraw(i){
 }
 
 document.addEventListener('click',e=>{
-  const t=e.target.closest('[data-vpick],[data-vchk],#hsave,#hedit,[data-tadd],#tsave,[data-tdel],[data-tset],#lrefresh,#topset,#weakset,[data-sopen],[data-gn],[data-gcs],[data-resume10],[data-hist10],[data-cmp10],[data-gre],[data-gall],#grefresh,[data-pad],[data-note],[data-cms],[data-pick],[data-chk],[data-reset],[data-x],[data-s],[data-open],[data-mv],[data-f],#more,#copy,#clrs,#clrw,#recset,#takeset,#opencode,#dlgx,#opentoc,#closetoc');
+  const t=e.target.closest('[data-vpick],[data-vchk],#hsave,#hedit,[data-tadd],#tsave,[data-tdel],[data-tset],#lrefresh,#topset,#weakset,[data-sopen],[data-gn],[data-gcs],[data-resume10],[data-hist10],[data-cmp10],[data-gre],[data-gall],#grefresh,[data-pad],[data-note],[data-cms],[data-pick],[data-chk],[data-reset],[data-x],[data-s],[data-open],[data-mv],[data-f],#more,#clrs,#clrw,#recset,#takeset,#dlgx,#opentoc,#closetoc');
   if(!t){if(e.target.id==='dlg'||e.target.closest('#dlg a[href^="#t-"]'))closeP();return}
   if(t.dataset.vpick){vGrade(t.dataset.vpick,t.dataset.v)}
   else if(t.dataset.vchk){vGrade(t.dataset.vchk,$('#vin-'+t.dataset.vchk).value)}
@@ -2279,23 +2452,18 @@ document.addEventListener('click',e=>{
   else if(t.dataset.f){F[t.dataset.f]=t.dataset.v;if(t.dataset.f==='gg')F.stu='';if(t.dataset.f==='stu'||t.dataset.f==='gg'){route(true);if(t.dataset.f==='stu')document.querySelector('.detail')?.scrollIntoView({block:'start'})}else {page=20;route(true)}}
   else if(t.dataset.mv){const [k,d]=t.dataset.mv.split(':').map(Number),j=k+d;if(j>=0&&j<mine.length){[mine[k],mine[j]]=[mine[j],mine[k]];save();route(true)}}
   else if(t.id==='more'){page+=20;route(true)}
-  else if(t.id==='copy'){const v=$('#setcode').value;navigator.clipboard?.writeText(v).then(()=>toast('코드를 복사했어요'),()=>{$('#setcode').select();toast('코드를 선택했어요. 복사해 주세요')})}
-  else if(t.id==='clrs'){mine=[];save();route()}
+
+  else if(t.id==='clrs'){if(!confirm('내가 담은 문항을 비울까요? 배부한 학습지와 받은 학습지는 남습니다.'))return;mine=[];save();route()}
   else if(t.id==='clrw'){if(t.dataset.ok){wrong.clear();save();route()}else{t.dataset.ok=1;t.textContent='한 번 더 누르면 비워져요'}}
-  else if(t.id==='recset'){const s=new Set();[...wrong].forEach(i=>recommend(i,3).forEach(j=>{if(!wrong.has(j))s.add(j)}));mine=[...s];save();location.hash='set'}
-  else if(t.id==='takeset'){mine=dec(location.hash.slice(1));save();location.hash='set'}
-  else if(t.id==='opencode'){
-    const v=$('#code').value.trim().replace(/^.*#/,'').toLowerCase();
-    const ids=dec(v);
-    if(!ids.length){toast('학습지 코드가 맞는지 확인해 주세요. 수업 참여 코드는 내 수업에서 입력해요.');$('#code').focus();return}
-    location.hash=enc(ids)
-  }
+  else if(t.id==='recset'){const s=new Set();[...wrong].forEach(i=>recommend(i,3).forEach(j=>{if(!wrong.has(j))s.add(j)}));mine=[...s];save();location.hash='set-my'}
+  else if(t.id==='takeset'){mine=[...new Set([...mine,...dec(location.hash.slice(1))])];save();location.hash='set-my'}
+
   else if(t.id==='dlgx'){closeP();$('#dlg').style.zIndex=''}
   else if(t.id==='opentoc')$('#toc').classList.add('on');
   else if(t.id==='closetoc')$('#toc').classList.remove('on');
 });
 document.addEventListener('change',e=>{if(e.target.id==='f-main'){F.main=e.target.checked;route()}else if(e.target.id==='f-left'){F.left=e.target.checked;route()}});
-document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='code'&&!e.isComposing)$('#opencode').click();if(e.key==='Escape'){if($('#dlg').classList.contains('on'))closeP();else if($('#pad').classList.contains('on'))closePad()}if(e.key==='Enter'&&e.target.id?.startsWith('in-'))grade(+e.target.id.slice(3),e.target.value)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){if($('#dlg').classList.contains('on'))closeP();else if($('#pad').classList.contains('on'))closePad()}if(e.key==='Enter'&&e.target.id?.startsWith('in-'))grade(+e.target.id.slice(3),e.target.value)});
 let qt;$('#q').addEventListener('input',()=>{clearTimeout(qt);qt=setTimeout(()=>{if(location.hash!=='#all')location.hash='all';else route()},250)});
 addEventListener('hashchange',()=>{if(!location.hash.startsWith('#p-'))closeP();route()});
 
@@ -2323,7 +2491,7 @@ function entrance15(){
  document.body.classList.add('gate15');view='entry';accountBar();
  let html='';
  if(!GMODE)html='<p>로그인 설정을 불러올 수 없어요. 기존 QR 주소에서 다시 접속해 주세요.</p><button class="btn" id="reload15">다시 연결</button>';
- else if(!gLive())html='<h1>수업에 참여하기</h1><p>선생님께 승인받은 Google 계정으로 로그인하면 문제와 풀이노트가 열려요.</p><span class="gbtn"></span><div class="help15">처음이라면 로그인 후 학년·반·번호·이름을 등록하고 선생님이 알려 주신 참여 코드를 입력하세요.</div>';
+ else if(!gLive())html='<h1>수업에 참여하기</h1><p>선생님께 승인받은 Google 계정으로 로그인하면 문제와 풀이노트가 열려요.</p><label class="keep17"><input type="checkbox" id="remember17" checked> 이 브라우저에서 로그인 유지</label><p class="hint17">개인 기기에서만 사용하세요. 공용 기기는 체크를 해제하고 사용 후 로그아웃하세요.</p><span class="gbtn"></span><div class="help15">처음이라면 로그인 후 학년·반·번호·이름을 등록하고 선생님이 알려 주신 참여 코드를 입력하세요.</div>';
  else if(bootError11)html='<h1>수업 확인이 필요해요</h1><p>'+esc(bootError11)+'</p><button id="retryBoot11" class="btn">다시 확인</button>';
  else if(!BOOTED||!roomReady)html='<h1>수업을 확인하고 있어요</h1><p>잠시만 기다려 주세요.</p>';
  else if(can15())html=loadError15?'<h1>문제를 불러오지 못했어요</h1><button id="retryData11" class="btn">다시 시도</button>':'<h1>문제를 준비하고 있어요</h1><p>승인을 확인했어요. 잠시만 기다려 주세요.</p>';
@@ -2342,9 +2510,9 @@ async function poll15(force=false){
  try{
   const j=await gcall({act:'access15'});
   if(session!==GT)return;last15=Date.now();
-  if(j.allowed!==allowed15||j.teacher!==OWNER||j.admin!==ADMIN6){
+  if(j.allowed!==allowed15||j.teacher!==OWNER||j.admin!==ADMIN6||j.rooms&&roomSig17(j.rooms)!==roomSig17(ROOMS)){
    lock15();roomReady=false;OWNER=ADMIN6=false;ROOMS=[];gBoot();entrance15()
-  }
+  }else if(allowed15&&(j.rev17||"")!==revision17)await refresh17()
  }catch(e){
   if(session===GT&&(!gLive()||e?.code==='login'||Date.now()-last15>150000)){
    lock15();roomReady=false;OWNER=ADMIN6=false;ROOMS=[];gBoot();entrance15()
