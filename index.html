@@ -327,8 +327,25 @@ body,.serif,h1,h2,.big,.brand,.code,.ch h2,.score b,.codebox b,.ph .src,.ph .no,
 @media print{.head,#accountBar,.toc,.tools,.jump{display:none!important}.book{display:block}.pb{break-inside:avoid}.sheet{gap:0}}
 
 </style>
+<style>
+.gate15 #nav,.gate15 #toc,.gate15 #q,.gate15 #opentoc{display:none!important}
+.gate15 .book{display:block!important;max-width:740px;margin-inline:auto}
+.gate15 #main{min-width:0;width:auto;padding:clamp(16px,4vw,44px) 0}
+.gate15 .entry15{background:white;border:1px solid #d9e6e1;border-radius:22px;box-shadow:0 10px 36px #1349390a;padding:clamp(18px,4vw,40px);word-break:keep-all;overflow-wrap:anywhere}
+.entry15 h1{font-size:clamp(22px,3vw,30px);letter-spacing:-.045em;line-height:1.4;margin:10px 0}
+.entry15 p{color:#475c60;line-height:1.8;margin:12px 0 22px}
+.entry15 .gbtn{display:block;min-height:44px}.entry15 .mark15{color:#087359;letter-spacing:.12em;font-weight:800;font-size:13px}
+.entry15 .help15{border-top:1px solid #e1ece7;margin-top:26px;padding-top:18px;color:#546868;font-size:14px;line-height:1.8}
+.entry15 .row{flex-wrap:wrap}.entry15 input{max-width:100%}
+.sp{display:flex;align-items:center;justify-content:center}.frame,.opener>div,.frame li{min-width:0}
+.frame li{line-height:1.95;margin-block:.45em;overflow-wrap:anywhere}
+.math15{display:inline-block;vertical-align:middle;max-width:100%;overflow:visible;padding:.24em .12em;line-height:1.5}.frame .math15{overflow-x:auto;overflow-y:hidden;scrollbar-width:thin;padding-inline:.22em}
+.math15 .katex{font-size:1.1em}.katex .hangul_fallback{font-family:'Noto Sans KR',sans-serif}
+.frame .math15{margin-block:.13em}.toc .math15,.ch .math15{font-size:.93em}
+@media(max-width:550px){.frame .math15{font-size:.94em}.opener{min-width:0}.frame ol{padding-left:1.3em}}
+</style>
 </head>
-<body>
+<body class="gate15">
 <div id="accountBar" role="region" aria-label="계정 및 수업 관리" hidden>
   <div class="identity"><b id="accountRole"></b><span id="accountMail" hidden></span></div>
   <a id="accountRooms" href="#rooms" hidden>내 수업</a>
@@ -462,9 +479,52 @@ const subn=s=>s==='확률과통계'?'확통':s;
 const label=p=>[p.grade||'고3','·',p.y,p.org==='일반모의고사'?'':'평가원',exam(p),subn(p.s.replace(/^고[12]/,'')),p.n+'번'].filter(Boolean).join(' ');
 const lvl=p=>LV[p.lv]??1;
 const isMC=p=>p.a==='전원정답'||CIR.includes(p.a);
-const sp=(i,now)=>{const [g,y,h,H]=P[i].im,u=`s/${String(g).padStart(3,'0')}.webp`;return `<div class="sp" role="img" aria-label="${esc(label(P[i]))} 문항" data-u="${u}" style="aspect-ratio:522/${h};background-position:0 ${H>h?y/(H-h)*100:0}%${now?`;background-image:url(${u})`:''}"></div>`};
-const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){const el=e.target;el.style.backgroundImage=`url(${el.dataset.u})`;io.unobserve(el)}}),{rootMargin:'700px'});
-const mo=new MutationObserver(()=>document.querySelectorAll('.sp[data-u]:not([style*="url("])').forEach(el=>io.observe(el)));
+
+const sp=i=>{const [g,y,h,H]=P[i].im;return `<div class="sp" role="img" aria-label="${esc(label(P[i]))} 문항" data-u="${g}" style="aspect-ratio:522/${h};background-position:0 ${H>h?y/(H-h)*100:0}%"><span class="area">문항 불러오는 중…</span></div>`};
+const memory15=new Map(),queue15=new Map();
+let busy15=0;
+function clearSprites15(){
+ memory15.clear();
+ for(const item of queue15.values())item.resolve(null);
+ queue15.clear()
+}
+async function pump15(){
+ if(!can15()||busy15>=2)return;
+ const jobs=Array.from(queue15.entries()).filter(([,v])=>!v.started).slice(0,4);
+ if(!jobs.length)return;
+ busy15++;const epoch=epoch15;
+ for(const [,v] of jobs)v.started=true;
+ let images={};
+ try{images=(await gcall({act:'sprites15',ids:jobs.map(([g])=>g)})).images||{}}catch{}
+ finally{
+  for(const [g,v] of jobs){
+   if(epoch!==epoch15||queue15.get(g)!==v)continue;
+   const url=images[g]&&can15()?'data:image/webp;base64,'+images[g]:null;
+   if(url){if(memory15.size>=28)memory15.delete(memory15.keys().next().value);memory15.set(g,url)}
+   v.resolve(url);queue15.delete(g)
+  }
+  busy15--;pump15()
+ }
+}
+function getSprite15(g){
+ if(!can15())return Promise.resolve(null);
+ if(memory15.has(g))return Promise.resolve(memory15.get(g));
+ if(!queue15.has(g)){
+  const item={};item.promise=new Promise(resolve=>item.resolve=resolve);
+  queue15.set(g,item);setTimeout(pump15,24)
+ }
+ return queue15.get(g).promise
+}
+async function show15(el){
+ io.unobserve(el);el.dataset.loading='1';
+ const url=await getSprite15(Number(el.dataset.u));
+ if(!can15()||!el.isConnected)return;
+ if(url){el.textContent='';el.style.backgroundImage='url("'+url+'")'}
+ else el.innerHTML='<button type="button" class="btn g" data-again15>문항 다시 불러오기</button>'
+}
+document.addEventListener('click',e=>{if(e.target.matches('[data-again15]')){const el=e.target.parentElement;el.textContent='문항 불러오는 중…';show15(el);e.stopImmediatePropagation()}},true);
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting&&e.target.isConnected&&!e.target.dataset.loading)show15(e.target)}),{rootMargin:'550px'});
+const mo=new MutationObserver(()=>document.querySelectorAll('.sp[data-u]:not([data-loading])').forEach(el=>io.observe(el)));
 mo.observe(document.body,{childList:true,subtree:true});
 
 function answerRow(i){
@@ -479,9 +539,9 @@ function answerRow(i){
 }
 function block(i,k,opt={}){
   const p=P[i],t=tries[i],w=wrong.has(i),s=mine.includes(i);
-  const tags=p.th.map(c=>`<a href="#t-${esc(c)}"><b>${esc(c)}</b> ${esc(TM[c]?.n||'')}</a>`).join(' · ');
+  const tags=p.th.map(c=>`<a href="#t-${esc(c)}"><b>${esc(c)}</b> ${concept(TM[c]?.n||'')}</a>`).join(' · ');
   let rec='';
-  if(opt.rec||(t&&!t.ok)){const r=recommend(i,opt.rec?4:3);rec=`<div class="rec"><b>${t&&!t.ok?'틀렸어요. 같은 생각을 쓰는 기출로 다시 연습해 보세요':'비슷한 기출'}</b>${r.map(j=>`<a href="#p-${j}" data-open="${j}">${esc(label(P[j]))} <span class="area">· ${esc(P[j].ty)}</span></a>`).join('')}</div>`}
+  if(opt.rec||(t&&!t.ok)){const r=recommend(i,opt.rec?4:3);rec=`<div class="rec"><b>${t&&!t.ok?'틀렸어요. 같은 생각을 쓰는 기출로 다시 연습해 보세요':'비슷한 기출'}</b>${r.map(j=>`<a href="#p-${j}" data-open="${j}">${esc(label(P[j]))} <span class="area">· ${concept(P[j].ty)}</span></a>`).join('')}</div>`}
   return `<article class="pb" data-i="${i}">
   <div class="ph"><span class="no">${k}</span><span class="src">${esc(label(p))}</span><span class="pt">${p.pt}점 · 난도 ${LVN[lvl(p)]}</span></div>
   <div class="tags">${tags}</div>
@@ -489,7 +549,7 @@ function block(i,k,opt={}){
   ${answerRow(i)}
   <div class="acts"><button class="${w?'on':''}" data-x="${i}" type="button">${w?'오답노트에 있음':'오답노트에 넣기'}</button><button class="${s?'on':''}" data-s="${i}" type="button">${s?'학습지에 담김':'학습지에 담기'}</button><button data-open="${i}" type="button">유사 기출 보기</button><button data-pad="${i}" type="button">${store.get('note.'+i,null)?'풀이노트 이어 쓰기':'태블릿으로 풀기'}</button></div>${rec}</article>`;
 }
-function grade(i,v){
+function grade(i,v){if(!can15()||!P[i])return;
   const p=P[i];v=String(v).trim();if(!v||!p.a)return;if(!isMC(p)&&!/^[0-9]{1,3}$/.test(v))return toast('0~999 사이 정수를 입력하세요');
   const ok=p.a==='전원정답'?CIR.includes(v):isMC(p)?v===p.a:Number(v)===Number(p.a),first=!tries[i];
   tries[i]={r:v,ok,t:Date.now()};if(window.qAns)qAns(i,v,ok,first);
@@ -524,7 +584,7 @@ function stat(ids){const d=ids.filter(i=>tries[i]),o=d.filter(i=>tries[i].ok);re
 
 function toc(cur){
   $('#toc').innerHTML='<button class="tocbtn tocx" id="closetoc" type="button">닫기</button>'+AREAS.map(([a,n])=>{const ts=TH.filter(t=>t.c[0]===a);
-    return `<h4>${esc(n)}<span>${ts.length}</span></h4>${ts.map(t=>`<a href="#t-${t.c}" class="${t.c===cur?'on':''}"><i>${t.c}</i><span>${esc(t.n)}</span><em>${t.all.length}</em></a>`).join('')}`}).join('');
+    return `<h4>${esc(n)}<span>${ts.length}</span></h4>${ts.map(t=>`<a href="#t-${t.c}" class="${t.c===cur?'on':''}"><i>${t.c}</i><span>${concept(t.n)}</span><em>${t.all.length}</em></a>`).join('')}`}).join('');
   const on=$('#toc a.on');if(on)on.scrollIntoView({block:'nearest'});
 }
 
@@ -538,16 +598,263 @@ function vHome(){
   <div class="summary"><div class="score" style="border:0;padding:0 0 14px"><div><b>${s.d}</b>푼 문항</div><div><b class="s">${s.d?Math.round(s.o/s.d*100)+'%':'–'}</b>정답률</div><div><b>${wrong.size}</b>오답노트</div></div>
   <div class="codebox"><b>학습지 코드로 열기</b><div class="row"><input id="code" placeholder="s-1a-2b-3c" aria-label="학습지 코드"><button class="btn" id="opencode" type="button">열기</button></div></div></div></section>
   <div class="contents">${AREAS.map(([a,n])=>{const ts=TH.filter(t=>t.c[0]===a),tot=new Set(ts.flatMap(t=>t.all)).size;
-    return `<section class="ch"><h2>${esc(n)}<span>${tot}문항</span></h2>${ts.map(t=>`<a href="#t-${t.c}"><i>${t.c}</i><span><b>${esc(t.n)}</b></span><em>${t.all.length}</em></a>`).join('')}</section>`}).join('')}</div>`;
+    return `<section class="ch"><h2>${esc(n)}<span>${tot}문항</span></h2>${ts.map(t=>`<a href="#t-${t.c}"><i>${t.c}</i><span><b>${concept(t.n)}</b></span><em>${t.all.length}</em></a>`).join('')}</section>`}).join('')}</div>`;
 }
 
+const lessons15=new Map([
+ [
+  "밑 변환: log_a b = log_c b / log_c a, log_a b × log_b c = log_a c",
+  "밑을 바꾸면 $\\log_a b=\\dfrac{\\log_c b}{\\log_c a}$, $\\log_a b\\cdot\\log_b c=\\log_a c$"
+ ],
+ [
+  "거듭제곱 정리: a^(m/n) = ⁿ√(a^m), 모든 수를 같은 밑의 거듭제곱으로 바꿔 지수끼리 계산",
+  "$a^{\\frac{m}{n}}=\\sqrt[n]{a^m}$ 이므로 밑을 통일한 뒤 지수를 계산한다."
+ ],
+ [
+  "log_a b = k ⇔ a^k = b 로 바꾸면 미지수 문제가 지수 문제로 바뀐다",
+  "$\\log_a b=k\\iff a^k=b$ 로 바꾸어 지수방정식을 푼다."
+ ],
+ [
+  "y=a^x 와 y=log_a x 는 y=x 대칭(역함수)",
+  "$y=a^x$ 와 $y=\\log_a x$ 는 직선 $y=x$ 에 대하여 대칭이다."
+ ],
+ [
+  "밑이 역수인 두 그래프 a^x, (1/a)^x 는 y축 대칭; log_a x, log_(1/a) x 는 x축 대칭",
+  "$y=a^x$ 와 $y=\\left(\\dfrac{1}{a}\\right)^x$ 는 $y$축 대칭이고, $y=\\log_a x$ 와 $y=\\log_{\\frac{1}{a}} x$ 는 $x$축 대칭이다."
+ ],
+ [
+  "합성꼴 a^(f(x)), log(f(x)) 는 f(x)의 최대·최소를 먼저 구한다",
+  "$a^{f(x)}$, $\\log f(x)$ 에서는 먼저 $f(x)$ 의 최댓값과 최솟값을 구한다."
+ ],
+ [
+  "단위원 위의 점 (cos θ, sin θ), tan θ = 기울기",
+  "단위원 위의 점은 $(\\cos\\theta,\\sin\\theta)$ 이고, 원점과 이 점을 잇는 직선의 기울기는 $\\tan\\theta$ 이다."
+ ],
+ [
+  "π±θ, π/2±θ 변환: 사분면 부호 + (π/2 홀수배면 sin↔cos)",
+  "$\\pi\\pm\\theta$, $\\dfrac{\\pi}{2}\\pm\\theta$ 의 삼각함수는 사분면으로 부호를 정한다. $\\dfrac{\\pi}{2}$ 의 홀수 배만큼 이동하면 사인과 코사인을 바꾼다."
+ ],
+ [
+  "sin²θ+cos²θ=1 로 하나의 값에서 나머지 값 결정 (사분면으로 부호 결정)",
+  "$\\sin^2\\theta+\\cos^2\\theta=1$ 을 이용하고 사분면으로 부호를 정한다."
+ ],
+ [
+  "y=a sin(bx+c)+d: 주기 2π/|b|, 최댓값 |a|+d, 최솟값 −|a|+d",
+  "$y=a\\sin(bx+c)+d$ 의 주기는 $\\dfrac{2\\pi}{|b|}$, 최댓값은 $d+|a|$, 최솟값은 $d-|a|$ 이다."
+ ],
+ [
+  "a/sin A = 2R — 외접원 반지름이 나오면 사인법칙",
+  "외접원의 반지름이 $R$ 이면 사인법칙 $\\dfrac{a}{\\sin A}=2R$ 을 쓴다."
+ ],
+ [
+  "넓이 = ½ab sin C, 같은 높이의 두 삼각형 넓이비 = 밑변 비",
+  "삼각형의 넓이는 $\\dfrac{1}{2}ab\\sin C$ 이다. 높이가 같은 두 삼각형의 넓이의 비는 밑변의 길이의 비와 같다."
+ ],
+ [
+  "S_n 과 a_n 의 관계",
+  "$S_n$ 과 $a_n$ 의 관계"
+ ],
+ [
+  "a_n = a r^(n−1), 등비중항 b² = ac",
+  "$a_n=ar^{n-1}$, 등비중항은 $b^2=ac$"
+ ],
+ [
+  "S_n = a(r^n −1)/(r−1): 합의 비 S_2n/S_n = 1 + r^n 처럼 항의 개수에 주목",
+  "$r\\ne1$ 이면 $S_n=\\dfrac{a(r^n-1)}{r-1}$ 이다. $S_n\\ne0$ 이면 $\\dfrac{S_{2n}}{S_n}=1+r^n$ 이다."
+ ],
+ [
+  "a_1 = S_1, a_n = S_n − S_(n−1) (n≥2) — n=1 은 따로 확인",
+  "$a_1=S_1$, $a_n=S_n-S_{n-1}\\;(n\\ge2)$ 이므로 첫째항은 따로 확인한다."
+ ],
+ [
+  "∑(pa_k + qb_k) = p∑a_k + q∑b_k (곱·몫은 분리 불가)",
+  "$\\sum(pa_k+qb_k)=p\\sum a_k+q\\sum b_k$ 이다. 곱과 몫은 이렇게 분리할 수 없다."
+ ],
+ [
+  "∑k = n(n+1)/2, ∑k² = n(n+1)(2n+1)/6, ∑k³ = {n(n+1)/2}²",
+  "$\\displaystyle\\sum_{k=1}^{n}k=\\frac{n(n+1)}{2}$, $\\displaystyle\\sum_{k=1}^{n}k^2=\\frac{n(n+1)(2n+1)}{6}$, $\\displaystyle\\sum_{k=1}^{n}k^3=\\left(\\frac{n(n+1)}{2}\\right)^2$"
+ ],
+ [
+  "1/(k(k+1)) = 1/k − 1/(k+1), 1/(√a+√b) 는 유리화",
+  "$\\dfrac{1}{k(k+1)}=\\dfrac{1}{k}-\\dfrac{1}{k+1}$ 로 나누어 항을 소거한다. $\\dfrac{1}{\\sqrt a+\\sqrt b}$ 는 분모를 유리화한다."
+ ],
+ [
+  "a_(n+1) = f(a_n) 은 n=1,2,3… 대입이 기본",
+  "$a_{n+1}=f(a_n)$ 이면 $n=1,2,3,\\ldots$ 을 차례로 대입한다."
+ ],
+ [
+  "0/0 꼴과 인수의 개수",
+  "$\\dfrac{0}{0}$ 꼴과 인수의 개수"
+ ],
+ [
+  "lim (분자/분모) 가 수렴하고 분모→0 이면 분자→0 → 분자는 그 인수를 가진다",
+  "$\\displaystyle\\lim_{x\\to a}\\frac{f(x)}{g(x)}$ 가 수렴하고 $g(x)\\to0$ 이면 $f(x)\\to0$ 이다. 다항식 $f(x)$ 는 $x-a$ 를 인수로 가진다."
+ ],
+ [
+  "∞/∞ 꼴과 최고차항 결정",
+  "$\\dfrac{\\infty}{\\infty}$ 꼴과 최고차항 결정"
+ ],
+ [
+  "lim x^n, lim (x^(2n)…)/(…) 꼴은 |x|<1, |x|=1, |x|>1 로 나눠 함수식을 구한다",
+  "$\\displaystyle\\lim_{n\\to\\infty}x^n$ 이나 $\\displaystyle\\lim_{n\\to\\infty}\\frac{x^{2n}+\\cdots}{\\cdots}$ 은 $|x|<1$, $|x|=1$, $|x|>1$ 로 나누어 구한다."
+ ],
+ [
+  "lim (f(a+h)−f(a))/h = f′(a); h 자리 표현을 맞춰 변형(2h, −h 등)",
+  "$\\displaystyle\\lim_{h\\to0}\\frac{f(a+h)-f(a)}{h}=f'(a)$ 에 맞게 $2h$, $-h$ 등 증분을 확인한다."
+ ],
+ [
+  "lim (f(x)−f(a))/(x−a) 꼴은 x→a 미분계수",
+  "$\\displaystyle\\lim_{x\\to a}\\frac{f(x)-f(a)}{x-a}=f'(a)$ 는 $x=a$ 에서의 미분계수이다."
+ ],
+ [
+  "∫ x^n dx = x^(n+1)/(n+1) + C",
+  "$\\displaystyle\\int x^n\\,dx=\\frac{x^{n+1}}{n+1}+C$ $\\, (n\\ne-1)$"
+ ],
+ [
+  "정적분은 구간을 나누고 합칠 수 있다: ∫_a^b + ∫_b^c = ∫_a^c",
+  "구간을 나누어 더하면 $\\displaystyle\\int_a^b f(x)\\,dx+\\int_b^c f(x)\\,dx=\\int_a^c f(x)\\,dx$ 이다."
+ ],
+ [
+  "∫_a^x f(t)dt = (x에 대한 식) → 양변 미분 f(x) = …, x=a 대입 → 0 = …",
+  "$\\displaystyle\\int_a^x f(t)\\,dt=F(x)$ 이면 양변을 미분해 $f(x)=F'(x)$ 를 얻고, $x=a$ 를 대입해 $F(a)=0$ 을 확인한다."
+ ],
+ [
+  "∫_0^1 f(t)dt 처럼 상수인 정적분은 k 로 놓고 다시 대입",
+  "$\\displaystyle\\int_0^1 f(t)\\,dt$ 처럼 값이 일정한 정적분은 상수 $k$ 로 놓고 다시 대입한다."
+ ],
+ [
+  "g(x) = ∫_a^x f(t)dt → g′(x) = f(x), g(a) = 0",
+  "$\\displaystyle g(x)=\\int_a^x f(t)\\,dt$ 이면 $g'(x)=f(x)$, $g(a)=0$ 이다."
+ ],
+ [
+  "우함수: ∫_−a^a f = 2∫_0^a f, 기함수: ∫_−a^a f = 0",
+  "우함수이면 $\\displaystyle\\int_{-a}^a f(x)\\,dx=2\\int_0^a f(x)\\,dx$, 기함수이면 $\\displaystyle\\int_{-a}^a f(x)\\,dx=0$ 이다."
+ ],
+ [
+  "포물선과 직선 사이 넓이 = |a|(β−α)³/6 공식 활용",
+  "포물선의 이차항 계수가 $a$ 이고 직선과 만나는 두 점의 $x$좌표가 $\\alpha<\\beta$ 이면 둘 사이의 넓이는 $\\dfrac{|a|(\\beta-\\alpha)^3}{6}$ 이다."
+ ],
+ [
+  "∞/∞ 은 최고차항으로 나누기, ∞−∞ 의 √ 는 유리화",
+  "$\\dfrac{\\infty}{\\infty}$ 꼴은 최고차항으로 나눈다. $\\infty-\\infty$ 꼴에 근호가 있으면 유리화한다."
+ ],
+ [
+  "등비수열의 수렴 조건과 r^n 극한 함수",
+  "등비수열의 수렴 조건과 $r^n$ 극한 함수"
+ ],
+ [
+  "{r^n} 수렴 ⇔ −1 < r ≤ 1",
+  "수열 $\\{r^n\\}$ 의 수렴 조건은 $-1<r\\le1$ 이다."
+ ],
+ [
+  "lim r^n 이 들어간 함수는 |r|<1, r=1, |r|>1, r=−1 로 나눠 구한다",
+  "$\\displaystyle\\lim_{n\\to\\infty}r^n$ 은 $|r|<1$, $r=1$, $|r|>1$, $r=-1$ 로 나누어 살핀다."
+ ],
+ [
+  "∑a_n 수렴 ⇒ lim a_n = 0 (역은 성립 X)",
+  "$\\displaystyle\\sum_{n=1}^{\\infty}a_n$ 이 수렴하면 $\\displaystyle\\lim_{n\\to\\infty}a_n=0$ 이다. 역은 성립하지 않는다."
+ ],
+ [
+  "∑ar^(n−1) = a/(1−r), 수렴 조건 |r| < 1",
+  "$|r|<1$ 이면 $\\displaystyle\\sum_{n=1}^{\\infty}ar^{n-1}=\\frac{a}{1-r}$ 이다."
+ ],
+ [
+  "lim (1+x)^(1/x) = e, lim ln(1+x)/x = 1, lim (e^x −1)/x = 1",
+  "$\\displaystyle\\lim_{x\\to0}(1+x)^{\\frac{1}{x}}=e$, $\\displaystyle\\lim_{x\\to0}\\frac{\\ln(1+x)}{x}=1$, $\\displaystyle\\lim_{x\\to0}\\frac{e^x-1}{x}=1$"
+ ],
+ [
+  "lim sin x / x = 1, lim tan x / x = 1, (1−cos x)/x² → 1/2",
+  "$\\displaystyle\\lim_{x\\to0}\\frac{\\sin x}{x}=1$, $\\displaystyle\\lim_{x\\to0}\\frac{\\tan x}{x}=1$, $\\displaystyle\\lim_{x\\to0}\\frac{1-\\cos x}{x^2}=\\frac{1}{2}$"
+ ],
+ [
+  "도형에서의 극한 (θ→0 근사)",
+  "도형에서의 극한 ($\\theta\\to0$ 근사)"
+ ],
+ [
+  "θ→0 일 때 sin θ ≈ θ, tan θ ≈ θ, 1−cos θ ≈ θ²/2",
+  "$\\theta\\to0$ 일 때 $\\sin\\theta\\approx\\theta$, $\\tan\\theta\\approx\\theta$, $1-\\cos\\theta\\approx\\dfrac{\\theta^2}{2}$"
+ ],
+ [
+  "역함수 미분 (f⁻¹)′(b) = 1/f′(a) (단, f(a)=b)",
+  "$f(a)=b$, $f'(a)\\ne0$ 일 때 역함수의 미분계수는 $(f^{-1})'(b)=\\dfrac{1}{f'(a)}$ 이다."
+ ],
+ [
+  "dy/dx = (dy/dt)/(dx/dt)",
+  "$\\displaystyle\\frac{dy}{dx}=\\frac{\\dfrac{dy}{dt}}{\\dfrac{dx}{dt}}$ $\\left(\\dfrac{dx}{dt}\\ne0\\right)$"
+ ],
+ [
+  "lim ∑ f(a + k(b−a)/n)·(b−a)/n = ∫_a^b f(x)dx",
+  "$\\displaystyle\\lim_{n\\to\\infty}\\sum_{k=1}^n f\\!\\left(a+\\frac{k(b-a)}{n}\\right)\\frac{b-a}{n}$ $=\\displaystyle\\int_a^b f(x)\\,dx$"
+ ],
+ [
+  "k/n 을 x 로, 1/n 을 dx 로 바꾸고 구간을 확인",
+  "$\\dfrac{k}{n}$ 을 $x$ 로, $\\dfrac{1}{n}$ 을 $dx$ 로 바꾸고 적분 구간을 확인한다."
+ ],
+ [
+  "속도 벡터 (x′, y′), 속력 √(x′²+y′²), 가속도 (x″, y″)",
+  "속도 벡터는 $(x',y')$, 속력은 $\\sqrt{(x')^2+(y')^2}$, 가속도 벡터는 $(x'',y'')$ 이다."
+ ],
+ [
+  "곡선 길이 = ∫√(x′²+y′²)dt 또는 ∫√(1+f′²)dx",
+  "곡선의 길이는 $\\displaystyle\\int\\sqrt{(x')^2+(y')^2}\\,dt$ 또는 $\\displaystyle\\int\\sqrt{1+(f'(x))^2}\\,dx$ 로 구한다."
+ ],
+ [
+  "F(x)=∫_a^x f(t)dt → F′=f; 피적분함수에 x 가 있으면 밖으로 빼고 미분",
+  "$\\displaystyle F(x)=\\int_a^x f(t)\\,dt$ 이면 $F'(x)=f(x)$ 이다. $t$ 와 무관한 인수는 적분 기호 밖으로 빼고 미분한다."
+ ],
+ [
+  "극한과 결합: lim (1/h)∫_a^(a+h) f = f(a)",
+  "$f$ 가 $a$ 에서 연속이면 $\\displaystyle\\lim_{h\\to0}\\frac{1}{h}\\int_a^{a+h} f(x)\\,dx=f(a)$ 이다."
+ ],
+ [
+  "∫_a^b f(x)dx + ∫_f(a)^f(b) f⁻¹(y)dy = b f(b) − a f(a) (넓이의 직사각형 관계)",
+  "$\\displaystyle\\int_a^b f(x)\\,dx+\\int_{f(a)}^{f(b)} f^{-1}(y)\\,dy$ $=bf(b)-af(a)$ 를 직사각형의 넓이로 이해한다."
+ ],
+ [
+  "같은 것이 있는 순열 n!/(p!q!…), 순서가 정해진 것은 같은 문자로 취급",
+  "같은 것이 있는 순열의 수는 $\\dfrac{n!}{p!\\,q!\\cdots}$ 이다. 순서가 정해진 것은 같은 문자로 취급한다."
+ ],
+ [
+  "수학적 확률 = 해당 경우 수 / 전체 경우 수 (같은 것도 구별해서 셀 것)",
+  "각 경우가 일어날 가능성이 같을 때 수학적 확률은 $\\dfrac{\\text{해당하는 경우의 수}}{\\text{전체 경우의 수}}$ 이다."
+ ],
+ [
+  "P(B|A) = P(A∩B)/P(A): '~일 때' 뒤가 분모",
+  "$P(B\\mid A)=\\dfrac{P(A\\cap B)}{P(A)}$ 에서 조건으로 주어진 사건의 확률이 분모이다."
+ ],
+ [
+  "Z = (X−m)/σ 로 표준화, 평균에 대한 대칭 P(X ≤ m−a) = P(X ≥ m+a)",
+  "$Z=\\dfrac{X-m}{\\sigma}$ 로 표준화한다. 평균을 중심으로 대칭이므로 $P(X\\le m-a)=P(X\\ge m+a)$ 이다."
+ ],
+ [
+  "표본평균 X̄ ~ N(m, σ²/n)",
+  "표본평균의 분포는 $\\overline X\\sim N\\!\\left(m,\\dfrac{\\sigma^2}{n}\\right)$ 이다."
+ ],
+ [
+  "신뢰구간 x̄ ± z·σ/√n, 길이 = 2z·σ/√n (n 이 4배면 길이 ½)",
+  "신뢰구간은 $\\overline x\\pm z\\dfrac{\\sigma}{\\sqrt n}$, 길이는 $2z\\dfrac{\\sigma}{\\sqrt n}$ 이다. 표본의 크기가 $4$ 배가 되면 길이는 $\\dfrac{1}{2}$ 배가 된다."
+ ],
+ [
+  "|PF − PF′| = 2a, c² = a² + b², 점근선 y = ±(b/a)x",
+  "$|PF-PF'|=2a$, $c^2=a^2+b^2$, 점근선은 $y=\\pm\\dfrac{b}{a}x$ 이다."
+ ],
+ [
+  "곡선 위의 점 (x₁,y₁) 에서의 접선: x₁x/a² + y₁y/b² = 1 등 공식",
+  "타원 위의 점 $(x_1,y_1)$ 에서의 접선은 $\\dfrac{x_1x}{a^2}+\\dfrac{y_1y}{b^2}=1$ 이다."
+ ],
+ [
+  "구 (x−a)²+…=r², 평면과 만나 생기는 원의 반지름 = √(r² − d²)",
+  "반지름이 $r$ 인 구의 중심에서 평면까지의 거리가 $d$ 이면 단면인 원의 반지름은 $\\sqrt{r^2-d^2}$ 이다."
+ ],
+ [
+  "y = k/(x−p) + q: 점근선 x=p, y=q, 그래프는 (p,q) 대칭",
+  "$y=\\dfrac{k}{x-p}+q$ 의 점근선은 $x=p$, $y=q$ 이고 그래프는 점 $(p,q)$ 에 대해 대칭이다."
+ ]
+]);
 function concept(raw){
- // Explicitly typeset ambiguous fractions before handling simple indices.
+ if(!window.katex)return esc(raw);if(lessons15.has(raw))return lessons15.get(raw).split('$').map((t,i)=>i%2?'<span class="math15">'+katex.renderToString(t,{trust:false,throwOnError:false})+'</span>':esc(t)).join('');
+
  const math=s=>{try{return katex.renderToString(s,{throwOnError:true,trust:false})}catch{return esc(s)}};
- if(raw.startsWith('밑 변환: log_a b = log_c b / log_c a'))
-   return '밑 변환 · '+math(String.raw`\log_a b=\dfrac{\log_c b}{\log_c a},\quad \log_a b\times\log_b c=\log_a c`);
- if(raw.startsWith('거듭제곱 정리: a^(m/n)'))
-   return '거듭제곱 정리 · '+math(String.raw`a^{m/n}=\sqrt[n]{a^m}`)+', 모든 수를 같은 밑의 거듭제곱으로 바꿔 지수끼리 계산';
  const pattern=/(log|[A-Za-z0-9)]+)([_^])(\((?:[^()\n]|\([^()]*\))+\)|[A-Za-z]|\d+)/g;
  let text='',i=0;
  for(const m of raw.matchAll(pattern)){
@@ -570,13 +877,13 @@ function vTheme(c){
   const cos=Object.entries(co).sort((a,b)=>b[1]-a[1]).slice(0,5);
   const ids=filt(F.main?t.main:t.all),s=stat(t.all);
   return `<div class="run"><span>${esc(area)} · ${c}</span><span>주 테마 ${t.main.length} · 함께 쓰임 ${t.all.length-t.main.length}</span></div>
-  <section class="opener"><div><div class="code">${c}</div><h1>${esc(t.n)}</h1><div class="area">${esc(area)}</div>
+  <section class="opener"><div><div class="code">${c}</div><h1>${concept(t.n)}</h1><div class="area">${esc(area)}</div>
     <div class="frame"><b>개념 정리</b><ol>${t.k.map(x=>`<li>${concept(x)}</li>`).join('')}</ol></div></div>
     <div class="side"><h3>출제 연표</h3>
       <div class="yrs">${col.map(a=>`<div>${a.map(i=>`<s class="${P[i].th[0]===c?'m':''}" title="${esc(label(P[i]))}"></s>`).join('')}</div>`).join('')}</div>
       <div class="yl">${YEARS.map(y=>`<span>${String(y).slice(2)}</span>`).join('')}</div>
       <div class="key"><s></s>주 테마로 출제 <s class="k"></s>다른 테마와 함께</div>
-      <h3>함께 쓰이는 테마</h3><ul class="with">${cos.map(([x,n])=>`<li><i>${x}</i><a href="#t-${x}">${esc(TM[x].n)}</a><em>${n}</em></li>`).join('')||'<li>없음</li>'}</ul>
+      <h3>함께 쓰이는 테마</h3><ul class="with">${cos.map(([x,n])=>`<li><i>${x}</i><a href="#t-${x}">${concept(TM[x].n)}</a><em>${n}</em></li>`).join('')||'<li>없음</li>'}</ul>
       <div class="prog">이 테마 <b>${s.d}</b> / ${t.all.length}문항 풂${s.d?` · 정답률 <b>${Math.round(s.o/s.d*100)}%</b>`:''}</div></div>
   </section>
   ${tools(ids.length,`<label><input type="checkbox" id="f-main"${F.main?' checked':''}> 주 테마만</label>`)}
@@ -591,7 +898,7 @@ function vAll(){
   const ids=filt(P.map((p,i)=>i).filter(i=>!q.length||match(P[i],q)));
   return `<div class="run"><span>${q.length?'찾기':'전체 문항'}</span><span>${ids.length}문항</span></div>
   <h1>${q.length?`‘${esc(q.join(' '))}’`:'전체 문항'}</h1>
-  ${ths.length?`<ul class="with" style="max-width:560px;margin-bottom:10px">${ths.map(t=>`<li><i>${t.c}</i><a href="#t-${t.c}">${esc(t.n)}</a><em>${t.all.length}</em></li>`).join('')}</ul>`:''}
+  ${ths.length?`<ul class="with" style="max-width:560px;margin-bottom:10px">${ths.map(t=>`<li><i>${t.c}</i><a href="#t-${t.c}">${concept(t.n)}</a><em>${t.all.length}</em></li>`).join('')}</ul>`:''}
   ${tools(ids.length,`${seg('subj',[['','전 과목'],...subjs.map(x=>[x,x.replace('(구 나형)','')])])}${seg('exam',[['','전 시험'],...Array.from(new Set(P.map(p=>p.e))).map(v=>[v,v])])}`)}
   ${sheet(ids)}`;
 }
@@ -605,7 +912,7 @@ function vWrong(){
   return `<div class="run"><span>오답노트</span><span>이 기기 브라우저에 저장</span></div>
   <section class="opener"><div><h1>틀린 ${ids.length}문항</h1><div class="score" style="border:0"><div><b>${ids.length-fixed}</b>남은 오답</div><div><b class="s">${fixed}</b>다시 풀어 맞힘</div></div>
   <div class="row"><button class="btn" id="recset" type="button">비슷한 기출로 학습지 만들기</button><button class="btn g" id="clrw" type="button">오답노트 비우기</button></div></div>
-  <div class="side"><h3>약한 테마</h3><ul class="with">${weak.map(([c,n])=>`<li><i>${c}</i><a href="#t-${c}">${esc(TM[c].n)}</a><em>${n}</em></li>`).join('')}</ul></div></section>
+  <div class="side"><h3>약한 테마</h3><ul class="with">${weak.map(([c,n])=>`<li><i>${c}</i><a href="#t-${c}">${concept(TM[c].n)}</a><em>${n}</em></li>`).join('')}</ul></div></section>
   <div class="sheet">${ids.map((i,k)=>block(i,k+1,{rec:true})).join('')}</div>`;
 }
 
@@ -629,10 +936,10 @@ function vShared(h){
   <div class="sheet">${ids.map((i,k)=>block(i,k+1)).join('')}</div>`;
 }
 
-function openP(i){
+function openP(i){if(!can15()||!P[i])return;
   const p=P[i],r=recommend(i,6);
   $('#dlgin').innerHTML=`<div class="top"><span class="src serif" style="font-weight:700">${esc(label(p))} · ${p.pt}점</span><button class="btn g" id="dlgx" type="button">닫기</button></div>
-  <div class="tags">${p.th.map(c=>`<a href="#t-${c}"><b>${c}</b> ${esc(TM[c]?.n||'')}</a>`).join(' · ')}</div>
+  <div class="tags">${p.th.map(c=>`<a href="#t-${c}"><b>${c}</b> ${concept(TM[c]?.n||'')}</a>`).join(' · ')}</div>
   <div style="background:#fff;padding:10px">${sp(i,1)}</div>
   <h3 class="serif" style="margin:22px 0 0;border-bottom:2px solid var(--ink);padding-bottom:6px">비슷한 기출 ${r.length}문항</h3><div class="sheet">${r.map((j,k)=>block(j,k+1)).join('')}</div>`;
   $('#dlg').classList.add('on');$('#dlg').scrollTop=0;
@@ -650,9 +957,14 @@ const encS=s=>{let px=0,py=0;return s.pts.map(([x,y])=>{const r=(x-px)+','+(y-py
 const decS=t=>{let x=0,y=0;return t?t.split(';').map(q=>{const [a,b]=q.split(',').map(Number);x+=a;y+=b;return [x,y]}):[]};
 const pack=st=>st.map(s=>({c:s.c,w:s.w,p:encS(s)}));
 const unpack=st=>(st||[]).map(s=>({c:s.c|0,w:+s.w||2.2,pts:decS(String(s.p||''))}));
-function loadSprite(i){return new Promise(res=>{const [g,y,h]=P[i].im,im=new Image();im.onload=()=>res({im,y,h});im.onerror=()=>res(null);im.src=`s/${String(g).padStart(3,'0')}.webp`})}
+async function loadSprite(i){
+ if(!can15()||!P[i])return null;
+ const [g,y,h]=P[i].im,url=await getSprite15(g);
+ if(!url||!can15())return null;
+ return new Promise(res=>{const im=new Image();im.onload=()=>res({im,y,h});im.onerror=()=>res(null);im.src=url})
+}
 async function renderNote(cv,i,strokes,H,scale){
-  const sp=await loadSprite(i),ih=sp?Math.round(sp.h*760/522):0;H=Math.max(H||0,ih+900);
+  const sp=await loadSprite(i);if(!sp)throw Error('image');const ih=sp?Math.round(sp.h*760/522):0;H=Math.max(H||0,ih+900);
   cv.width=Math.round(NW*scale);cv.height=Math.round(H*scale);const x=cv.getContext('2d');
   x.setTransform(scale,0,0,scale,0,0);x.fillStyle='#fff';x.fillRect(0,0,NW,H);
   if(sp)x.drawImage(sp.im,0,sp.y,522,sp.h,0,0,760,ih);
@@ -709,14 +1021,14 @@ function stuGet(){const s=store.get('stu',null)||{};if(!s.name)s.name=store.get(
 function stuFill(){const s=stuGet();$('#sg').value=s.g||'';$('#sc').value=s.c||'';$('#sn').value=s.n||'';$('#pname').value=s.name||(GT?.name||'')}
 function stuRead(){const s={g:$('#sg').value,c:$('#sc').value.replace(/\D/g,''),n:$('#sn').value.replace(/\D/g,''),name:$('#pname').value.trim()};if(!GMODE||studyProfile(s)){store.set('stu',s);store.set('name',s.name)}return s}
 async function openPad(i,options={}){
-  N.i=i;const d=options.fresh?null:store.get(draftKey(i),null);N.strokes=d?unpack(d.s):[];N.img=await loadSprite(i);N.ih=N.img?Math.round(N.img.h*760/522):0;
+  N.i=i;const d=options.fresh?null:store.get(draftKey(i),null);N.strokes=d?unpack(d.s):[];N.img=await loadSprite(i);if(!N.img||!can15())return toast('문항을 불러오지 못했어요. 다시 시도해 주세요.');N.ih=N.img?Math.round(N.img.h*760/522):0;
   N.H=Math.max(d?.H||0,N.ih+1000);N.dirty=false;N.cur=null;HIST=[];REDO=[];MAPC=null;V.x=0;V.y=-16;V.z=1;
   $('#ptitle').textContent=label(P[i])+' 풀이';stuFill();
   document.querySelectorAll('.stu select,#sc,#sn').forEach(e=>e.hidden=!GMODE);
   $('#pad').classList.add('on');document.body.style.overflow='hidden';
   const qc=$('#pqv canvas');if(N.img){qc.width=760;qc.height=N.ih;qc.getContext('2d').drawImage(N.img.im,0,N.img.y,522,N.img.h,0,0,760,N.ih)}$('#pqv').hidden=true;
   padDraw();
-  if(GMODE){document.querySelectorAll('.gbtn').forEach(e=>e.hidden=false);gBtns();stuFill();roomPad();if(options.room)$("#roomPad").value=options.room}
+  if(GMODE){document.querySelectorAll('.gbtn').forEach(e=>e.hidden=false);gBtns();stuFill();roomPad();if(options.room&&ROOMS.some(r=>r.active&&r.id===options.room))$("#roomPad").value=options.room}
   const tip='두 손가락으로 밀면 이동, 벌리면 확대돼요. 펜을 쓰면 손가락 하나로도 이동해요. 오른쪽 지도를 누르면 그 위치로 가요. 아래로 계속 쓰면 종이가 저절로 늘어나요.';
   $('#pmsg').textContent=GMODE?(gLive()?tip:'제출하려면 먼저 구글 계정으로 로그인해요. '+tip):DB?tip:'이 화면에서는 온라인 제출을 지원하지 않아요. 풀이는 이 기기에 저장되고, ‘이미지로 보기’로 사진 저장할 수 있어요.';
 }
@@ -803,12 +1115,12 @@ async function submitNote(){
       if(!cloudVerified||studyProfile(st)!==cloudVerified){$('#pmsg').textContent=cloudStatus+' · 정보 확인 후 다시 제출하세요.';return}
     }
     if(!N.strokes.length){$('#pmsg').textContent='아직 쓴 풀이가 없어요.';return}
-    const pick=$('#roomPad'),rid=pick.hidden?'legacy':pick.value;
+    const pick=$('#roomPad'),rid=pick.hidden?'':pick.value;
     if(OWNER){$('#pmsg').textContent='학생 계정에서 제출하세요.';return}
     if(!rid){$('#pmsg').textContent='제출할 수업을 선택하세요.';return}
     $('#psend').disabled=true;$('#pmsg').textContent='제출하는 중…';
     try{const c=document.createElement('canvas');await renderNote(c,N.i,N.strokes,N.H,1);
-      await gcall({act:'submit',room:rid==='legacy'?'':rid,p:N.i,label:label(P[N.i]),name,grade:st.g,cls:st.c,no:st.n,r:tries[N.i]?.r||'',ok:tries[N.i]?tries[N.i].ok:null,png:c.toDataURL('image/png')});
+      await gcall({act:'submit',room:rid,p:N.i,label:label(P[N.i]),name,grade:st.g,cls:st.c,no:st.n,r:tries[N.i]?.r||'',ok:tries[N.i]?tries[N.i].ok:null,png:c.toDataURL('image/png')});
       saveDraft();NOTES=null;$('#pmsg').textContent='제출했어요. 선생님 코멘트는 ‘풀이노트’ 메뉴에서 볼 수 있어요. 다시 제출해도 기존 풀이와 첨삭은 회차별로 남아요.';toast('풀이노트를 제출했어요')}
     catch(err){$('#pmsg').textContent=err?.code==='login'?'로그인이 만료됐어요. 다시 로그인한 뒤 제출해 주세요.':'제출하지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요. 풀이는 이 기기에 저장돼 있어요.';if(err?.code==='login'){GT=null;gBtns()}}
     $('#psend').disabled=false;return;
@@ -843,11 +1155,12 @@ window.gOut=gOut;
 function gOut(){if(!leave9())return;
   saveDraft();clearTimeout(AQT);clearTimeout(cloudTimer);
   if(gLive()&&!OWNER)flushAns(true);
-  GT=null;sessionStorage.removeItem('gb.gt');
+  lock15();GT=null;sessionStorage.removeItem('gb.gt');
   try{google.accounts.id.disableAutoSelect()}catch{}
   location.reload()
 }
 if(GMODE){const sc=document.createElement('script');sc.src='https://accounts.google.com/gsi/client';sc.async=true;
+  sc.onerror=()=>{if(!gLive()&&$('.entry15 .gbtn'))$('.entry15 .gbtn').innerHTML='<button id="reload15" class="btn">Google 로그인 다시 불러오기</button>'};
   sc.onload=()=>{google.accounts.id.initialize({client_id:GC.clientId,callback:onCred,auto_select:false});gBtns()};
   if(gLive())setTimeout(()=>{if(!BOOTED)gBoot()},0);document.head.appendChild(sc);
   document.querySelectorAll('[data-notes-nav]').forEach(a=>a.textContent='풀이노트')}
@@ -871,8 +1184,19 @@ async function read11(url,opts,validate,session){
 async function gcall(body,keep){
   if(!gLive())throw {code:'login'};
   const opts={method:'POST',keepalive:!!keep,headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({...body,token:GT.token})};
-  const check=j=>{if(!j?.ok)throw {code:j?.err||'server'};return j};
-  if(['boot','notes','log','pre8','coach9','conversation10','tasks','img','shared'].includes(body.act))return read11(GC.gas,opts,check,GT);
+  const active=GT;
+  const check=j=>{
+    if(active!==GT)throw {code:'session'};
+    if(!j?.ok){
+     if(allowed15&&(j?.err==='approval_required'||j?.err==='login')){
+       lock15();roomReady=false;ROOMS=[];OWNER=ADMIN6=false;
+       if(j.err==='login'){GT=null;sessionStorage.removeItem('gb.gt')}else gBoot();
+       entrance15()
+     }
+     throw {code:j?.err||'server'}
+    }return j
+  };
+  if(['catalog15','variants15','sprites15','access15','boot','notes','log','pre8','coach9','conversation10','tasks','img','shared'].includes(body.act))return read11(GC.gas,opts,check,GT);
   return check(await (await fetch(GC.gas,opts)).json())
 }
 let GTEACH=false;
@@ -1378,9 +1702,10 @@ $('#accountRetry').addEventListener('click',()=>gBoot());
 if(GMODE){
  accountBar();
  const expire=()=>{if(!gLive()&&GT){
+   lock15();sessionStorage.removeItem('gb.gt');
    GT=null;roomReady=false;ADMIN6=false;OWNER=false;pre8=null;ROOMS=[];LOG=null;NOTES=null;TASKS=[];SHARED=[];window.SHARED=SHARED;
    $('#dlg').classList.remove('on');$('#dlgin').textContent='';navBadge();accountBar();
-   if(['rooms','students','tasks','stats','notes','home','login'].includes(view))route(true);
+   entrance15();
    gBtns();toast('로그인이 만료됐어요. 다시 로그인하세요.');
  }};
  setInterval(expire,15000);
@@ -1554,7 +1879,7 @@ function roomCard(r){
 function vRooms(){
  const head=`<div class="run"><span>수업</span><button class="lnk" type="button" data-room-op="refresh">새로고침</button></div><h1>${roomHeading()}</h1>`;
  const gate=gateT(head);if(gate)return gate;
- if(!roomReady)return head+'<p>수업 정보를 확인하고 있습니다. 표시되지 않으면 새로고침해 주세요.</p>';
+ if(!roomReady)return head+'<p>수업 정보를 확인하고 있어요.</p>';
  return head+(OWNER?`<p><a href="#students">학생 관리 · 참여 승인과 명단 보기 →</a></p><p class="area">참여 코드를 학생에게 전달하고 이름과 계정을 확인한 뒤 승인하세요. 승인 이후의 채점 기록과 이 수업으로 제출한 풀이만 담당 교사에게 보입니다.</p>
  ${ADMIN6?`<section class="box room6"><h2>교사 등록 및 수업 만들기</h2><p class="area">수업마다 담당 교사 한 명을 지정합니다. 같은 교사에게 여러 수업을 맡기거나 본인 계정으로 수업을 만들 수 있습니다. 학교 Google Workspace 또는 Gmail 계정을 입력하세요.</p>${roomForm(null)}</section>`:'<p><a href="#tasks">과제 내기</a> · <a href="#notes">첨삭하기</a> · <a href="#stats">학습 통계</a></p>'}`:
  `<section class="box room6"><h2>수업 참여 신청</h2><p>승인되면 이름·학반·번호·이메일과 승인 이후 채점 기록, 이 수업에 제출한 풀이를 담당 교사가 볼 수 있어요. 개인 오답노트와 학습지는 그대로 유지돼요.</p>
@@ -1564,7 +1889,7 @@ function vRooms(){
 document.addEventListener('click',async e=>{
  const b=e.target.closest('[data-room-op]');if(!b||roomBusy)return;
  const op=b.dataset.roomOp,box=b.closest('.room6'),room=box?.dataset.rid,r=ROOMS.find(x=>x.id===room);
- if(op==='refresh'){location.reload();return}
+ if(op==='refresh'){gBoot();return}
  if(op==='copy'){try{await navigator.clipboard.writeText(r.code);toast('참여 코드를 복사했어요')}catch{toast('표시된 참여 코드를 직접 복사하세요')}return}
  const q={act:'room6',op,room,member:b.dataset.member};
  if(op==='create'||op==='transfer'){
@@ -1575,7 +1900,7 @@ document.addEventListener('click',async e=>{
  if(op==='join'){
    q.change=!!$('#change8')?.checked;q.code=$('#join6').value.trim();q.stu=stuGet();
    if(!q.code)return toast('참여 코드를 입력하세요');
-   if(studyProfile(q.stu)!==cloudVerified)return toast('목차에서 동기화 완료를 확인하세요')
+   if(!studyProfile(q.stu))return toast('학년, 반, 번호, 이름을 먼저 저장하세요')
  }
  const ask={change8:'학생 본인과 새 이메일을 직접 확인하셨나요? 이전 계정의 모든 수업 연결을 해제하고 새 계정으로 이 수업만 승인합니다. 개인 기록은 이전되지 않습니다.',remove:(b.textContent==='거절'?'참여 신청을 거절할까요?':'명단에서 제외할까요? 학생의 개인 학습 기록은 유지됩니다.'),pause:r?.paused?'새 코드로 수업을 재개할까요?':'담당 교사의 수업 접근을 차단하고 기존 코드를 중지할까요?',leave:'이 수업 참여를 취소할까요? 개인 학습 기록은 유지됩니다.',rotate:'새 코드를 발급할까요? 기존 코드는 더 이상 사용할 수 없습니다.'};
  if(ask[op]&&!confirm(ask[op]))return;
@@ -1583,15 +1908,15 @@ document.addEventListener('click',async e=>{
  try{
    await gcall(q);toast(op==='join'?'승인을 요청했어요':'저장했어요');
    pre8=null;LOG=null;NOTES=null;TASKS=[];roomReady=false;ROOMS=[];await gBoot();
-   if(!roomReady)location.reload()
- }catch(err){toast(({forbidden:'수업 권한이 변경됐어요. 새로고침하세요.',not_listed:'학교 명단과 일치하지 않습니다. 학년·반·번호·이름을 확인하세요.',bound:'다른 계정이나 학번이 연결되어 있습니다. 관리자에게 문의하세요.',pending:'이 학번은 이미 신청 중입니다. 관리자에게 문의하세요.',bad_code:'코드를 확인하거나 새 코드를 요청하세요.',already:'이미 신청한 수업입니다.',invalid_room:'이메일과 수업명을 확인하세요.',duplicate_room:'같은 수업명이 있어요.',login:'다시 로그인하세요.'})[err.code]||'처리 결과를 새로고침해서 확인하세요.')}
+   if(!roomReady)entrance15()
+ }catch(err){toast(({forbidden:'수업 권한이 변경됐어요. 새로고침하세요.',not_listed:'학교 명단과 일치하지 않습니다. 학년·반·번호·이름을 확인하세요.',bound:'다른 계정이나 학번이 연결되어 있습니다. 관리자에게 문의하세요.',pending:'이 학번은 이미 신청 중입니다. 관리자에게 문의하세요.',profile_mismatch:'기존 학습 기록과 학생 정보가 다릅니다. 이전에 등록한 정보를 확인해 주세요.',bad_code:'코드를 확인하거나 새 코드를 요청하세요.',already:'이미 신청한 수업입니다.',invalid_room:'이메일과 수업명을 확인하세요.',duplicate_room:'같은 수업명이 있어요.',login:'다시 로그인하세요.'})[err.code]||'처리 결과를 새로고침해서 확인하세요.')}
  finally{roomBusy=false;b.disabled=false}
 });
 function roomPad(){
  const sel=$('#roomPad'),rs=ROOMS.filter(r=>r.active);
  sel.hidden=!GMODE||OWNER||!rs.length;
  const fromTask=TASKS.filter(t=>t.room&&'#'+enc(t.ps)===location.hash);
- sel.innerHTML=(rs.length>1?'<option value="">제출 수업 선택</option>':'')+roomOptions(rs)+'<option value="legacy">기존 제출함 (관리자)</option>';
+ sel.innerHTML=(rs.length>1?'<option value="">제출 수업 선택</option>':'')+roomOptions(rs);
  if(fromTask.length===1)sel.value=fromTask[0].room;
 }
 
@@ -1607,20 +1932,24 @@ function gBoot(){
     try{
       const j=await gcall({act:'boot',stu:stuGet()});
       if(session!==GT)return;
+      if(typeof j.allowed!=='boolean')throw Error('version');
+      if(!j.allowed&&ready11)lock15();
+      allowed15=j.allowed;last15=Date.now();
       const rows=mapRows(j.rows||[]),mine=new Map(j.mine||[]);
       OWNER=GTEACH=j.teacher;roomState(j);LOG=null;NOTES=rows;NLOAD=Date.now();
       notesError11=false;notesFlight11=null;saved11=null;
-      TASKS=j.tasks||[];MINE=mine;SHARED=j.shared||[];window.SHARED=SHARED;cloudReady=true;
+      TASKS=j.tasks||[];MINE=mine;SHARED=j.shared||[];window.SHARED=SHARED;cloudReady=allowed15;
       navBadge();if($('#pad').classList.contains('on'))roomPad()
     }catch(e){
       if(session!==GT)return;
-      bootError11=e?.code==='login'?'로그인 시간이 만료됐어요. 다시 로그인해 주세요.':'서버에 연결하지 못했어요. 연결을 확인해 주세요.';
+      lock15();roomReady=false;OWNER=ADMIN6=false;ROOMS=[];bootError11=e?.code==='login'?'로그인 시간이 만료됐어요. 다시 로그인해 주세요.':'서버에 연결하지 못했어요. 연결을 확인해 주세요.';
       if(e?.code==='login'){GT=null;sessionStorage.removeItem('gb.gt');roomReady=false;ADMIN6=false;OWNER=false;ROOMS=[];NOTES=null;TASKS=[];LOG=null;pre8=null;SHARED=[];window.SHARED=SHARED;gBtns()}
       setCloudStatus(bootError11)
     }finally{
       if(BOOTING===job){
         BOOTING=null;BOOTED=true;accountBar();
-        if(ready11&&['home','notes','tasks','stats','rooms','students','login','report'].includes(view))route(true);
+        if(!ready11){if(can15())loadData11();else entrance15()}
+        else if(ready11&&['entry','home','notes','tasks','stats','rooms','students','login','report'].includes(view))route(true);
         if(ready11&&cloudReady&&!OWNER&&session===GT)syncStudy()
       }
     }
@@ -1644,7 +1973,7 @@ function fetchNotes11(){
   })
 }
 addEventListener('online',()=>{
-  if(!ready11){loadData11();return}
+  if(!ready11){if(gLive())gBoot();return}
   if(!gLive())return;
   if(bootError11)gBoot();
   else if(view==='notes'&&notesError11)gRefresh()
@@ -1676,7 +2005,7 @@ const pbar=(a,b,weak)=>`<span class="bar${weak?' weak':''}"><i style="width:${b?
 
 /* 학생 정보·로그인 상자 */
 function stuBox(){if(!GMODE)return '';
-  if(!gLive())return `<div class="box"><h2>구글 계정으로 로그인하세요</h2><p>과제는 로그인 후 시작하세요. 같은 계정과 학년·반·번호·이름으로 다른 기기에서도 이어서 풀 수 있어요.</p><details><summary class="area">학습 기록과 교사 관리 안내</summary><p class="area">로그인 전 풀이는 이 브라우저에 남고, 내 리포트에서 가져올 수 있어요. 로그인하고 내 정보를 등록하면 채점·오답노트·학습지가 선생님의 비공개 저장소에 자동 백업돼요. 관리자는 학교 계정으로 로그인한 뒤 상단에서 교사와 학생을 관리할 수 있어요.</p></details><span class="gbtn"></span></div>`;
+  if(!gLive())return `<div class="box"><h2>구글 계정으로 로그인하세요</h2><p>과제는 로그인 후 시작하세요. 같은 계정과 학년·반·번호·이름으로 다른 기기에서도 이어서 풀 수 있어요.</p><details><summary class="area">학습 기록과 교사 관리 안내</summary><p class="area">선생님이 수업 참여를 승인하면 문제를 풀 수 있어요. 로그인하고 내 정보를 등록하면 채점·오답노트·학습지가 선생님의 비공개 저장소에 자동 백업돼요. 관리자는 학교 계정으로 로그인한 뒤 상단에서 교사와 학생을 관리할 수 있어요.</p></details><span class="gbtn"></span></div>`;
   if(OWNER||!BOOTED)return '';const s=stuGet();
   if(stuOk(s)&&!F.edit)return '';
   return `<div class="box"><h2>내 정보</h2><p class="area" style="margin:0 0 6px">학년·반·번호를 적어야 선생님이 반별로 내 기록을 볼 수 있어요. 기기마다 같은 정보를 한 번 입력하세요.</p>
@@ -1754,9 +2083,9 @@ function vStats(){const head=`<div class="run"><span>반별 오답 통계</span>
   const filt=`<div class="tools">${seg('sg',[['','전체'],...gs.map(g=>[g,g+'학년']),...cls.map(k=>[k,k.replace('-','학년 ')+'반'])])}${seg('sp',[['','전체 기간'],['7','최근 7일'],['30','최근 30일']])}<span class="n">학생 ${stus}명 · 푼 문항 ${first.size}개</span><button class="btn g" id="lrefresh" type="button">새로고침</button></div>`;
   if(!first.size)return head+filt+'<div class="empty">이 조건에 맞는 채점 기록이 아직 없어요. 학생이 로그인한 상태로 답을 고르면 쌓여요.</div>';
   return head+filt+`<div class="cols2"><section><div class="dhead"><h2>많이 틀린 문항</h2><span class="area">틀린 학생 수 순</span>${top.length?`<button class="lnk" id="topset" type="button" data-ids="${top.slice(0,10).map(x=>x[0]).join(',')}">상위 10문항으로 학습지 만들기</button>`:''}</div>
-  ${top.map(([p,x],k)=>{const r=Object.entries(x.rs).sort((a,b)=>b[1]-a[1])[0];return `<a class="brow" href="#p-${p}" data-open="${p}"><i>${k+1}</i><span><b>${esc(label(P[p]))}</b><br><span class="area">${P[p].th.slice(0,2).map(c=>c+' '+esc(TM[c]?.n||'')).join(' · ')}${r?` · 많이 고른 답 ${esc(r[0])}`:''}</span></span>${pbar(x.w,x.n,1)}<em>${x.w}/${x.n}명</em></a>`}).join('')||'<p class="area">틀린 문항이 없어요.</p>'}</section>
+  ${top.map(([p,x],k)=>{const r=Object.entries(x.rs).sort((a,b)=>b[1]-a[1])[0];return `<a class="brow" href="#p-${p}" data-open="${p}"><i>${k+1}</i><span><b>${esc(label(P[p]))}</b><br><span class="area">${P[p].th.slice(0,2).map(c=>c+' '+concept(TM[c]?.n||'')).join(' · ')}${r?` · 많이 고른 답 ${esc(r[0])}`:''}</span></span>${pbar(x.w,x.n,1)}<em>${x.w}/${x.n}명</em></a>`}).join('')||'<p class="area">틀린 문항이 없어요.</p>'}</section>
   <section><div class="dhead"><h2>약한 테마</h2><span class="area">오답률 순 (3회 이상)</span></div>
-  ${tt.map(([c,y])=>`<a class="brow" href="#t-${c}"><i>${c}</i><span>${esc(TM[c].n)}</span>${pbar(y.w,y.n,y.w/y.n>=.4)}<em>${Math.round(y.w/y.n*100)}%</em></a>`).join('')||'<p class="area">기록이 더 쌓이면 보여요.</p>'}</section></div>`}
+  ${tt.map(([c,y])=>`<a class="brow" href="#t-${c}"><i>${c}</i><span>${concept(TM[c].n)}</span>${pbar(y.w,y.n,y.w/y.n>=.4)}<em>${Math.round(y.w/y.n*100)}%</em></a>`).join('')||'<p class="area">기록이 더 쌓이면 보여요.</p>'}</section></div>`}
 
 function vReport(){const ids=Object.keys(tries).map(Number).filter(i=>P[i]);
   const head=`<div class="run"><span>내 학습 리포트</span><span>내 채점 기록</span></div><h1>내 학습 리포트</h1>`;
@@ -1765,10 +2094,10 @@ function vReport(){const ids=Object.keys(tries).map(Number).filter(i=>P[i]);
   const TS=new Map();ids.forEach(i=>P[i].th.forEach(c=>{const y=TS.get(c)||{n:0,o:0};y.n++;if(tries[i].ok)y.o++;TS.set(c,y)}));
   const weak=[...TS.entries()].filter(([c,y])=>TM[c]&&y.n>=2&&y.o/y.n<.7).sort((a,b)=>a[1].o/a[1].n-b[1].o/b[1].n||b[1].n-a[1].n).slice(0,5);
   const areas=AREAS.map(([a,nm])=>{const ts=[...TS.entries()].filter(([c])=>c[0]===a&&TM[c]).sort();if(!ts.length)return '';const n=ts.reduce((s,[,y])=>s+y.n,0),o=ts.reduce((s,[,y])=>s+y.o,0);
-    return `<details class="cl"${a===(weak[0]?.[0]?.[0])?' open':''}><summary>${esc(nm)} <span class="area">${o}/${n} 맞힘</span>${pbar(o,n,o/n<.6)}</summary>${ts.map(([c,y])=>`<a class="brow" href="#t-${c}"><i>${c}</i><span>${esc(TM[c].n)}</span>${pbar(y.o,y.n,y.o/y.n<.6)}<em>${y.o}/${y.n}</em></a>`).join('')}</details>`}).join('');
+    return `<details class="cl"${a===(weak[0]?.[0]?.[0])?' open':''}><summary>${esc(nm)} <span class="area">${o}/${n} 맞힘</span>${pbar(o,n,o/n<.6)}</summary>${ts.map(([c,y])=>`<a class="brow" href="#t-${c}"><i>${c}</i><span>${concept(TM[c].n)}</span>${pbar(y.o,y.n,y.o/y.n<.6)}<em>${y.o}/${y.n}</em></a>`).join('')}</details>`}).join('');
   return head+`<section class="score"><div><b>${ids.length}</b>푼 문항</div><div><b class="s">${Math.round(ok/ids.length*100)}%</b>정답률</div><div><b>${wk}</b>최근 7일</div><div><b>${wrong.size}</b>오답노트</div></section>
   <div class="cols2"><section><div class="dhead"><h2>영역·테마별 정답률</h2></div>${areas}</section>
-  <section><div class="dhead"><h2>더 연습할 테마</h2></div>${weak.length?weak.map(([c,y])=>`<a class="brow" href="#t-${c}"><i>${c}</i><span><b>${esc(TM[c].n)}</b></span>${pbar(y.o,y.n,1)}<em>${y.o}/${y.n}</em></a>`).join('')+`<button class="btn" id="weakset" type="button" style="margin-top:12px">이 테마들로 학습지 만들기</button>`:'<p class="area">2문항 이상 푼 테마 중 정답률이 70%보다 낮은 테마가 여기에 떠요. 지금은 없어요.</p>'}
+  <section><div class="dhead"><h2>더 연습할 테마</h2></div>${weak.length?weak.map(([c,y])=>`<a class="brow" href="#t-${c}"><i>${c}</i><span><b>${concept(TM[c].n)}</b></span>${pbar(y.o,y.n,1)}<em>${y.o}/${y.n}</em></a>`).join('')+`<button class="btn" id="weakset" type="button" style="margin-top:12px">이 테마들로 학습지 만들기</button>`:'<p class="area">2문항 이상 푼 테마 중 정답률이 70%보다 낮은 테마가 여기에 떠요. 지금은 없어요.</p>'}
   <p class="area" style="margin-top:16px">기기를 바꾸기 전 동기화 완료를 확인하거나 아래에서 파일로 백업하세요.</p></section></div>`}
 async function sOpen(id){const x=SHARED.find(s=>s.id===id);$('#dlgin').innerHTML=`<div class="top"><b class="serif">모범 풀이 · ${esc(x?.label||'')}</b><button class="btn g" id="dlgx" type="button">닫기</button></div><p class="area" id="dload">불러오는 중…</p>`;
   $('#dlg').classList.add('on');try{const src=await gImg(id);$('#dload')?.remove();const im=document.createElement('img');im.src=src;im.alt='모범 풀이';im.style.cssText='width:100%;border:1px solid var(--rule);background:#fff';$('#dlgin').appendChild(im)}catch(e){if($('#dload'))$('#dload').textContent='불러오지 못했어요.'}}
@@ -1797,9 +2126,9 @@ document.addEventListener('change',e=>{const t=e.target;if(!t.dataset?.gsh)retur
 /* ================= 2028 예시문항 평가목표 변형문제 ================= */
 let V28=null,V28L=false;
 function v28Load(){if(V28L)return;V28L=true;
-  const js=fetch('v28/variants.json').then(r=>r.json());
-  js.then(d=>{if(!window.katex)throw Error();V28=d;if(view==='v28')route(true)}).catch(()=>{V28L=false;if(view==='v28')$('#main').innerHTML='<p>변형문제를 불러오지 못했어요. 새로고침해 주세요.</p>'})}
-const tex=t=>String(t).replace(/\$([^$]+)\$/g,(m,x)=>{try{return katex.renderToString(x,{throwOnError:false})}catch(e){return esc(x)}});
+  const js=gcall({act:'variants15'}).then(j=>j.data);
+  js.then(d=>{if(!can15())return;if(!window.katex)throw Error();V28=d;if(view==='v28')route(true)}).catch(()=>{V28L=false;if(view==='v28')$('#main').innerHTML='<p>변형문제를 불러오지 못했어요. 새로고침해 주세요.</p>'})}
+const tex=t=>String(t).replaceAll('p(1-p)/n','\\dfrac{p(1-p)}{n}').replace(/\$([^$]+)\$/g,(m,x)=>{try{return katex.renderToString(x,{throwOnError:false})}catch(e){return esc(x)}});
 const VCIR=['①','②','③','④','⑤'];
 function vV28(){const head=`<div class="run"><span>2028 수능 예시문항 · 평가목표 변형문제</span><span>대수 · 미적분Ⅰ · 확률과 통계</span></div><h1>2028 예시문항 변형문제</h1>`;
   if(!V28||!window.katex){v28Load();return head+'<div class="empty">불러오는 중…</div>'}
@@ -1809,8 +2138,8 @@ function vV28(){const head=`<div class="run"><span>2028 수능 예시문항 · �
   <section class="score"><div><b>${V28.items.length}</b>변형문항</div><div><b>${done}</b>푼 문항</div><div><b class="s">${ok}</b>맞힘</div></section>
   <div class="v28">${B.map(n=>{const o=V28.orig[n],g=o.goal,its=V28.items.filter(v=>v.base===n);
     return `<section class="vb"><h2>${n}번 · ${esc(o.heading)}</h2>
-    <div class="goal"><b>평가목표</b> ${esc(g.std)} · 행동영역 <b>${esc(g.beh)}</b><br><span class="area">출제 의도: ${esc(g.intent)} · 유지한 핵심: ${esc(g.keep)}</span></div>
-    <details><summary>원래 예시문항 보기 (정답 ${esc(o.a)})</summary><img src="v28/q${String(n).padStart(2,'0')}.webp" alt="2028 예시문항 ${n}번" style="width:100%;max-width:522px;background:#fff;margin-top:6px"></details>
+    <div class="goal"><b>평가목표</b> ${esc(g.std)} · 행동영역 <b>${esc(g.beh)}</b><br><span class="area">출제 의도: ${esc(g.intent)} · 유지한 핵심: ${tex(esc(g.keep).replace('p̂',' $\\hat p$ ').replace('E(p̂)=p, V(p̂)=p(1−p)/n','$\\mathrm{E}(\\hat p)=p$, $\\mathrm{V}(\\hat p)=\\dfrac{p(1-p)}{n}$').replace('x→0에서 /x³ 극한이 존재','$x\\to0$ 에서 $x^3$ 으로 나눈 식의 극한이 존재').replace('0/0 꼴','$\\dfrac{0}{0}$ 꼴').replace('8^{aₙ}','$8^{a_n}$'))}</span></div>
+    <details><summary>원래 예시문항 보기 (정답 ${esc(o.a)})</summary><img src="data:image/webp;base64,${V28.graphics['q'+String(n).padStart(2,'0')]}"  alt="2028 예시문항 ${n}번" style="width:100%;max-width:522px;background:#fff;margin-top:6px"></details>
     ${its.map(v=>{const t=vt[v.id];return `<article class="vq" data-vid="${v.id}"><div class="ph"><span class="no">${esc(v.id)}</span><span class="src">변형문제 · ${v.pt}점</span></div>
       <div class="goal" style="margin-top:4px">평가목표: ${esc(v.goal.code)} ${esc(v.goal.subj)}, 행동영역 ${esc(v.goal.beh)}</div>
       <div class="qt">${tex(v.q)}</div>${v.fig?`<div class="vfig">${v.fig}</div>`:''}
@@ -1819,12 +2148,12 @@ function vV28(){const head=`<div class="run"><span>2028 수능 예시문항 · �
       ${t?`<span class="res ${t.ok?'':'no'}">${t.ok?'○ 정답':'／ 다시 생각해 보세요'}</span>`:''}
       <details><summary>바꾼 점</summary>${tex(v.change)}</details>
       <details><summary>풀이 보기</summary><div>${tex(v.sol)}</div><div class="area">정답 ${esc(v.a)}</div></details></article>`}).join('')}</section>`}).join('')}</div>`}
-function vGrade(id,r){const v=V28.items.find(x=>x.id===id);if(!v||!String(r).trim())return;r=String(r).trim();if(!v.mc&&!/^[0-9]{1,3}$/.test(r))return toast('0~999 사이 정수를 입력하세요');const ok=v.mc?r===v.a:String(Number(r))===String(Number(v.a));const vt=store.get('vt',{});vt[id]={r,ok,t:Date.now()};store.set('vt',vt);recordStudy();toast(ok?'정답이에요':'틀렸어요');route(true)}
+function vGrade(id,r){if(!can15()||!V28)return;const v=V28.items.find(x=>x.id===id);if(!v||!String(r).trim())return;r=String(r).trim();if(!v.mc&&!/^[0-9]{1,3}$/.test(r))return toast('0~999 사이 정수를 입력하세요');const ok=v.mc?r===v.a:String(Number(r))===String(Number(v.a));const vt=store.get('vt',{});vt[id]={r,ok,t:Date.now()};store.set('vt',vt);recordStudy();toast(ok?'정답이에요':'틀렸어요');route(true)}
 
 let view='';
 function route(keep){
-  if(!ready11)return;
-  const h=decodeURIComponent(location.hash.slice(1));
+  if(!ready11||!can15()){entrance15();return}
+  let h='';try{h=decodeURIComponent(location.hash.slice(1))}catch{history.replaceState(null,'','#home')}
   if(!keep)page=20;
   let v='home',html;
   if(GMODE&&gLive()&&['notes','tasks','students','rooms','stats','login'].includes(h)&&(!BOOTED||!roomReady)){
@@ -1845,7 +2174,10 @@ function route(keep){
   else if(h==='stats'){v='stats';html=vStats()}
   else if(h==='report'){v='report';html=vReport()+transferPanel()}
   else if(h==='v28'){v='v28';html=vV28()}
-  else if(h.startsWith('p-')){openP(+h.slice(2));return}
+  else if(/^p-\d+$/.test(h)&&P[+h.slice(2)]){
+   if(view==='entry'){view='home';$('#main').innerHTML=homeTop()+vHome();toc(null);$('.book').classList.add('wide')}
+   openP(+h.slice(2));return
+  }
   else html=vHome(),html=homeTop()+html;
   accountBar();const y=scrollY;$('#main').innerHTML=(v==='home'||v==='report'?cloudPanel():'')+html;view=v;
   document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===v));
@@ -1912,23 +2244,78 @@ document.addEventListener('click',e=>{
   if(e.target.id==='retryBoot11')gBoot();
   if(e.target.id==='retryNotes11')gRefresh()
 });
+
+let allowed15=false,checking15=false,last15=0,epoch15=0,loadError15=false;
+function can15(){return !!(GMODE&&allowed15&&gLive()&&roomReady&&(OWNER||ROOMS.some(r=>r.active===true&&!r.paused)))}
+function lock15(){
+ allowed15=false;epoch15++;cloudReady=false;cloudVerified='';loadError15=false;
+ if(ready11){saveDraft();clearTimeout(AQT);clearTimeout(cloudTimer)}
+ ready11=false;dataFlight11=null;P=[];TH=[];TM={};V28=null;V28L=false;
+ NOTES=null;LOG=null;SHARED=[];window.SHARED=[];TASKS=[];MINE=new Map();pre8=null;
+ N.img=null;N.i=-1;N.strokes=[];N.dirty=false;document.querySelectorAll('#pad canvas').forEach(c=>c.width=c.width);
+ $('#dlg').classList.remove('on');$('#dlgin').textContent='';$('#pad').classList.remove('on');
+ $('#toc').textContent='';$('#q').value='';document.body.style.overflow='';
+ io.disconnect();clearSprites15();document.body.classList.add('gate15');
+ $('#main').textContent='';navBadge()
+}
+function entrance15(){
+ document.body.classList.add('gate15');view='entry';accountBar();
+ let html='';
+ if(!GMODE)html='<p>로그인 설정을 불러올 수 없어요. 기존 QR 주소에서 다시 접속해 주세요.</p><button class="btn" id="reload15">다시 연결</button>';
+ else if(!gLive())html='<h1>수업에 참여하기</h1><p>선생님께 승인받은 Google 계정으로 로그인하면 문제와 풀이노트가 열려요.</p><span class="gbtn"></span><div class="help15">처음이라면 로그인 후 학년·반·번호·이름을 등록하고 선생님이 알려 주신 참여 코드를 입력하세요.</div>';
+ else if(bootError11)html='<h1>수업 확인이 필요해요</h1><p>'+esc(bootError11)+'</p><button id="retryBoot11" class="btn">다시 확인</button>';
+ else if(!BOOTED||!roomReady)html='<h1>수업을 확인하고 있어요</h1><p>잠시만 기다려 주세요.</p>';
+ else if(can15())html=loadError15?'<h1>문제를 불러오지 못했어요</h1><button id="retryData11" class="btn">다시 시도</button>':'<h1>문제를 준비하고 있어요</h1><p>승인을 확인했어요. 잠시만 기다려 주세요.</p>';
+ else {
+   const waiting=ROOMS.some(r=>!r.paused&&!r.active);
+   html='<h1>'+(waiting?'선생님의 승인을 기다리고 있어요':ROOMS.length?'이용 중인 수업이 없어요':'수업에 참여하기')+'</h1>'+
+     '<p>'+(waiting?'승인되면 자동으로 열려요.':'학생 정보를 저장하고 참여 코드를 입력하세요. 선생님이 승인하면 문제를 풀 수 있어요.')+'</p>'+
+     '<button id="retryBoot11" class="btn g">승인 상태 확인</button> '+stuLine()+stuBox()+(studyProfile(stuGet())&&!F.edit?vRooms():'')
+ }
+ $('#main').innerHTML='<section class="entry15" aria-live="polite"><div class="mark15">MATH 1UP</div>'+html+'</section>';
+ if(!gLive()&&GMODE)gBtns()
+}
+async function poll15(force=false){
+ if(checking15||!gLive()||!roomReady||document.hidden||BOOTING||(!force&&Date.now()-last15<60000))return;
+ const session=GT;checking15=true;
+ try{
+  const j=await gcall({act:'access15'});
+  if(session!==GT)return;last15=Date.now();
+  if(j.allowed!==allowed15||j.teacher!==OWNER||j.admin!==ADMIN6){
+   lock15();roomReady=false;OWNER=ADMIN6=false;ROOMS=[];gBoot();entrance15()
+  }
+ }catch(e){
+  if(session===GT&&(!gLive()||e?.code==='login'||Date.now()-last15>150000)){
+   lock15();roomReady=false;OWNER=ADMIN6=false;ROOMS=[];gBoot();entrance15()
+  }
+ }finally{checking15=false}
+}
+setInterval(()=>poll15(),30000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)poll15()});
+addEventListener('pageshow',e=>{if(e.persisted){lock15();location.reload()}});
+document.addEventListener('click',e=>{if(e.target.id==='reload15')location.reload()});
 function loadData11(){
-  if(dataFlight11||ready11)return;
-  $('#main').innerHTML='<div class="empty" role="status">문제를 불러오는 중…</div>';
-  dataFlight11=read11('data.json?v=20261217',{cache:'no-cache'},d=>{
-    if(!Array.isArray(d?.probs)||!Array.isArray(d?.themes))throw {code:'server'};
-    return d
-  }).then(d=>{
-  P=d.probs;TH=d.themes;
+ if(!can15()){entrance15();return}
+ if(dataFlight11||ready11)return;
+ loadError15=false;entrance15();
+ const epoch=epoch15;
+ dataFlight11=gcall({act:'catalog15'}).then(({data:d})=>{
+  if(epoch!==epoch15||!can15())return;
+  if(!d?.themes?.length||!d?.probs?.length)throw Error('catalog');
+    P=d.probs;TH=d.themes;
   for(const p of P){p.grade??=p.s.startsWith('고')?p.s.slice(0,2):'고3';p.org??=p.s.startsWith('고')?'일반모의고사':'평가원'}
   YEARS.splice(0,YEARS.length,...Array.from(new Set(P.map(p=>p.y))).sort((a,b)=>a-b));
   document.documentElement.style.setProperty('--year-count',YEARS.length);
   TH.forEach(t=>{t.main=[];t.all=[];TM[t.c]=t});
   P.forEach((p,i)=>p.th.forEach((c,k)=>{if(!TM[c])return;TM[c].all.push(i);if(!k)TM[c].main.push(i)}));
-  wrong=new Set([...wrong].filter(i=>i<P.length));counts();ready11=true;route();if(cloudReady&&!OWNER)syncStudy();
-}).catch(()=>{ready11=false;$('#main').innerHTML='<div class="empty">문제를 불러오지 못했어요. <button type="button" id="retryData11" class="btn g">다시 시도</button></div>'}).finally(()=>dataFlight11=null)
+  wrong=new Set([...wrong].filter(i=>i<P.length));counts();ready11=true;document.body.classList.remove('gate15');route();if(cloudReady&&!OWNER)syncStudy();
+ }).catch(()=>{
+  if(epoch===epoch15){ready11=false;loadError15=true;entrance15()}
+ }).finally(()=>{if(epoch===epoch15)dataFlight11=null})
 }
-loadData11();
+entrance15();
+
+
 }
 </script>
 </body>
