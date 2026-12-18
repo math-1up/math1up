@@ -984,7 +984,7 @@ function schedule21(){
  pumpTimer21=setTimeout(pump15,Math.max(16,after21-Date.now()))
 }
 function changeFilter21(){
- after21=Date.now()+205;clearTimeout(warmTimer21);schedule21()
+ after21=Date.now()+270;clearTimeout(warmTimer21);schedule21()
 }
 function needed21(v){
  return v.direct||[...v.targets].some(el=>el.isConnected)||(v.warm&&view==='home')
@@ -1007,15 +1007,23 @@ async function pump15(){
   for(const [id,v] of stale.jobs){queue15.delete(id);v.resolve(null)}
  }
  const priority=([,v])=>v.direct?0:v.targets.size?1:2;
- const jobs=pending.sort((a,b)=>priority(a)-priority(b)).slice(0,4);
+ // The server reads one Drive file for every 12 consecutive strips on a cache miss.
+ // Keep strips from the same file together, with at most two files per flight.
+ const packs=new Set(),jobs=[];
+ for(const job of pending.sort((a,b)=>priority(a)-priority(b))){
+  const pack=Math.floor(job[0]/12);
+  if(packs.size>=2&&!packs.has(pack))continue;
+  packs.add(pack);jobs.push(job);if(jobs.length===4)break
+ }
  const flight=new AbortController(),epoch=epoch15;
  flight.jobs=jobs;flights21.add(flight);
  for(const [,v] of jobs)v.flight=flight;
- if(pending.length>4&&flights21.size<2)schedule21();
+ if(pending.length>jobs.length&&flights21.size<2)schedule21();
+ const slow=setTimeout(()=>progress22(flight,'문항을 받는 데 평소보다 오래 걸리고 있어요.'),4500);
  let images={};
  try{images=(await gcall({act:'sprites15',ids:jobs.map(([g])=>g)},false,flight.signal)).images||{}}catch{}
  finally{
-  flights21.delete(flight);
+  clearTimeout(slow);flights21.delete(flight);
   for(const [g,v] of jobs){
    if(epoch!==epoch15||queue15.get(g)!==v)continue;
    const url=images[g]&&can15()?'data:image/webp;base64,'+images[g]:null;
@@ -1024,6 +1032,16 @@ async function pump15(){
   }
   if(epoch===epoch15&&queue15.size)pump15()
  }
+}
+function progress22(flight,text){
+ if(!can15()||!flights21.has(flight)||flight.signal.aborted||!flight.jobs.some(([,v])=>needed21(v)))return false;
+ for(const [,item] of flight.jobs){
+  for(const el of item.targets){
+   const msg=el.isConnected&&el.querySelector('span.area');
+   if(msg)msg.textContent=text
+  }
+ }
+ return true
 }
 function getSprite15(g,el=null,warm=false){
  if(!can15())return Promise.resolve(null);
@@ -1925,7 +1943,12 @@ async function read11(url,opts,validate,session,cancel21){
   for(let i=0;;i++){
     if(cancel21?.aborted)throw {code:'cancelled'};
     if(session&&session!==GT)throw {code:'session'};
-    const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),25000);
+    // Only sprite reads supply a signal. Never re-send a submission, grade, or edit here.
+    const flight=cancel21&&[...flights21].find(f=>f.signal===cancel21);
+    if(cancel21&&!flight)throw {code:'cancelled'};
+    if(flight&&i&&!progress22(flight,'문항을 다시 불러오고 있어요…'))throw {code:'cancelled'};
+    const limit=flight?(i?14000:8000):25000;
+    const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),limit);
     const abort21=()=>controller.abort();
     cancel21?.addEventListener('abort',abort21,{once:true});
     try{
@@ -1935,7 +1958,7 @@ async function read11(url,opts,validate,session,cancel21){
       if(session&&session!==GT)throw {code:'session'};
       return validate(j)
     }catch(e){
-      if(cancel21?.aborted||i>=2||!(e instanceof TypeError||e instanceof SyntaxError||e?.name==='AbortError'||e?.code==='server'))throw e
+      if(cancel21?.aborted||i>=(flight?1:2)||!(e instanceof TypeError||e instanceof SyntaxError||e?.name==='AbortError'||e?.code==='server'))throw e
     }finally{clearTimeout(timer);cancel21?.removeEventListener('abort',abort21)}
     await new Promise(resolve=>setTimeout(resolve,(i+1)*850+Math.random()*450))
   }
