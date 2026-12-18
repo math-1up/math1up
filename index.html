@@ -554,6 +554,46 @@ body:has(#dlg.on){overflow:hidden}
  .desk19 .sort19{gap:6px}.sort19 .lnk{order:3}
  .desk19 input{font-size:16px}
 }
+</style><style>
+.select20{gap:10px 14px}
+.select20 .line20,.scope20,.sum20,.theme20{display:flex;align-items:center;gap:10px 12px;flex:1 1 100%;min-width:0;flex-wrap:wrap}
+.select20 .line20>b{font-size:13px;flex:0 0 62px;color:#425b50}
+.select20 .line20>.seg{flex:1 1 0;min-width:0}
+.select20 .seg button{white-space:nowrap;font-weight:600;border-radius:9px;line-height:1.4;padding:7px 11px;min-height:36px;letter-spacing:-.02em}
+.select20 button:not(.on):hover{color:#08583c;background:#e3f4ed}
+.select20 button:focus-visible{outline:3px solid #279976;outline-offset:2px}
+.scope20{border-bottom:1px solid var(--rule);padding-bottom:13px}
+.scope20 .seg button{font-size:14px;min-height:40px;padding:8px 14px}
+.scope20 small{flex:1 1 290px!important;word-break:keep-all;line-height:1.55}
+.sum20{justify-content:space-between;border-top:1px solid var(--rule);padding-top:10px}
+.sum20 b,.theme20 a{color:var(--spot);font-size:14px;font-weight:700}
+.theme20{justify-content:space-between}
+.courseGroup20{padding:14px 0 0}
+.group20{display:flex;gap:10px;align-items:center;padding:0 4px 0 1px}
+.group20 h2{font-size:23px;line-height:1.4;margin:0;letter-spacing:-.045em;font-weight:800}
+.group20 small{color:#426754;background:#e3f1ea;font-weight:600;border-radius:6px;padding:3px 8px;font-size:12px}
+.group20 b{margin-left:auto;font-size:14px;color:#426754;font-variant-numeric:tabular-nums}
+.courseGroup20 .contents{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,305px),1fr));align-items:start;gap:14px;padding:12px 0 15px}
+.courseGroup20 .ch{margin:0;min-width:0;padding:14px 13px}
+.courseGroup20 .ch h2{font-size:16px;letter-spacing:-.025em}
+.courseGroup20 .ch h2 span{padding:3px 7px;font-size:11px}
+.courseGroup20 .ch>a{padding-inline:3px;font-size:14px}
+.toc h4{padding:10px 4px 7px;margin-top:13px;border-bottom:2px solid var(--rule);font-size:15px}
+.toc h4 span{font-size:12px}
+.toc .sub20{font-size:12px;color:#53685e;font-weight:700;padding:14px 6px 5px}
+#toc .allContents20{display:block;color:#006241;font-size:13px;min-height:0;padding:8px 5px;font-weight:700}
+.tags .course20{font-size:12px;line-height:1.5;background:#e8f6ef;color:#005d3b;padding:4px 8px;border-radius:6px;display:table;font-weight:700;margin:0 0 6px}
+.tags .past20{color:#794b18;background:#fbefdc}
+@media(max-width:760px){
+ .select20 .line20{gap:6px}.select20 .line20>b,.select20 .line20>.seg{flex-basis:100%}
+ .select20 .seg button{padding:7px 10px;min-height:39px}
+ .scope20{gap:7px}.scope20 .seg button{font-size:13px}
+ .courseGroup20 .contents{grid-template-columns:1fr}
+ .group20 h2{font-size:20px}.group20{gap:6px}
+ .group20 b{font-size:13px}.sum20{gap:5px}
+ .sum20 span{font-size:12px}.scope20 small{flex-basis:100%!important}
+}
+@media print{.group20{break-after:avoid}}
 </style></head>
 <body class="gate15">
 <div id="accountBar" role="region" aria-label="계정 및 수업 관리" hidden>
@@ -615,7 +655,151 @@ body:has(#dlg.on){overflow:hidden}
 {
 const $=s=>document.querySelector(s);
 const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const AREAS=[['A','지수·로그'],['B','삼각함수'],['C','수열'],['D','극한·연속'],['E','미분'],['F','적분'],['G','미적분'],['H','확률과 통계'],['I','기하'],['J','집합·명제·함수'],['K','공통수학 기초'],['L','중등 수학'],['X','풀이원리 (단원 통합)']];
+// Curriculum grouping is applied in memory, after authorization, without changing problem IDs.
+const groups20=[
+ ['c1','공통수학1','공통 과목',[
+  ['다항식','K01 K02 K03'],['방정식과 부등식','K04 K05 K06 K07 K08 K09'],['경우의 수','H01'],['행렬','K15']]],
+ ['c2','공통수학2','공통 과목',[
+  ['도형의 방정식','K10 K11 K12 K13'],['집합과 명제','J01 J02 K16'],['함수와 그래프','K14 J05 J03 K17 J04']]],
+ ['al','대수','일반 선택',[
+  ['지수함수와 로그함수','A01 A02 A03 A04 A05 A06 A07'],['삼각함수','B01 B02 B03 B04 B05 B06 B07 B08'],['수열','C01 C02 C03 C04 C05 C06 C07 C08 C09 C10 C11']]],
+ ['d1','미적분Ⅰ','일반 선택',[
+  ['함수의 극한과 연속','D01 D02 D03 D04 D05 D07 D08'],['미분','E14 E01 E02 E03 E04 E05 E06 E07 E08 E09 E10 E11 E12 E13'],['적분','F01 F02 F03 F04 F05 F06 F07 F08']]],
+ ['pr','확률과 통계','일반 선택',[
+  ['경우의 수','H02 H04 H05 H06'],['확률','H07 H08 H09 H10 H16'],['통계','H11 H12 H13 H14 H15']]],
+ ['d2','미적분Ⅱ','진로 선택',[
+  ['수열의 극한','G01 G02 D06 G03 G04 G05'],['미분법','G06 G07 G08 G09 G10 G11'],['적분법','G19 G12 G13 G14 G15 G16 G17 G18']]],
+ ['ge','기하','진로 선택',[
+  ['이차곡선','I01 I02 I03 I04'],['공간도형과 공간좌표','I10 I09 I08'],['벡터','I05 I06 I07']]],
+ ['ms','중등 복습','고1 입학 전',[
+  ['수와 연산','L02 L11 L01'],['변화와 관계','L14 L09 L15 L03 L16'],['도형과 측정','L04 L05 L06 L08 L10 L13'],['자료와 가능성','L17 L07 L12']]],
+ ['past','이전 교육과정','별도 연습',[
+  ['외분','Z01'],['경우의 수','H03 H17'],['이차곡선과 직선','Z02']]],
+ ['mix','풀이 원리','단원 통합',[
+  ['여러 단원에 쓰이는 전략','X01 X02 X03 X04 X05 X06 X07 X08 X09 X10']]]
+];
+const areas20=new Map(),courses20=Object.fromEntries(groups20.map(g=>[g[0],g]));
+for(const [key,name,,units] of groups20)for(const [title,list] of units)for(const c of list.split(' '))areas20.set(c,{key,name,title});
+const extended20=[
+ ['L14','식의 계산과 인수분해',['공통인수를 먼저 찾고 곱셈 공식을 이용해 식을 정리하세요.']],
+ ['L15','방정식과 부등식',['미지수를 정하고 조건을 식으로 나타내세요. 구한 해가 원래 조건에 맞는지 확인하세요.']],
+ ['L16','좌표평면과 함수의 그래프',['좌표와 그래프의 교점을 확인하고 식과 그림을 연결하세요.']],
+ ['L17','경우의 수와 확률',['가능한 경우를 중복 없이 나열하고 조건에 맞는 경우를 세어 보세요.']],
+ ['G19','여러 가지 함수의 부정적분과 정적분',['함수의 형태를 확인한 뒤 미분하면 주어진 함수가 되는 식을 찾으세요.']],
+ ['Z01','선분의 외분과 외분점',['선분의 연장선 위에 점을 표시하고 두 끝점까지의 거리의 비를 확인하세요.']],
+ ['Z02','이차곡선과 직선의 교점·이동한 곡선의 접선',['두 식을 연립하고 실근의 개수와 교점의 관계를 확인하세요.']]
+];
+const edits20={"2638":["L01",671,1891,"K04"],"1739":["L05",677,1332,"K10"],"4286":["L10",684,899,"K10"],"1694":["L05",677,3654,"K12"],"1704":["L10",686,300,"K12"],"1710":["L05",677,3804,"K12"],"1973":["L08",683,936,"K12"],"2081":["L08",682,4476,"K12"],"3360":["E04",496,0,"K12"],"3373":["L05",677,1236,"K12"],"3673":["B07",447,4162,"K12"],"3912":["E04",495,2430,"K12"],"4042":["E04",495,783,"K12"],"4277":["B07",447,2870,"K12"],"4280":["B07",447,3299,"K12"],"4288":["E04",494,3884,"K12"],"4050":["H05",559,2495,"K14"],"200":["H05",50,0,"J03"],"736":["H05",184,0,"J04"],"4529":["K14",669,3782,"J04"],"33":["H05",8,146,"H01"],"154":["H05",38,590,"H01"],"888":["H05",222,0,"H01"],"1195":["H01",298,949,"H02"],"1419":["H05",354,566,"H02"],"4523":["H01",550,1226,"H02"],"4559":["H17",573,4202,"H02"],"4861":["H01",548,2490,"H02"],"5011":["H01",549,1494,"H02"],"5177":["H01",547,825,"H02"],"5215":["H01",547,2792,"H02"],"1011":["H01",252,1398,"H04"],"4889":["H01",548,2352,"H04"],"4970":["H01",548,3433,"H04"],"5222":["H01",547,2829,"H04"],"4742":["H01",549,4002,"H05"],"5213":["H01",547,1644,"H05"],"1331":["H05",332,617,"H09"],"1507":["X09",376,424,"A04"],"1139":["X01",284,375,"B02"],"1277":["X03",319,74,"C07"],"3483":["A04",419,170,"D03"],"1087":["X07",271,1148,"D03"],"3065":["G09",538,3233,"E02"],"946":["C03",236,270,"E02"],"239":["A03",59,629,"E03"],"754":["J01",188,307,"E03"],"875":["H06",218,687,"E04"],"1186":["X07",296,1194,"E05"],"1563":["X10",390,680,"E05"],"138":["H05",34,358,"E08"],"235":["A06",58,607,"E08"],"5302":["C05",460,2107,"F05"],"4820":["K14",669,2306,"F07"],"4824":["K14",669,2656,"F07"],"3059":["E01",489,2980,"G01"],"44":["B07",11,0,"G06"],"4539":["D05",487,1746,"G06"],"4898":["A04",419,682,"G06"],"4360":["B02",439,2501,"G07"],"702":["B03",175,249,"G07"],"4380":["B07",448,0,"G08"],"4554":["D01",473,2995,"G08"],"443":["E04",110,1293,"G09"],"973":["E04",243,245,"G09"],"3058":["E01",489,2892,"G09"],"4503":["E05",498,2187,"G09"],"4550":["E05",498,2543,"G09"],"4598":["E04",496,1628,"G09"],"4666":["E04",496,1703,"G09"],"4724":["E02",492,2896,"G09"],"4729":["B01",432,1823,"G09"],"4738":["E02",492,3052,"G09"],"4743":["E02",492,3138,"G09"],"4778":["E02",492,3565,"G09"],"4787":["E02",492,3710,"G09"],"4850":["E02",492,0,"G09"],"4854":["E04",496,240,"G09"],"4856":["E01",489,2604,"G09"],"4901":["E04",496,552,"G09"],"4913":["E02",492,464,"G09"],"4958":["E02",492,809,"G09"],"4961":["E02",492,972,"G09"],"4976":["E02",492,1116,"G09"],"5034":["E04",496,900,"G09"],"5095":["E02",491,3205,"G09"],"5263":["E04",495,4466,"G09"],"5268":["J03",603,3208,"G09"],"4960":["E04",496,689,"G10"],"1386":["E03",346,584,"G11"],"4374":["E10",499,1831,"G11"],"4378":["E03",494,3421,"G11"],"4421":["E04",496,2217,"G11"],"4486":["E05",498,2045,"G11"],"4563":["E05",498,2707,"G11"],"4719":["E05",497,4227,"G11"],"4792":["E05",498,0,"G11"],"4904":["E05",497,2899,"G11"],"4973":["K14",669,513,"G11"],"4978":["E05",497,3087,"G11"],"5043":["E05",497,3169,"G11"],"5489":["F01",503,466,"G11"],"1477":["X09",369,228,"G11"],"4560":["F01",507,2746,"G12"],"4606":["F03",508,2174,"G12"],"4914":["F01",504,2610,"G12"],"4966":["F01",504,3261,"G12"],"5717":["F01",501,3297,"G12"],"5100":["F05",510,3785,"G13"],"2803":["F01",506,773,"G14"],"4371":["I06",588,2967,"G14"],"767":["A05",191,537,"G15"],"4383":["F05",511,2524,"G15"],"4483":["F05",511,3032,"G15"],"4548":["F01",507,1458,"G15"],"4665":["F05",511,1460,"G15"],"4728":["F05",511,1944,"G15"],"4786":["F05",511,2181,"G15"],"4910":["F05",511,0,"G15"],"4971":["F05",511,248,"G15"],"5027":["F05",511,516,"G15"],"251":["A05",62,567,"G16"],"4611":["K10",655,2271,"G16"],"4840":["K10",655,157,"G16"],"1111":["E04",277,959,"G17"],"4434":["F01",506,3564,"G17"],"4553":["F03",508,3382,"G17"],"4673":["F03",508,2361,"G17"],"4740":["F01",505,3739,"G17"],"4803":["F03",508,2913,"G17"],"4853":["F03",508,952,"G17"],"5023":["F03",508,1095,"G17"],"6085":["F01",500,2252,"G17"],"1019":["X09",254,1106,"G18"],"4734":["F01",505,3270,"G18"],"4980":["F01",504,3475,"G18"],"4476":["F01",506,4092,"G19"],"4493":["F01",507,0,"G19"],"4500":["F01",507,834,"G19"],"4538":["F01",507,1207,"G19"],"4623":["F01",505,1887,"G19"],"4667":["F01",505,2446,"G19"],"4680":["F01",505,2754,"G19"],"4683":["F03",508,2639,"G19"],"4718":["F01",505,2937,"G19"],"4726":["F01",505,3082,"G19"],"4782":["F01",505,3889,"G19"],"4793":["F01",505,4214,"G19"],"4917":["F01",504,3038,"G19"],"4959":["F01",504,3122,"G19"],"5033":["F01",504,3739,"G19"],"5283":["F01",504,715,"G19"],"4373":["K14",669,3255,"I03"],"6124":["I02",578,0,"I03"],"6309":["I02",577,2035,"I03"],"6125":["I01",574,1840,"I02"],"4359":["B07",447,4281,"I08"],"4382":["K10",655,3201,"I08"],"258":["I01",64,950,"Z02"],"447":["I02",111,614,"Z02"],"542":["I01",135,1037,"Z02"],"1116":["I01",279,0,"Z02"],"4498":["I01",577,436,"Z02"],"4603":["I03",582,3809,"Z02"],"4725":["I02",580,0,"Z02"],"4785":["I01",576,3906,"Z02"],"4801":["I02",580,175,"Z02"],"5020":["I02",579,4391,"Z02"],"5707":["I01",575,524,"Z02"],"5845":["I01",575,2515,"Z02"],"5983":["I03",581,1056,"Z02"],"6076":["I02",577,3357,"Z02"],"6306":["I02",577,1835,"Z02"]};
+function classify20(p,i){
+ const first=p.th[0],x=p.tx||'',edit=edits20[i];
+ let c=first;
+ if(p.grade==='고1'&&p.e==='3월'){
+   if(first[0]!=='L')c=first[0]==='H'?'L17':first==='A01'?'L01':/^K0[123]$/.test(first)?'L14':/^K0[5789]$/.test(first)?'L15':'L16'
+ }else if(edit&&edit[0]===first&&edit[1]===p.im?.[0]&&edit[2]===p.im?.[1])c=edit[3];
+ else if(first[0]==='X'){
+   c=p.th.find(k=>k[0]!=='X')||({'수학I':'C05','수학II':'E05','미적분':'G09'}[p.sj]||'X01')
+ }else if(p.s==='미적분'&&c[0]!=='G')c=c[0]==='F'?'G19':c[0]==='B'?'G07':c[0]==='D'?'G06':'G09';
+ else if(first==='H01'&&/중복순열|같은 것이 있는 순열/.test(x))c='H02';
+ else if(first[0]==='D'&&/lim\s*n\s*→/.test(x))c='D06';
+ if(/외분/.test(x))c='Z01';
+ else if(first[0]==='H'&&/(?:원\s*모양|원형|원탁).*(?:둘러앉|회전하여|회전시켜)/.test(x))c='H03';
+ else if(first[0]==='H'&&/자연수.*분할/.test(x)&&!x.includes('등분할'))c='H17';
+ const a=areas20.get(c);
+ if(!a)throw Error('Unknown theme '+c);
+ const oldSubject={'수학I':'수학Ⅰ','수학II':'수학Ⅱ','공통수학':'수학','중등 수학':'수학','확률과통계':'확률과 통계','집합·명제·함수(구 나형)':'수학'}[p.sj]||p.sj;
+ p.origin20=oldSubject;
+ p.course20=a.key;p.unit20=a.title;
+ p.curr20=a.key==='past'?'이전 교육과정 · '+oldSubject:a.name;
+ if(c!==first){
+   // Keep cross-cutting methods and related themes, without tagging an obsolete concept as current.
+   const related=p.th.filter((k,j)=>k!==c&&(k[0]==='X'||(j>0&&areas20.get(k)?.key===a.key)));
+   p.th=[c,...related];p.ty=TM[c].n
+ }
+}
+let exams20=[],scope20='now',home20=[],side20='';
+const isNow20=key=>!['ms','past','mix'].includes(key);
+function index20(){
+ for(const [c,n,k] of extended20)if(!TM[c]){const t={c,n,k,main:[],all:[],a:areas20.get(c).title};TH.push(t);TM[c]=t}
+ P.forEach(classify20);
+ exams20=[...new Set(P.map(p=>p.e))].sort((a,b)=>month({e:a})-month({e:b})||a.localeCompare(b,'ko'));
+ home20=P.map((_,i)=>i);side20='';
+}
+function reset20(){
+ home20=[];side20='';scope20='now';exams20=[];F.subj=F.exam=F.grade=F.org=F.sys=F.pt='';F.left=F.main=false;F.sort='new'
+}
+function inScope20(p){
+ const key=p.course20;
+ return (scope20==='both'||(scope20==='now'?isNow20(key):key===scope20))&&(!F.subj||(scope20==='past'?p.origin20:key)===F.subj)
+}
+const related20=(c,p)=>c.startsWith('X')||areas20.get(c).key===p.course20;
+const num20=n=>n.toLocaleString('ko-KR');
+function monthRow20(){
+ return `<div class="line20"><b>시행 월</b>${seg('exam',[['','전체'],...exams20.map(v=>[v,v==='예시'?'예시문항':v])])}</div>`
+}
+function switch20(){
+ const opts=[['now','2022 개정'],['ms','중등 복습'],['past','이전 교육과정'],['both','모두 보기']];
+ const keys=groups20.filter(([key])=>isNow20(key)).map(([key,n])=>[key,n]);
+ let subjects=scope20==='past'?[...new Set(P.filter(p=>p.course20==='past').map(p=>p.origin20))].sort((a,b)=>a.localeCompare(b,'ko')).map(n=>[n,n]):keys;
+ if(scope20==='both')subjects=subjects.concat([['ms','중등 복습'],['past','이전 교육과정']]);
+ const explanation={now:'기출문제를 지금 배우는 과목별로 모았어요. 학년은 시험 당시 기준이에요.',past:'외분·원순열·분할과 일부 이차곡선 심화 문제예요. 과목은 기존 분류를 따릅니다.',ms:'고1 3월 학력평가로 중학교 수학을 복습하세요.',both:'2022 개정 과목과 중등 복습, 이전 교육과정이 모두 포함됩니다.'};
+ return `<div class="scope20"><span class="seg" role="group" aria-label="교육과정">${opts.map(([k,v])=>`<button type="button" data-scope20="${k}" aria-pressed="${scope20===k}" class="${scope20===k?'on':''}">${v}</button>`).join('')}</span><small>${explanation[scope20]}</small></div>
+ ${scope20==='ms'?'':`<div class="line20"><b>${scope20==='past'?'기존 과목':'과목'}</b>${seg('subj',[['','전 과목'],...subjects.map(([k,v])=>[esc(k),esc(v)])])}</div>`}`
+}
+function chip20(p){return `<span class="course20 ${p.course20==='past'?'past20':''}">${esc(p.curr20)} · ${esc(p.unit20)}</span>`}
+function rows20(list,cur,side){
+ const pool=new Set(list);
+ const blocks=[];
+ for(const [key,name,kind,units] of groups20){
+  const parts=[],all=new Set();
+  for(const [title,codes] of units){
+   let links='',size=0;
+   for(const c of codes.split(' ')){
+    const t=TM[c];if(!t)continue;
+    const hits=t.all.filter(i=>pool.has(i)&&related20(c,P[i]));
+    if(!hits.length)continue;
+    hits.forEach(i=>all.add(i));size++;
+    const text=concept(t.n);
+    links+=`<a href="#t-${c}" class="${c===cur?'on':''}"><i>${c}</i><span>${side?text:`<b>${text}</b>`}</span><em>${hits.length}</em></a>`
+   }
+   if(!size)continue;
+   parts.push(side?`<div class="sub20">${esc(title)}</div>${links}`:`<section class="ch"><h2>${esc(title)}<span>${size}개 테마</span></h2>${links}</section>`);
+  }
+  if(!parts.length)continue;
+  blocks.push(side?`<h4>${name}<span>${num20(all.size)}문항</span></h4>${parts.join('')}`:`<section class="courseGroup20"><div class="group20"><h2>${name}</h2><small>${kind}</small><b>${num20(all.size)}문항</b></div><div class="contents">${parts.join('')}</div></section>`);
+ }
+ return blocks.join('')||'<div class="empty">조건에 맞는 테마가 없어요. 시행 월이나 과목을 바꿔 보세요.</div>';
+}
+function homeRows20(){
+ const list=home20.filter(i=>inScope20(P[i])&&(!F.exam||P[i].e===F.exam));
+ return `<section class="tools select20" aria-label="목차 범위">${switch20()}${monthRow20()}<div class="sum20"><span>주제별로 같은 문항이 여러 테마에 연결될 수 있어요.</span><b>${num20(list.length)}문항</b></div></section>${rows20(list,null,false)}`
+}
+function openTheme20(c){
+ const a=areas20.get(c),t=TM[c];if(!t||!a)return;
+ if(a.key!=='mix'&&!t.all.some(i=>inScope20(P[i])&&related20(c,P[i]))){
+   scope20=isNow20(a.key)?'now':a.key;F.subj=''
+ }
+ const valid=themeIds20(t.all,c);
+ if(!valid.length&&a.key==='mix'){scope20='both';F.subj=''}
+}
+function themeIds20(ids,c){return ids.filter(i=>inScope20(P[i])&&related20(c,P[i]))}
+function normalized20(x){return x.toLowerCase().replace(/(미적분|수학)\s*(?:ⅱ|ii|2)/g,'$1②').replace(/(미적분|수학)\s*(?:ⅰ|i|1)/g,'$1①')}
+function courseSearch20(p){
+ const alias={al:'수학Ⅰ 수1',d1:'수학Ⅱ 수2',pr:'확률과통계 확통',d2:'미적분2 미적2',c1:'공수1',c2:'공수2',ms:'중등 수학'}[p.course20]||'';
+ return normalized20([p.curr20,p.unit20,alias].join(' '))
+}
+function noResults20(q){
+ const middle=F.grade==='고1'&&F.exam==='3월'&&scope20!=='ms';
+ const past=scope20!=='past'&&q.some(w=>/원순열|외분|분할/.test(w));
+ const help=middle?'고1 3월 학력평가는 중학교 과정에서 출제돼요.':past?'원순열·외분·분할은 이전 교육과정에 따로 모아 두었어요.':'조건에 맞는 문항이 없어요. 과목이나 시행 월을 바꿔 보세요.';
+ const link=middle||past?'<button type="button" class="btn" data-scope20="'+(middle?'ms':'past')+'">'+(middle?'중등 복습':'이전 교육과정')+' 보기</button>':'';
+ return '<div class="empty"><p>'+help+'</p>'+link+'</div>'
+}
+document.addEventListener('click',e=>{
+ const b=e.target.closest('[data-scope20]');
+ if(!b)return;
+ scope20=b.dataset.scope20;F.subj='';F.exam=F.grade=F.org=F.sys=F.pt='';F.main=F.left=false;page=20;route(true)
+});
+
 const LV={'2점(하)':0,'3점(중)':1,'4점(상)':2,'킬러·준킬러(최상)':3},LVN=['하','중','상','최상'];
 const YEARS=[2017,2018,2019,2020,2021,2022,2023,2024,2025,2026,2027];
 const CIR='①②③④⑤';
@@ -768,9 +952,9 @@ async function submit18(st,name){
 
 
 const examGroup=p=>p.org==='평가원'||['3월','6월','9월'].includes(p.e)?'평가원':'일반모의고사';
-const month=p=>p.e==='수능'?13:parseInt(p.e)||0;
+const month=p=>/^\d+월$/.test(p.e)?parseInt(p.e,10):p.e==='수능'?13:p.e==='예시'?14:15;
 const exam=p=>p.org==='일반모의고사'?p.e+' 전국연합학력평가':p.e==='예시'?'예시문항':p.e==='수능'?'수능':['6월','9월'].includes(p.e)?p.e+' 모평':p.e;
-const subn=s=>s==='확률과통계'?'확통':s;
+const subn=s=>s==='확률과통계'?'선택 확통':s==='미적분'?'선택 미적분':s==='기하'?'선택 기하':s;
 const label=p=>[p.grade||'고3','·',p.y,p.org==='일반모의고사'?'':'평가원',exam(p),subn(p.s.replace(/^고[12]/,'')),p.n+'번'].filter(Boolean).join(' ');
 const lvl=p=>LV[p.lv]??1;
 const isMC=p=>p.a==='전원정답'||CIR.includes(p.a);
@@ -839,7 +1023,7 @@ function block(i,k,opt={}){
   if(opt.rec||(t&&!t.ok)){const r=recommend(i,opt.rec?4:3);rec=`<div class="rec"><b>${t&&!t.ok?'틀렸어요. 같은 생각을 쓰는 기출로 다시 연습해 보세요':'비슷한 기출'}</b>${r.map(j=>`<a href="#p-${j}" data-open="${j}">${esc(label(P[j]))} <span class="area">· ${concept(P[j].ty)}</span></a>`).join('')}</div>`}
   return `<article class="pb" data-i="${i}">
   <div class="ph"><span class="no">${k}</span><span class="src">${esc(label(p))}</span><span class="pt">${p.pt}점 · 난도 ${LVN[lvl(p)]}</span></div>
-  <div class="tags">${tags}</div>
+  <div class="tags">${chip20(p)}${tags}</div>
   <div class="pic" data-open="${i}">${sp(i)}${t?`<span class="mark">${t.ok?'○':'／'}</span>`:''}</div>
   ${answerRow(i)}
   <div class="acts"><button class="${w?'on':''}" data-x="${i}" type="button">${w?'오답노트에 있음':'오답노트에 넣기'}</button><button class="${s?'on':''}" data-s="${i}" type="button">${s?'학습지에 담김':'학습지에 담기'}</button><button data-open="${i}" type="button">유사 기출 보기</button><button data-pad="${i}" type="button">${store.get('note.'+i,null)?'풀이노트 이어 쓰기':'태블릿으로 풀기'}</button></div>${rec}</article>`;
@@ -853,7 +1037,7 @@ function grade(i,v){if(!can15()||!P[i])return;
 }
 function recommend(i,k=6){
   const p=P[i],sim=new Set(p.sim),out=[];
-  P.forEach((q,j)=>{if(j===i)return;const sh=q.th.filter(c=>p.th.includes(c)).length;if(!sh&&!sim.has(j))return;
+  P.forEach((q,j)=>{if(j===i||p.course20!==q.course20)return;const sh=q.th.filter(c=>p.th.includes(c)).length;if(!sh&&!sim.has(j))return;
     out.push([sh*2+(q.th[0]===p.th[0]?2:0)+(sim.has(j)?3:0)+(q.ty===p.ty?1:0)-Math.abs(lvl(q)-lvl(p))*.8+(q.y-2018)*.05-(tries[j]?.ok?1.5:0),j])});
   return out.sort((a,b)=>b[0]-a[0]).slice(0,k).map(x=>x[1]);
 }
@@ -863,13 +1047,13 @@ function filt(list){
   const r=list.filter(i=>{const p=P[i];
     if(F.grade&&p.grade!==F.grade||F.org&&examGroup(p)!==F.org)return false;if(F.sys==='new'&&p.t!=='통합')return false;if(F.sys==='old'&&!p.s.endsWith('형'))return false;
     if(F.pt&&String(p.pt)!==F.pt)return false;if(F.left&&tries[i]?.ok)return false;
-    if(F.subj&&p.sj!==F.subj)return false;if(F.exam&&p.e!==F.exam)return false;return true});
+    if(!inScope20(p))return false;if(F.exam&&p.e!==F.exam)return false;return true});
   const S={new:(a,b)=>P[b].y-P[a].y||month(P[b])-month(P[a])||P[a].n-P[b].n,old:(a,b)=>P[a].y-P[b].y||month(P[a])-month(P[b])||P[a].n-P[b].n,easy:(a,b)=>lvl(P[a])-lvl(P[b])||P[b].y-P[a].y,hard:(a,b)=>lvl(P[b])-lvl(P[a])||P[b].y-P[a].y};
   return r.sort(S[F.sort]);
 }
-const seg=(key,arr)=>`<span class="seg">${arr.map(([v,l])=>`<button class="${F[key]===v?'on':''}" data-f="${key}" data-v="${v}" type="button">${l}</button>`).join('')}</span>`;
+const seg=(key,arr)=>`<span class="seg">${arr.map(([v,l])=>`<button aria-pressed="${F[key]===v}" class="${F[key]===v?'on':''}" data-f="${key}" data-v="${v}" type="button">${l}</button>`).join('')}</span>`;
 function tools(n,extra=''){
-  return `<div class="tools">${seg('grade',[['','전 학년'],['고1','고1'],['고2','고2'],['고3','고3']])}${seg('org',[['','전체 시험군'],['평가원','평가원'],['일반모의고사','일반모의고사']])}<small>평가원 필터에는 전 학년 3·6·9월이 포함돼요. 실제 출처는 각 문항에 표시됩니다.</small>${extra}${seg('sys',[['','전 유형'],['new','통합'],['old','가·나형']])}${seg('pt',[['','전 배점'],['2','2점'],['3','3점'],['4','4점']])}${seg('sort',[['new','최신'],['old','과거'],['easy','쉬운'],['hard','어려운']])}<label><input type="checkbox" id="f-left"${F.left?' checked':''}> 맞힌 문항 빼기</label><span class="n">${n}문항</span></div>`;
+  return `<div class="tools select20">${extra}${monthRow20()}<div class="line20"><b>출제 학년</b>${seg('grade',[['','전 학년'],['고1','고1'],['고2','고2'],['고3','고3']])}</div><div class="line20"><b>시험 구분</b>${seg('org',[['','전체 시험군'],['평가원','평가원'],['일반모의고사','일반모의고사']])}</div><small>평가원 필터에는 전 학년 3·6·9월이 포함돼요. 실제 출처는 각 문항에 표시됩니다.</small>${seg('sys',[['','전 유형'],['new','통합'],['old','가·나형']])}${seg('pt',[['','전 배점'],['2','2점'],['3','3점'],['4','4점']])}${seg('sort',[['new','최신'],['old','과거'],['easy','쉬운'],['hard','어려운']])}<label><input type="checkbox" id="f-left"${F.left?' checked':''}> 맞힌 문항 빼기</label><span class="n">${n}문항</span></div>`;
 }
 function sheet(ids){
   if(!ids.length)return '<div class="empty">조건에 맞는 문항이 없어요.</div>';
@@ -881,15 +1065,17 @@ function stat(ids){const d=ids.filter(i=>tries[i]),o=d.filter(i=>tries[i].ok);re
 let tocThemes19=null,tocMath19=false;
 function toc(cur){
   const root=$('#toc');
-  if(tocThemes19===TH&&root.querySelector('a')&&tocMath19===!!window.katex){
+  const cacheKey=[scope20,F.subj,F.exam].join("|");
+  if(side20===cacheKey&&tocThemes19===TH&&root.querySelector('a')&&tocMath19===!!window.katex){
     root.querySelector('a.on')?.classList.remove('on');
     const next=cur&&[...root.querySelectorAll('a')].find(a=>a.hash==='#t-'+cur);
     if(next){next.classList.add('on');next.scrollIntoView({block:'nearest'})}
     return
   }
   tocThemes19=TH;tocMath19=!!window.katex;
-  $('#toc').innerHTML='<button class="tocbtn tocx" id="closetoc" type="button">닫기</button>'+AREAS.map(([a,n])=>{const ts=TH.filter(t=>t.c[0]===a);
-    return `<h4>${esc(n)}<span>${ts.length}</span></h4>${ts.map(t=>`<a href="#t-${t.c}" class="${t.c===cur?'on':''}"><i>${t.c}</i><span>${concept(t.n)}</span><em>${t.all.length}</em></a>`).join('')}`}).join('');
+  side20=cacheKey;
+  root.innerHTML='<button class="tocbtn tocx" id="closetoc" type="button">닫기</button><a class="allContents20" href="#home">과목과 시행 월 선택 →</a>'+rows20(home20.filter(i=>inScope20(P[i])&&(!F.exam||P[i].e===F.exam)),cur,true);
+
   const on=$('#toc a.on');if(on)on.scrollIntoView({block:'nearest'});
 }
 
@@ -898,12 +1084,12 @@ function vHome(){
   return `<div class="run"><span>MATH 1UP　/　테마별 수학 기출</span><span>${YEARS[0]}~${YEARS.at(-1)}학년도</span></div>
   <section class="intro">
   <svg class="orbit" viewBox="0 0 320 250" fill="none" aria-hidden="true"><path d="M10 167H310M138 0V250M20 0Q140 430 262 8" stroke="#b4f1b9" stroke-width="2"/><path d="M10 213L307 45" stroke="#ffe18a" stroke-width="3"/><circle cx="215" cy="98" r="85" stroke="#fff" stroke-width="2"/><circle cx="215" cy="98" r="10" fill="#ffe18a"/></svg>
-  <div><div class="eyebrow">고1 · 고2 · 고3</div><h1 class="big">테마별 수학 기출</h1>
-  <p><strong>${P.length.toLocaleString()}문항 · ${TH.length}개 테마</strong><br>테마를 골라 개념을 짚고, 같은 풀이가 쓰이는 기출을 연습하세요.</p><a class="jump" href="#all">학년과 시험으로 찾기 →</a></div>
+  <div><div class="eyebrow">2022 개정 교육과정</div><h1 class="big">테마별 수학 기출</h1>
+  <p><strong>${P.length.toLocaleString()}문항 · ${TH.length}개 테마</strong><br>테마를 골라 개념을 짚고, 같은 풀이가 쓰이는 기출을 연습하세요.</p><a class="jump" href="#all">과목과 시험으로 찾기 →</a></div>
   <div class="summary"><div class="score" style="border:0;padding:0 0 14px"><div><b>${s.d}</b>푼 문항</div><div><b class="s">${s.d?Math.round(s.o/s.d*100)+'%':'–'}</b>정답률</div><div><b>${wrong.size}</b>오답노트</div></div>
   <div class="codebox"><b>학습지</b><p id="explain16">${OWNER?'문제를 담고 수업을 골라 배부하세요.':'선생님이 보낸 과제와 내가 담은 문제를 따로 볼 수 있어요.'}</p><a class="btn" style="display:inline-flex;align-items:center;text-decoration:none" href="#set">${OWNER?'학습지 만들기':'선생님이 준 학습지'} →</a></div></div></section>
-  <div class="contents">${AREAS.map(([a,n])=>{const ts=TH.filter(t=>t.c[0]===a),tot=new Set(ts.flatMap(t=>t.all)).size;
-    return `<section class="ch"><h2>${esc(n)}<span>${tot}문항</span></h2>${ts.map(t=>`<a href="#t-${t.c}"><i>${t.c}</i><span><b>${concept(t.n)}</b></span><em>${t.all.length}</em></a>`).join('')}</section>`}).join('')}</div>`;
+  ${homeRows20()}`;
+
 }
 
 const lessons15=new Map([
@@ -1175,12 +1361,13 @@ function concept(raw){
 }
 
 function vTheme(c){
-  const t=TM[c];if(!t)return vHome();
-  const area=AREAS.find(a=>a[0]===c[0])[1];
-  const col=YEARS.map(y=>t.all.filter(i=>P[i].y===y));
-  const co={};t.all.forEach(i=>P[i].th.forEach(x=>{if(x!==c)co[x]=(co[x]||0)+1}));
+  const original=TM[c];if(!original)return vHome();
+  const t={...original,all:themeIds20(original.all,c),main:themeIds20(original.main,c)};
+  const group=areas20.get(c),area=group.name+' · '+group.title;
+  const col=YEARS.map(y=>t.all.filter(i=>P[i].y===y).sort((i,j)=>month(P[i])-month(P[j])||P[i].n-P[j].n));
+  const co={};t.all.forEach(i=>P[i].th.forEach(x=>{if(x!==c&&related20(x,P[i]))co[x]=(co[x]||0)+1}));
   const cos=Object.entries(co).sort((a,b)=>b[1]-a[1]).slice(0,5);
-  const ids=filt(F.main?t.main:t.all),s=stat(t.all);
+  const ids=filt(F.main&&t.main.length?t.main:t.all),s=stat(t.all);
   return `<div class="run"><span>${esc(area)} · ${c}</span><span>주 테마 ${t.main.length} · 함께 쓰임 ${t.all.length-t.main.length}</span></div>
   <section class="opener"><div><div class="code">${c}</div><h1>${concept(t.n)}</h1><div class="area">${esc(area)}</div>
     <div class="frame"><b>개념 정리</b><ol>${t.k.map(x=>`<li>${concept(x)}</li>`).join('')}</ol></div></div>
@@ -1191,21 +1378,25 @@ function vTheme(c){
       <h3>함께 쓰이는 테마</h3><ul class="with">${cos.map(([x,n])=>`<li><i>${x}</i><a href="#t-${x}">${concept(TM[x].n)}</a><em>${n}</em></li>`).join('')||'<li>없음</li>'}</ul>
       <div class="prog">이 테마 <b>${s.d}</b> / ${t.all.length}문항 풂${s.d?` · 정답률 <b>${Math.round(s.o/s.d*100)}%</b>`:''}</div></div>
   </section>
-  ${tools(ids.length,`<label><input type="checkbox" id="f-main"${F.main?' checked':''}> 주 테마만</label>`)}
+  ${tools(ids.length,`<div class="theme20"><a href="#home">← 테마 목차</a>${t.main.length?`<label><input type="checkbox" id="f-main"${F.main?' checked':''}> 주 테마만</label>`:''}</div>`)}
   ${sheet(ids)}`;
 }
 
-function match(p,q){return q.every(w=>(`${label(p)} ${p.org==='일반모의고사'?'학평 교육청':'평가원'} ${p.e==='수능'?'수능':p.org==='평가원'?'모의평가':''} ${p.s} ${p.n}번 ${p.n} ${p.u} ${p.ty} ${p.sj} ${p.th.map(c=>c+' '+(TM[c]?.n||'')).join(' ')} ${p.tx}`).toLowerCase().includes(w))}
+function match(p,q){
+ const text=normalized20(`${label(p)} ${p.org==='일반모의고사'?'학평 교육청':'평가원'} ${p.e==='수능'?'수능':p.org==='평가원'?'모의평가':''} ${p.n}번 ${p.n} ${courseSearch20(p)} ${p.ty} ${p.th.map(c=>c+' '+(TM[c]?.n||'')).join(' ')} ${p.tx}`);
+ return q.every(w=>text.includes(normalized20(w)))
+}
 function vAll(){
   const q=$('#q').value.trim().toLowerCase().split(/\s+/).filter(Boolean);
-  const ths=q.length?TH.filter(t=>q.every(w=>(t.c+' '+t.n+' '+t.k.join(' ')).toLowerCase().includes(w))):[];
-  const subjs=[...new Set(P.map(p=>p.sj))];
-  const ids=filt(P.map((p,i)=>i).filter(i=>!q.length||match(P[i],q)));
+  const ids=filt(home20.filter(i=>!q.length||match(P[i],q)));
+  const ths=q.length?TH.filter(t=>q.every(w=>normalized20(t.c+' '+t.n+' '+t.k.join(' ')).includes(normalized20(w)))).map(t=>({...t,all:filt(themeIds20(t.all,t.c))})).filter(t=>t.all.length):[];
+
+
   return `<div class="run"><span>${q.length?'찾기':'전체 문항'}</span><span>${ids.length}문항</span></div>
   <h1>${q.length?`‘${esc(q.join(' '))}’`:'전체 문항'}</h1>
   ${ths.length?`<ul class="with" style="max-width:560px;margin-bottom:10px">${ths.map(t=>`<li><i>${t.c}</i><a href="#t-${t.c}">${concept(t.n)}</a><em>${t.all.length}</em></li>`).join('')}</ul>`:''}
-  ${tools(ids.length,`${seg('subj',[['','전 과목'],...subjs.map(x=>[x,x.replace('(구 나형)','')])])}${seg('exam',[['','전 시험'],...Array.from(new Set(P.map(p=>p.e))).map(v=>[v,v])])}`)}
-  ${sheet(ids)}`;
+  ${tools(ids.length,switch20())}
+  ${ids.length?sheet(ids):noResults20(q)}`;
 }
 
 function vWrong(){
@@ -1299,7 +1490,7 @@ function vShared(h){
 function openP(i){if(!can15()||!P[i])return;
   const p=P[i],r=recommend(i,6);
   $('#dlgin').innerHTML=`<div class="top"><span class="src serif" style="font-weight:700">${esc(label(p))} · ${p.pt}점</span><button class="btn g" id="dlgx" type="button">닫기</button></div>
-  <div class="tags">${p.th.map(c=>`<a href="#t-${c}"><b>${c}</b> ${concept(TM[c]?.n||'')}</a>`).join(' · ')}</div>
+  <div class="tags">${chip20(p)}${p.th.map(c=>`<a href="#t-${c}"><b>${c}</b> ${concept(TM[c]?.n||'')}</a>`).join(' · ')}</div>
   <div style="background:#fff;padding:10px">${sp(i,1)}</div>
   <h3 class="serif" style="margin:22px 0 0;border-bottom:2px solid var(--ink);padding-bottom:6px">비슷한 기출 ${r.length}문항</h3><div class="sheet">${r.map((j,k)=>block(j,k+1)).join('')}</div>`;
   $('#dlg').classList.add('on');$('#dlg').scrollTop=0;
@@ -2794,8 +2985,8 @@ function vReport(){const ids=Object.keys(tries).map(Number).filter(i=>P[i]);
   const ok=ids.filter(i=>tries[i].ok).length,wk=ids.filter(i=>tries[i].t>Date.now()-7*864e5).length;
   const TS=new Map();ids.forEach(i=>P[i].th.forEach(c=>{const y=TS.get(c)||{n:0,o:0};y.n++;if(tries[i].ok)y.o++;TS.set(c,y)}));
   const weak=[...TS.entries()].filter(([c,y])=>TM[c]&&y.n>=2&&y.o/y.n<.7).sort((a,b)=>a[1].o/a[1].n-b[1].o/b[1].n||b[1].n-a[1].n).slice(0,5);
-  const areas=AREAS.map(([a,nm])=>{const ts=[...TS.entries()].filter(([c])=>c[0]===a&&TM[c]).sort();if(!ts.length)return '';const n=ts.reduce((s,[,y])=>s+y.n,0),o=ts.reduce((s,[,y])=>s+y.o,0);
-    return `<details class="cl"${a===(weak[0]?.[0]?.[0])?' open':''}><summary>${esc(nm)} <span class="area">${o}/${n} 맞힘</span>${pbar(o,n,o/n<.6)}</summary>${ts.map(([c,y])=>`<a class="brow" href="#t-${c}"><i>${c}</i><span>${concept(TM[c].n)}</span>${pbar(y.o,y.n,y.o/y.n<.6)}<em>${y.o}/${y.n}</em></a>`).join('')}</details>`}).join('');
+  const areas=groups20.map(([a,nm])=>{const ts=[...TS.entries()].filter(([c])=>areas20.get(c)?.key===a&&TM[c]).sort();if(!ts.length)return '';const n=ts.reduce((s,[,y])=>s+y.n,0),o=ts.reduce((s,[,y])=>s+y.o,0);
+    return `<details class="cl"${a===areas20.get(weak[0]?.[0])?.key?' open':''}><summary>${esc(nm)} <span class="area">${o}/${n} 맞힘</span>${pbar(o,n,o/n<.6)}</summary>${ts.map(([c,y])=>`<a class="brow" href="#t-${c}"><i>${c}</i><span>${concept(TM[c].n)}</span>${pbar(y.o,y.n,y.o/y.n<.6)}<em>${y.o}/${y.n}</em></a>`).join('')}</details>`}).join('');
   return head+`<section class="score"><div><b>${ids.length}</b>푼 문항</div><div><b class="s">${Math.round(ok/ids.length*100)}%</b>정답률</div><div><b>${wk}</b>최근 7일</div><div><b>${wrong.size}</b>오답노트</div></section>
   <div class="cols2"><section><div class="dhead"><h2>영역·테마별 정답률</h2></div>${areas}</section>
   <section><div class="dhead"><h2>더 연습할 테마</h2></div>${weak.length?weak.map(([c,y])=>`<a class="brow" href="#t-${c}"><i>${c}</i><span><b>${concept(TM[c].n)}</b></span>${pbar(y.o,y.n,1)}<em>${y.o}/${y.n}</em></a>`).join('')+`<button class="btn" id="weakset" type="button" style="margin-top:12px">이 테마들로 학습지 만들기</button>`:'<p class="area">2문항 이상 푼 테마 중 정답률이 70%보다 낮은 테마가 여기에 떠요. 지금은 없어요.</p>'}
@@ -2808,7 +2999,7 @@ window.v4Click=function(t,e){
   if(t.dataset.tadd){const el=$('#ttarget'),v=el.value.split(',').map(x=>x.trim()).filter(Boolean);if(!v.includes(t.dataset.tadd))v.push(t.dataset.tadd);el.value=v.join(', ');return true}
   if(t.id==='tsave'){const title=$('#tt').value.trim(),room=$('#troom').value,target=room?'전체':$('#ttarget').value.trim(),src=document.querySelector('input[name=tsrc]:checked')?.value;let ps=[];
     if(src==='set')ps=mine.slice();else{const c=$('#tcode').value.trim().toUpperCase(),n=Math.max(1,Math.min(30,+$('#tcount').value||5)),pt=$('#tpt').value;if(!TM[c])return toast('테마 코드를 확인해 주세요 (예: E08)');
-      ps=TM[c].main.concat(TM[c].all.filter(i=>!TM[c].main.includes(i))).filter(i=>!pt||String(P[i].pt)===pt).sort((a,b)=>P[b].y-P[a].y).slice(0,n)}
+      ps=TM[c].main.concat(TM[c].all.filter(i=>!TM[c].main.includes(i))).filter(i=>related20(c,P[i])&&(c[0]!=='X'||isNow20(P[i].course20))&&(!pt||String(P[i].pt)===pt)).sort((a,b)=>P[b].y-P[a].y).slice(0,n)}
     if(!title||!target)return toast('제목과 대상을 적어 주세요');if(!ps.length)return toast('과제에 넣을 문항이 없어요');if(ps.length>100)return toast('한 번에 100문항까지 배부할 수 있어요.');
     t.disabled=true;gcall({act:'task_save',room,title,target,ps,due:$('#tdue').value,memo:$('#tmemo').value.trim()}).then(()=>{toast('과제를 냈어요');return loadLog(true)}).then(()=>route(true)).catch(e=>{t.disabled=false;toast(e?.code==='unknown_act'?'Apps Script를 v4로 다시 배포해야 해요':'과제를 저장하지 못했어요')});return true}
   if(t.dataset.tdel){if(!t.dataset.ok){t.dataset.ok=1;t.textContent='한 번 더 누르면 삭제';t.classList.add('warn');return true}
@@ -2862,7 +3053,7 @@ function route(keep){
     if(!BOOTED&&!BOOTING&&!historyError16)gBoot();
     html='<div class="empty" role="status">'+(bootError11||historyError16?esc(bootError11||'학습 기록을 불러오지 못했어요.')+' <button class="btn g" type="button" id="retryBoot11">다시 시도</button>':'계정과 학습 기록을 불러오는 중…')+'</div>'
   }
-  else if(h.startsWith('t-')){v='theme';F.exam=F.subj='';html=vTheme(h.slice(2))}
+  else if(h.startsWith('t-')){v='theme';openTheme20(h.slice(2));html=vTheme(h.slice(2))}
   else if(h==='all'){v='all';html=vAll()}
   else if(h==='wrong'){v='wrong';html=vWrong()}
   else if(['set','set-inbox','set-my'].includes(h)){v='set';html=vSet()}
@@ -2880,7 +3071,7 @@ function route(keep){
    if(view==='entry'){view='home';$('#main').innerHTML=homeTop()+vHome();toc(null);$('.book').classList.add('wide')}
    openP(+h.slice(2));return
   }
-  else html=vHome(),html=homeTop()+html;
+  else {F.grade=F.org=F.sys=F.pt='';F.left=F.main=false;html=vHome();html=homeTop()+html;}
   accountBar();const y=scrollY;$('#main').innerHTML=(v==='home'||v==='report'?cloudPanel():'')+html;view=v;
   document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===(v==='shared'?'set':v)));
   toc(h.startsWith('t-')?h.slice(2):null);$('.book').classList.toggle('wide',['set','shared','home','notes','tasks','stats','rooms','students','login','report','v28'].includes(v));$('#toc').classList.remove('on');
@@ -2890,8 +3081,8 @@ function route(keep){
 function refreshProgress(){
  const t=TM[location.hash.slice(3)],el=document.querySelector('.prog');
  if(!t||!el)return;
- const s=stat(t.all);
- el.innerHTML='이 테마 <b>'+s.d+'</b> / '+t.all.length+'문항 풂'+(s.d?' · 정답률 <b>'+Math.round(s.o/s.d*100)+'%</b>':'');
+ const s=stat(themeIds20(t.all,t.c));
+ el.innerHTML='이 테마 <b>'+s.d+'</b> / '+themeIds20(t.all,t.c).length+'문항 풂'+(s.d?' · 정답률 <b>'+Math.round(s.o/s.d*100)+'%</b>':'');
 }
 function redraw(i){
   refreshProgress();
@@ -2922,7 +3113,7 @@ document.addEventListener('click',e=>{
   else if(t.dataset.x){const i=+t.dataset.x;wrong.has(i)?wrong.delete(i):wrong.add(i);save();redraw(i);toast(wrong.has(i)?'오답노트에 넣었어요':'오답노트에서 뺐어요');if(view==='wrong')route(true)}
   else if(t.dataset.s){const i=+t.dataset.s,k=mine.indexOf(i);k<0?mine.push(i):mine.splice(k,1);save();redraw(i);toast(k<0?'학습지에 담았어요':'학습지에서 뺐어요');if(view==='set')route(true)}
   else if(t.dataset.open){e.preventDefault();openP(+t.dataset.open)}
-  else if(t.dataset.f){F[t.dataset.f]=t.dataset.v;if(t.dataset.f==='gg')F.stu='';if(t.dataset.f==='stu'||t.dataset.f==='gg'){route(true);if(t.dataset.f==='stu')document.querySelector('.detail')?.scrollIntoView({block:'start'})}else {page=20;route(true)}}
+  else if(t.dataset.f){F[t.dataset.f]=t.dataset.v;if(view==='home'&&['exam','subj'].includes(t.dataset.f)){F.grade=F.org=F.sys=F.pt='';F.main=F.left=false}if(t.dataset.f==='gg')F.stu='';if(t.dataset.f==='stu'||t.dataset.f==='gg'){route(true);if(t.dataset.f==='stu')document.querySelector('.detail')?.scrollIntoView({block:'start'})}else {page=20;route(true)}}
   else if(t.dataset.mv){const [k,d]=t.dataset.mv.split(':').map(Number),j=k+d;if(j>=0&&j<mine.length){[mine[k],mine[j]]=[mine[j],mine[k]];save();route(true)}}
   else if(t.id==='more'){page+=20;route(true)}
 
@@ -2952,7 +3143,7 @@ function can15(){return !!(GMODE&&allowed15&&gLive()&&roomReady&&(OWNER||ROOMS.s
 function lock15(){
  resetDesk19();notesFlight11=null;saved11=null;tocThemes19=null;allowed15=false;partial16=false;historyError16=false;epoch15++;cloudReady=false;cloudVerified='';loadError15=false;
  if(ready11){saveDraft();clearTimeout(AQT);clearTimeout(cloudTimer)}
- ready11=false;dataFlight11=null;P=[];TH=[];TM={};V28=null;V28L=false;
+ reset20();ready11=false;dataFlight11=null;P=[];TH=[];TM={};V28=null;V28L=false;
  NOTES=null;LOG=null;SHARED=[];window.SHARED=[];TASKS=[];MINE=new Map();pre8=null;
  N.img=null;N.i=-1;N.strokes=[];N.dirty=false;document.querySelectorAll('#pad canvas').forEach(c=>c.width=c.width);
  $('#dlg').classList.remove('on');$('#dlgin').textContent='';$('#pad').classList.remove('on');
@@ -3016,6 +3207,7 @@ function loadData11(immediate){
   YEARS.splice(0,YEARS.length,...Array.from(new Set(P.map(p=>p.y))).sort((a,b)=>a-b));
   document.documentElement.style.setProperty('--year-count',YEARS.length);
   TH.forEach(t=>{t.main=[];t.all=[];TM[t.c]=t});
+  index20();
   P.forEach((p,i)=>p.th.forEach((c,k)=>{if(!TM[c])return;TM[c].all.push(i);if(!k)TM[c].main.push(i)}));
   wrong=new Set([...wrong].filter(i=>i<P.length));counts();ready11=true;document.body.classList.remove('gate15');route();if(cloudReady&&!OWNER)syncStudy();
  }).catch(()=>{
