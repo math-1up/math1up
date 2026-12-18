@@ -1003,6 +1003,7 @@ async function storeBank23(v,name,text){
   const bytes=await crypto.subtle.encrypt(params23(v,id,iv),v.key,utf17(text));
   const db=await database23();if(!db||vault23!==v||v.epoch!==epoch15)return;
   const st=db.transaction('files','readwrite').objectStore('files');
+  if(name!=='bank')st.transaction.oncomplete=signal24;
   st.put({id,at:Date.now(),tag:v.tag,iv,bytes});
   const count=st.count();
   count.onsuccess=()=>{
@@ -1052,24 +1053,55 @@ async function start23(opts){
  }
  return j
 }
+// Other tabs notify about a completed write, never send a key or question.
+let updated24=null,busy24=false;
+try{
+ updated24=new BroadcastChannel('math1up-bank-ready-24');
+ updated24.onmessage=()=>scan24()
+}catch{}
+function signal24(){
+ try{updated24?.postMessage('ready')}catch{}
+}
+function scan24(){
+ if(!vault23||busy24||!can15()||Date.now()-last15>90000)return;
+ busy24=true;
+ setTimeout(()=>{
+  busy24=false;
+  if(!vault23||!can15()||Date.now()-last15>90000)return;
+  for(const [id,v] of queue15)if(v.flight)recover24(id,v);
+  for(const btn of document.querySelectorAll('.sp[data-u] [data-again15]')){
+   const el=btn.parentElement;
+   if(el.isConnected)recover24(Number(el.dataset.u),null,btn)
+  }
+ },85)
+}
+async function recover24(id,item,btn=null){
+ const v=vault23;
+ if(!v||!can15()||Date.now()-last15>90000)return false;
+ const data=await unwrap23(v,String(id),await readBank23(v.id+'/'+id));
+ if(!data||!can15()||v!==vault23||v.epoch!==epoch15)return false;
+ if(item&&queue15.get(id)!==item)return false;
+ if(btn&&!btn.isConnected)return false;
+ const url=memory15.get(id)||'data:image/webp;base64,'+data;
+ if(!memory15.has(id))cache21(id,url);
+ if(item){
+  const f=item.flight;queue15.delete(id);item.resolve(url);
+  if(f&&!f.jobs.some(([k,job])=>queue15.get(k)===job))f.abort()
+ }
+ if(btn)show15(btn.parentElement);
+ return true
+}
+if(typeof document!=='undefined'){
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)scan24()});
+ window.addEventListener('online',scan24)
+}
+
 async function strips23(ids,signal){
  const v=vault23,epoch=epoch15;
- if(!v||Date.now()-last15>90000)return (await gcall({act:'sprites15',ids},false,signal)).images||{};
- const images={};
- await Promise.all(ids.map(async id=>{
-  const data=await unwrap23(v,String(id),await readBank23(v.id+'/'+id));
-  if(data)images[id]=data
- }));
- if(signal.aborted||epoch!==epoch15||v!==vault23||!can15())return {};
- const missing=ids.filter(id=>!images[id]);
- if(missing.length){
-  const j=await gcall({act:'sprites15',ids:missing},false,signal);
-  if(epoch!==epoch15||v!==vault23||signal.aborted||!can15())return {};
-  for(const id of missing)if(j.images?.[id]){
-   images[id]=j.images[id];storeBank23(v,String(id),images[id])
-  }
- }
- return images
+ const j=await gcall({act:'sprites15',ids},false,signal);
+ if(epoch!==epoch15||signal.aborted||!can15())return {};
+ if(v&&v===vault23)for(const id of ids)if(j.images?.[id])storeBank23(v,String(id),j.images[id]);
+ return j.images||{}
 }
 // One blob URL per mounted strip. Closing the last card releases it.
 const blobMap23=new Map(),mounted23=new WeakMap();
@@ -1130,7 +1162,7 @@ async function pump15(){
  if(!can15())return;
  const pending=[];
  for(const [id,v] of queue15){
-  if(v.flight)continue;
+  if(v.flight||v.reading)continue;
   if(!needed21(v)){queue15.delete(id);v.resolve(null);continue}
   pending.push([id,v])
  }
@@ -1141,7 +1173,7 @@ async function pump15(){
   const stale=[...flights21].find(f=>!f.jobs.some(([,v])=>needed21(v)));
   if(!stale)return;
   flights21.delete(stale);stale.abort();
-  for(const [id,v] of stale.jobs){queue15.delete(id);v.resolve(null)}
+  for(const [id,v] of stale.jobs)if(queue15.get(id)===v){queue15.delete(id);v.resolve(null)}
  }
  const priority=([,v])=>v.direct?0:v.targets.size?1:2;
  // The server reads one Drive file for every 12 consecutive strips on a cache miss.
@@ -1156,9 +1188,13 @@ async function pump15(){
  flight.jobs=jobs;flights21.add(flight);
  for(const [,v] of jobs)v.flight=flight;
  if(pending.length>jobs.length&&flights21.size<2)schedule21();
- const slow=setTimeout(()=>progress22(flight,'문항을 받는 데 평소보다 오래 걸리고 있어요.'),4500);
+ const slow=setTimeout(()=>{scan24();progress22(flight,'문항을 받는 데 평소보다 오래 걸리고 있어요.')},4500);
  let images={};
- try{images=await strips23(jobs.map(([g])=>g),flight.signal)}catch{}
+ try{images=await strips23(jobs.map(([g])=>g),flight.signal)}
+ catch{
+  if(vault23&&epoch===epoch15&&!flight.signal.aborted)
+   await Promise.allSettled(jobs.map(([id,v])=>recover24(id,v)))
+ }
  finally{
   clearTimeout(slow);flights21.delete(flight);
   for(const [g,v] of jobs){
@@ -1172,7 +1208,8 @@ async function pump15(){
 }
 function progress22(flight,text){
  if(!can15()||!flights21.has(flight)||flight.signal.aborted||!flight.jobs.some(([,v])=>needed21(v)))return false;
- for(const [,item] of flight.jobs){
+ for(const [id,item] of flight.jobs){
+  if(queue15.get(id)!==item)continue;
   for(const el of item.targets){
    const msg=el.isConnected&&el.querySelector('span.area');
    if(msg)msg.textContent=text
@@ -1189,10 +1226,17 @@ function getSprite15(g,el=null,warm=false){
  let item=queue15.get(g);
  if(!item){
   item={targets:new Set()};item.promise=new Promise(resolve=>item.resolve=resolve);
-  queue15.set(g,item)
+  queue15.set(g,item);
+  if(vault23){
+   item.reading=true;
+   recover24(g,item).catch(()=>{}).finally(()=>{
+    item.reading=false;
+    if(queue15.get(g)===item)schedule21()
+   })
+  }
  }
  if(el)item.targets.add(el);else if(warm)item.warm=true;else item.direct=true;
- if(!item.flight)schedule21();
+ if(!item.flight&&!item.reading)schedule21();
  return item.promise
 }
 async function show15(el){
@@ -2085,6 +2129,7 @@ async function read11(url,opts,validate,session,cancel21){
     // Only sprite reads supply a signal. Never re-send a submission, grade, or edit here.
     const flight=cancel21&&[...flights21].find(f=>f.signal===cancel21);
     if(cancel21&&!flight)throw {code:'cancelled'};
+    if(flight&&i&&vault23){await Promise.allSettled(flight.jobs.map(([id,v])=>recover24(id,v)));if(cancel21.aborted)throw {code:'cancelled'}}
     if(flight&&i&&!progress22(flight,'문항을 다시 불러오고 있어요…'))throw {code:'cancelled'};
     const limit=flight?(i?14000:8000):25000;
     const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),limit);
@@ -3582,7 +3627,7 @@ async function poll15(force=false){
  const session=GT;checking15=true;
  try{
   const j=await gcall({act:'access15',version23:!!vault23});
-  if(session!==GT)return;last15=Date.now();
+  if(session!==GT)return;last15=Date.now();scan24();
   if((j.tag23&&vault23&&j.tag23!==vault23.tag)||j.allowed!==allowed15||j.teacher!==OWNER||j.admin!==ADMIN6||j.rooms&&roomSig17(j.rooms)!==roomSig17(ROOMS)){
    lock15();roomReady=false;OWNER=ADMIN6=false;ROOMS=[];gBoot();entrance15()
   }else if(allowed15&&(j.rev17||"")!==revision17)await refresh17()
