@@ -797,7 +797,7 @@ function noResults20(q){
 document.addEventListener('click',e=>{
  const b=e.target.closest('[data-scope20]');
  if(!b)return;
- scope20=b.dataset.scope20;F.subj='';F.exam=F.grade=F.org=F.sys=F.pt='';F.main=F.left=false;page=20;route(true)
+ changeFilter21();scope20=b.dataset.scope20;F.subj='';F.exam=F.grade=F.org=F.sys=F.pt='';F.main=F.left=false;page=20;route(true)
 });
 
 const LV={'2점(하)':0,'3점(중)':1,'4점(상)':2,'킬러·준킬러(최상)':3},LVN=['하','중','상','최상'];
@@ -960,51 +960,166 @@ const lvl=p=>LV[p.lv]??1;
 const isMC=p=>p.a==='전원정답'||CIR.includes(p.a);
 
 const sp=i=>{const [g,y,h,H]=P[i].im;return `<div class="sp" role="img" aria-label="${esc(label(P[i]))} 문항" data-u="${g}" style="aspect-ratio:522/${h};background-position:0 ${H>h?y/(H-h)*100:0}%"><span class="area">문항 불러오는 중…</span></div>`};
-const memory15=new Map(),queue15=new Map();
-let busy15=0;
+// Only keep private images in this approved session. One flight per strip.
+const memory15=new Map(),queue15=new Map(),flights21=new Set();
+let bytes21=0,pumpTimer21=0,warmTimer21=0,after21=0;
 function clearSprites15(){
- memory15.clear();
+ clearTimeout(pumpTimer21);clearTimeout(warmTimer21);after21=0;
+ memory15.clear();bytes21=0;
  for(const item of queue15.values())item.resolve(null);
- queue15.clear()
+ queue15.clear();
+ for(const flight of flights21)flight.abort();
+ flights21.clear()
+}
+function cache21(id,url){
+ // Keep a small LRU bounded by encoded length even for large strips.
+ while(memory15.size&&(memory15.size>=40||bytes21+url.length>8000000)){
+  const first=memory15.keys().next().value;
+  bytes21-=memory15.get(first).length;memory15.delete(first)
+ }
+ memory15.set(id,url);bytes21+=url.length
+}
+function schedule21(){
+ clearTimeout(pumpTimer21);
+ pumpTimer21=setTimeout(pump15,Math.max(16,after21-Date.now()))
+}
+function changeFilter21(){
+ after21=Date.now()+205;clearTimeout(warmTimer21);schedule21()
+}
+function needed21(v){
+ return v.direct||[...v.targets].some(el=>el.isConnected)||(v.warm&&view==='home')
 }
 async function pump15(){
- if(!can15()||busy15>=2)return;
- const jobs=Array.from(queue15.entries()).filter(([,v])=>!v.started).slice(0,4);
- if(!jobs.length)return;
- busy15++;const epoch=epoch15;
- for(const [,v] of jobs)v.started=true;
+ if(!can15())return;
+ const pending=[];
+ for(const [id,v] of queue15){
+  if(v.flight)continue;
+  if(!needed21(v)){queue15.delete(id);v.resolve(null);continue}
+  pending.push([id,v])
+ }
+ if(!pending.length)return;
+ if(Date.now()<after21&&!pending.some(([,v])=>v.direct))return schedule21();
+ // A disconnected list must never occupy both download slots while a new list waits.
+ if(flights21.size>=2){
+  const stale=[...flights21].find(f=>!f.jobs.some(([,v])=>needed21(v)));
+  if(!stale)return;
+  flights21.delete(stale);stale.abort();
+  for(const [id,v] of stale.jobs){queue15.delete(id);v.resolve(null)}
+ }
+ const priority=([,v])=>v.direct?0:v.targets.size?1:2;
+ const jobs=pending.sort((a,b)=>priority(a)-priority(b)).slice(0,4);
+ const flight=new AbortController(),epoch=epoch15;
+ flight.jobs=jobs;flights21.add(flight);
+ for(const [,v] of jobs)v.flight=flight;
+ if(pending.length>4&&flights21.size<2)schedule21();
  let images={};
- try{images=(await gcall({act:'sprites15',ids:jobs.map(([g])=>g)})).images||{}}catch{}
+ try{images=(await gcall({act:'sprites15',ids:jobs.map(([g])=>g)},false,flight.signal)).images||{}}catch{}
  finally{
+  flights21.delete(flight);
   for(const [g,v] of jobs){
    if(epoch!==epoch15||queue15.get(g)!==v)continue;
    const url=images[g]&&can15()?'data:image/webp;base64,'+images[g]:null;
-   if(url){if(memory15.size>=28)memory15.delete(memory15.keys().next().value);memory15.set(g,url)}
+   if(url)cache21(g,url);
    v.resolve(url);queue15.delete(g)
   }
-  busy15--;pump15()
+  if(epoch===epoch15&&queue15.size)pump15()
  }
 }
-function getSprite15(g){
+function getSprite15(g,el=null,warm=false){
  if(!can15())return Promise.resolve(null);
- if(memory15.has(g))return Promise.resolve(memory15.get(g));
- if(!queue15.has(g)){
-  const item={};item.promise=new Promise(resolve=>item.resolve=resolve);
-  queue15.set(g,item);setTimeout(pump15,24)
+ if(memory15.has(g)){
+  const url=memory15.get(g);memory15.delete(g);memory15.set(g,url);
+  return Promise.resolve(url)
  }
- return queue15.get(g).promise
+ let item=queue15.get(g);
+ if(!item){
+  item={targets:new Set()};item.promise=new Promise(resolve=>item.resolve=resolve);
+  queue15.set(g,item)
+ }
+ if(el)item.targets.add(el);else if(warm)item.warm=true;else item.direct=true;
+ if(!item.flight)schedule21();
+ return item.promise
 }
 async function show15(el){
  io.unobserve(el);el.dataset.loading='1';
- const url=await getSprite15(Number(el.dataset.u));
- if(!can15()||!el.isConnected)return;
+ const epoch=epoch15,url=await getSprite15(Number(el.dataset.u),el);
+ if(epoch!==epoch15||!can15()||!el.isConnected)return;
  if(url){el.textContent='';el.style.backgroundImage='url("'+url+'")'}
  else el.innerHTML='<button type="button" class="btn g" data-again15>문항 다시 불러오기</button>'
 }
 document.addEventListener('click',e=>{if(e.target.matches('[data-again15]')){const el=e.target.parentElement;el.textContent='문항 불러오는 중…';show15(el);e.stopImmediatePropagation()}},true);
 const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting&&e.target.isConnected&&!e.target.dataset.loading)show15(e.target)}),{rootMargin:'550px'});
-const mo=new MutationObserver(()=>document.querySelectorAll('.sp[data-u]:not([data-loading])').forEach(el=>io.observe(el)));
+function track21(node,on){
+ if(node.nodeType!==1)return;
+ const track=el=>{
+  if(!on)io.unobserve(el);
+  else if(el.isConnected&&!el.dataset.loading){
+   if(memory15.has(Number(el.dataset.u)))show15(el);else io.observe(el)
+  }
+ };
+ if(node.matches('.sp[data-u]'))track(node);
+ else if(node.childElementCount)node.querySelectorAll('.sp[data-u]').forEach(track)
+}
+const mo=new MutationObserver(records=>{
+ for(const r of records){r.removedNodes.forEach(n=>track21(n,false));r.addedNodes.forEach(n=>track21(n,true))}
+});
 mo.observe(document.body,{childList:true,subtree:true});
+function warmAll21(){
+ clearTimeout(warmTimer21);
+ if(!can15()||!ready11||view!=='home'||document.hidden||$('#q').value.trim()||navigator.connection?.saveData||$('#dlg.on')||$('#pad.on'))return;
+ for(const i of filt(home20).slice(0,4))getSprite15(P[i].im[0],null,true)
+}
+function idleAll21(){
+ clearTimeout(warmTimer21);
+ if(view==='home'&&!F.subj&&!F.exam&&scope20==='now'&&store.get('usesAll21',false))warmTimer21=setTimeout(warmAll21,850)
+}
+for(const ev of ['pointerover','focusin'])document.addEventListener(ev,e=>{
+ if(e.target.closest?.('a[href="#all"]')&&view==='home'){clearTimeout(warmTimer21);warmTimer21=setTimeout(warmAll21,90)}
+});
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 function answerRow(i){
   const p=P[i],t=tries[i];
@@ -1342,7 +1457,13 @@ const lessons15=new Map([
   "$y=\\dfrac{k}{x-p}+q$ 의 점근선은 $x=p$, $y=q$ 이고 그래프는 점 $(p,q)$ 에 대해 대칭이다."
  ]
 ]);
+const concepts21=new Map();
 function concept(raw){
+ if(!window.katex)return esc(raw);
+ if(!concepts21.has(raw))concepts21.set(raw,format21(raw));
+ return concepts21.get(raw)
+}
+function format21(raw){
  if(!window.katex)return esc(raw);if(lessons15.has(raw))return lessons15.get(raw).split('$').map((t,i)=>i%2?'<span class="math15">'+katex.renderToString(t,{trust:false,throwOnError:false})+'</span>':esc(t)).join('');
 
  const math=s=>{try{return katex.renderToString(s,{throwOnError:true,trust:false})}catch{return esc(s)}};
@@ -1382,14 +1503,19 @@ function vTheme(c){
   ${sheet(ids)}`;
 }
 
-function match(p,q){
- const text=normalized20(`${label(p)} ${p.org==='일반모의고사'?'학평 교육청':'평가원'} ${p.e==='수능'?'수능':p.org==='평가원'?'모의평가':''} ${p.n}번 ${p.n} ${courseSearch20(p)} ${p.ty} ${p.th.map(c=>c+' '+(TM[c]?.n||'')).join(' ')} ${p.tx}`);
- return q.every(w=>text.includes(normalized20(w)))
+const texts21=new WeakMap();
+function match(p,q,normalized=false){
+ let text=texts21.get(p);
+ if(text===undefined){
+ text=normalized20(`${label(p)} ${p.org==='일반모의고사'?'학평 교육청':'평가원'} ${p.e==='수능'?'수능':p.org==='평가원'?'모의평가':''} ${p.n}번 ${p.n} ${courseSearch20(p)} ${p.ty} ${p.th.map(c=>c+' '+(TM[c]?.n||'')).join(' ')} ${p.tx}`);
+  texts21.set(p,text)
+ }
+ return q.every(w=>text.includes(normalized?w:normalized20(w)))
 }
 function vAll(){
-  const q=$('#q').value.trim().toLowerCase().split(/\s+/).filter(Boolean);
-  const ids=filt(home20.filter(i=>!q.length||match(P[i],q)));
-  const ths=q.length?TH.filter(t=>q.every(w=>normalized20(t.c+' '+t.n+' '+t.k.join(' ')).includes(normalized20(w)))).map(t=>({...t,all:filt(themeIds20(t.all,t.c))})).filter(t=>t.all.length):[];
+  const q=$('#q').value.trim().toLowerCase().split(/\s+/).filter(Boolean),terms=q.map(normalized20);
+  const ids=filt(terms.length?home20.filter(i=>match(P[i],terms,true)):home20);
+  const ths=q.length?TH.filter(t=>{const txt=normalized20(t.c+' '+t.n+' '+t.k.join(' '));return terms.every(w=>txt.includes(w))}).map(t=>({...t,all:filt(themeIds20(t.all,t.c))})).filter(t=>t.all.length):[];
 
 
   return `<div class="run"><span>${q.length?'찾기':'전체 문항'}</span><span>${ids.length}문항</span></div>
@@ -1573,7 +1699,13 @@ function stuFill(){const s=stuGet();$('#sg').value=s.g||'';$('#sc').value=s.c||'
 function stuRead(){const s={g:$('#sg').value,c:$('#sc').value.replace(/\D/g,''),n:$('#sn').value.replace(/\D/g,''),name:$('#pname').value.trim()};if(!GMODE||studyProfile(s)){store.set('stu',s);store.set('name',s.name)}return s}
 let openPaper18=0;
 async function openPad(i,options={}){
-  const request=++openPaper18;N.i=i;const d=options.fresh?null:store.get(draftKey(i),null);N.strokes=d?unpack(d.s):[];const image=await loadSprite(i);if(request!==openPaper18)return;N.img=image;if(!N.img||!can15())return toast('문항을 불러오지 못했어요. 다시 시도해 주세요.');N.ih=N.img?Math.round(N.img.h*760/522):0;
+  const request=++openPaper18;
+  const indicator=setTimeout(()=>{if(request===openPaper18)toast('풀이 화면을 준비하고 있어요.')},450);
+  const image=await loadSprite(i);clearTimeout(indicator);
+  if(request!==openPaper18)return;
+  if(!image||!can15())return toast('문항을 불러오지 못했어요. 다시 시도해 주세요.');
+  const d=options.fresh?null:store.get(draftKey(i),null);
+  N.i=i;N.strokes=d?unpack(d.s):[];N.img=image;N.ih=Math.round(image.h*760/522);
   N.H=Math.max(d?.H||0,N.ih+1000);N.dirty=false;N.cur=null;HIST=[];REDO=[];MAPC=null;V.x=0;V.y=-16;V.z=1;
   $('#ptitle').textContent=label(P[i])+' 풀이';stuFill();
   document.querySelectorAll('.stu select,#sc,#sn').forEach(e=>e.hidden=!GMODE);
@@ -1789,10 +1921,13 @@ if(GMODE){const sc=document.createElement('script');sc.src='https://accounts.goo
   else window.addEventListener('load',()=>{if(!sc.isConnected)document.head.appendChild(sc)},{once:true});
   document.querySelectorAll('[data-notes-nav]').forEach(a=>a.textContent='풀이노트')}
 // Retry reads only. A lost response to a submission must never create another attempt.
-async function read11(url,opts,validate,session){
+async function read11(url,opts,validate,session,cancel21){
   for(let i=0;;i++){
+    if(cancel21?.aborted)throw {code:'cancelled'};
     if(session&&session!==GT)throw {code:'session'};
     const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),25000);
+    const abort21=()=>controller.abort();
+    cancel21?.addEventListener('abort',abort21,{once:true});
     try{
       const r=await fetch(url,{...opts,signal:controller.signal});
       if(!r.ok)throw {code:[408,429].includes(r.status)||r.status>=500?'server':'http'};
@@ -1800,12 +1935,12 @@ async function read11(url,opts,validate,session){
       if(session&&session!==GT)throw {code:'session'};
       return validate(j)
     }catch(e){
-      if(i>=2||!(e instanceof TypeError||e instanceof SyntaxError||e?.name==='AbortError'||e?.code==='server'))throw e
-    }finally{clearTimeout(timer)}
+      if(cancel21?.aborted||i>=2||!(e instanceof TypeError||e instanceof SyntaxError||e?.name==='AbortError'||e?.code==='server'))throw e
+    }finally{clearTimeout(timer);cancel21?.removeEventListener('abort',abort21)}
     await new Promise(resolve=>setTimeout(resolve,(i+1)*850+Math.random()*450))
   }
 }
-async function gcall(body,keep){
+async function gcall(body,keep,cancel21){
   if(!gLive())throw {code:'login'};
   const active=GT;
   let enroll=null,linked=false;
@@ -1821,7 +1956,7 @@ async function gcall(body,keep){
     const payload=await signed17(active,req);
     if(active!==GT&&!keep)throw {code:'session'};
     const opts={method:'POST',keepalive:!!keep,headers:{'Content-Type':'text/plain;charset=utf-8'},body:payload};
-    if(['start16','catalog15','variants15','sprites15','access15','boot','notes','log','pre8','coach9','conversation10','tasks','img','shared'].includes(body.act))return read11(GC.gas,opts,check,active);
+    if(['start16','catalog15','variants15','sprites15','access15','boot','notes','log','pre8','coach9','conversation10','tasks','img','shared'].includes(body.act))return read11(GC.gas,opts,check,active,cancel21);
     const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),60000);
     try{return check(await (await fetch(GC.gas,{...opts,signal:controller.signal})).json())}
     finally{clearTimeout(timer)}
@@ -2795,7 +2930,10 @@ function gBoot(){
   job.promise=(async()=>{
     try{
       let j;
-      if(!ready11){
+      if(!ready11&&location.hash==='#notes'&&(GT.id17||!GT.remember17)&&store.get('staff21',false)===true){
+        j=await gcall({act:'boot',stu:stuGet()});
+        j.withBoot18=true
+      }else if(!ready11){
         try{j=await gcall({act:'start16',withBoot18:/^#(notes|rooms|students|set(?:-my|-inbox)?|sheet-.+|tasks|stats|report)$/.test(location.hash),stu:stuGet(),zip:typeof DecompressionStream==='function'})}
         catch(e){if(!['unknown_act','server'].includes(e?.code)&&!(e instanceof TypeError))throw e}
         if(session!==GT||BOOTING!==job)return;
@@ -2815,10 +2953,11 @@ function gBoot(){
       if(session!==GT||BOOTING!==job)return;
       partial16=false;historyError16=false;
       if(typeof j.allowed!=='boolean')throw Error('version');
-      if(!j.allowed&&ready11)lock15();
+      if(!j.allowed&&(ready11||allowed15))lock15();
       allowed15=j.allowed;last15=Date.now();
       const rows=mapRows(j.rows||[]),mine=new Map(j.mine||[]);
-      OWNER=GTEACH=j.teacher;roomState(j);LOG=null;NOTES=rows;NLOAD=Date.now();
+      OWNER=GTEACH=j.teacher;roomState(j);if(store.get('staff21',false)!==!!(j.allowed&&j.teacher))store.set('staff21',!!(j.allowed&&j.teacher));
+      LOG=null;NOTES=rows;NLOAD=Date.now();
       notesError11=false;notesFlight11=null;saved11=null;
       revision17=j.rev17||"";TASKS=j.tasks||[];MINE=mine;SHARED=j.shared||[];window.SHARED=SHARED;cloudReady=allowed15;
       navBadge();if($('#pad').classList.contains('on'))roomPad()
@@ -2833,7 +2972,7 @@ function gBoot(){
     }finally{
       if(BOOTING===job){
         BOOTING=null;BOOTED=true;accountBar();
-        if(!ready11){if(can15())loadData11();else entrance15()}
+        if(!ready11){if(deskOnly21()&&location.hash==='#notes')route(true);else if(can15())loadData11();else entrance15()}
         else if(job.fast&&view==='home'&&$('#history16')){
           $('#history16').innerHTML=extras16();
         }
@@ -2861,7 +3000,7 @@ function fetchNotes11(){
   })
 }
 addEventListener('online',()=>{
-  if(!ready11){if(gLive())gBoot();return}
+  if(!ready11&&!deskOnly21()){if(gLive())gBoot();return}
   if(!gLive())return;
   if(bootError11)gBoot();
   else if(view==='notes'&&notesError11)gRefresh()
@@ -3043,8 +3182,29 @@ function vV28(){const head=`<div class="run"><span>2028 수능 예시문항 · �
 function vGrade(id,r){if(!can15()||!V28)return;const v=V28.items.find(x=>x.id===id);if(!v||!String(r).trim())return;r=String(r).trim();if(!v.mc&&!/^[0-9]{1,3}$/.test(r))return toast('0~999 사이 정수를 입력하세요');const ok=v.mc?r===v.a:String(Number(r))===String(Number(v.a));const vt=store.get('vt',{});vt[id]={r,ok,t:Date.now()};store.set('vt',vt);recordStudy();toast(ok?'정답이에요':'틀렸어요');route(true)}
 
 let view='';
+function deskOnly21(){
+ return !ready11&&can15()&&OWNER&&BOOTED&&!partial16&&Array.isArray(NOTES)
+}
+async function catalog21(){
+ if(deskOnly21()&&typeof DecompressionStream==='function'){
+  const epoch=epoch15;
+  const j=await gcall({act:'start16',zip:true,stu:stuGet()});
+  if(epoch!==epoch15||!can15())throw Error('session');
+  if(!j.allowed||j.teacher!==OWNER||j.admin!==ADMIN6||!j.rooms||roomSig17(j.rooms)!==roomSig17(ROOMS)){
+   lock15();roomReady=false;OWNER=ADMIN6=false;ROOMS=[];gBoot();entrance15();throw Error('changed')
+  }
+  const data=await unpack16(j);
+  if(data)return {data};
+  if(epoch!==epoch15||!can15())throw Error('session')
+ }
+ return gcall({act:'catalog15'})
+}
 function route(keep){
-  if(!ready11||!can15()){entrance15();return}
+  if(!ready11||!can15()){
+    if(!deskOnly21()){entrance15();return}
+    if(location.hash!=='#notes'){loadData11();return}
+    document.body.classList.remove('gate15')
+  }
   let h='';try{h=decodeURIComponent(location.hash.slice(1))}catch{history.replaceState(null,'','#home')}
   if(!keep)page=20;
   let v='home',html;
@@ -3068,14 +3228,16 @@ function route(keep){
   else if(h==='report'){v='report';html=vReport()+transferPanel()}
   else if(h==='v28'){v='v28';html=vV28()}
   else if(/^p-\d+$/.test(h)&&P[+h.slice(2)]){
-   if(view==='entry'){view='home';$('#main').innerHTML=homeTop()+vHome();toc(null);$('.book').classList.add('wide')}
+   if(view==='entry'){view='home';$('#main').innerHTML=homeTop()+vHome();$('.book').classList.add('wide')}
    openP(+h.slice(2));return
   }
   else {F.grade=F.org=F.sys=F.pt='';F.left=F.main=false;html=vHome();html=homeTop()+html;}
   accountBar();const y=scrollY;$('#main').innerHTML=(v==='home'||v==='report'?cloudPanel():'')+html;view=v;
   document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===(v==='shared'?'set':v)));
-  toc(h.startsWith('t-')?h.slice(2):null);$('.book').classList.toggle('wide',['set','shared','home','notes','tasks','stats','rooms','students','login','report','v28'].includes(v));$('#toc').classList.remove('on');
+  $('.book').classList.toggle('wide',['set','shared','home','notes','tasks','stats','rooms','students','login','report','v28'].includes(v));$('#toc').classList.remove('on');if(ready11&&!$('.book').classList.contains('wide'))toc(h.startsWith('t-')?h.slice(2):null);
   scrollTo(0,keep?y:0);if(v==='students'&&roomReady&&BOOTED)rows8();if(v==='notes'&&NOTES){if(GMODE){if(OWNER){imageObs18?.disconnect();if($('#students19'))$('#students19').scrollTop=desk19.top}else gPaint()}else paintThumbs()}
+  if(v==='all'&&!store.get('usesAll21',false))store.set('usesAll21',true);
+  idleAll21();
   if(GMODE&&document.querySelector('main .gbtn'))setTimeout(gBtns,0);
 }
 function refreshProgress(){
@@ -3113,7 +3275,7 @@ document.addEventListener('click',e=>{
   else if(t.dataset.x){const i=+t.dataset.x;wrong.has(i)?wrong.delete(i):wrong.add(i);save();redraw(i);toast(wrong.has(i)?'오답노트에 넣었어요':'오답노트에서 뺐어요');if(view==='wrong')route(true)}
   else if(t.dataset.s){const i=+t.dataset.s,k=mine.indexOf(i);k<0?mine.push(i):mine.splice(k,1);save();redraw(i);toast(k<0?'학습지에 담았어요':'학습지에서 뺐어요');if(view==='set')route(true)}
   else if(t.dataset.open){e.preventDefault();openP(+t.dataset.open)}
-  else if(t.dataset.f){F[t.dataset.f]=t.dataset.v;if(view==='home'&&['exam','subj'].includes(t.dataset.f)){F.grade=F.org=F.sys=F.pt='';F.main=F.left=false}if(t.dataset.f==='gg')F.stu='';if(t.dataset.f==='stu'||t.dataset.f==='gg'){route(true);if(t.dataset.f==='stu')document.querySelector('.detail')?.scrollIntoView({block:'start'})}else {page=20;route(true)}}
+  else if(t.dataset.f){if(view==='all'||view==='theme'||view==='home')changeFilter21();F[t.dataset.f]=t.dataset.v;if(view==='home'&&['exam','subj'].includes(t.dataset.f)){F.grade=F.org=F.sys=F.pt='';F.main=F.left=false}if(t.dataset.f==='gg')F.stu='';if(t.dataset.f==='stu'||t.dataset.f==='gg'){route(true);if(t.dataset.f==='stu')document.querySelector('.detail')?.scrollIntoView({block:'start'})}else {page=20;route(true)}}
   else if(t.dataset.mv){const [k,d]=t.dataset.mv.split(':').map(Number),j=k+d;if(j>=0&&j<mine.length){[mine[k],mine[j]]=[mine[j],mine[k]];save();route(true)}}
   else if(t.id==='more'){page+=20;route(true)}
 
@@ -3123,13 +3285,13 @@ document.addEventListener('click',e=>{
   else if(t.id==='takeset'){mine=[...new Set([...mine,...dec(location.hash.slice(1))])];save();location.hash='set-my'}
 
   else if(t.id==='dlgx'){closeP();$('#dlg').style.zIndex=''}
-  else if(t.id==='opentoc')$('#toc').classList.add('on');
+  else if(t.id==='opentoc'){if(ready11){if($('.book').classList.contains('wide'))toc(null);$('#toc').classList.add('on')}else location.hash='home'}
   else if(t.id==='closetoc')$('#toc').classList.remove('on');
 });
-document.addEventListener('change',e=>{if(e.target.id==='f-main'){F.main=e.target.checked;route()}else if(e.target.id==='f-left'){F.left=e.target.checked;route()}});
+document.addEventListener('change',e=>{if(e.target.id==='f-main'){changeFilter21();F.main=e.target.checked;route()}else if(e.target.id==='f-left'){changeFilter21();F.left=e.target.checked;route()}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){if($('#dlg').classList.contains('on'))closeP();else if($('#pad').classList.contains('on'))closePad()}if(e.key==='Enter'&&e.target.id?.startsWith('in-'))grade(+e.target.id.slice(3),e.target.value)});
-let qt;$('#q').addEventListener('input',()=>{clearTimeout(qt);qt=setTimeout(()=>{if(location.hash!=='#all')location.hash='all';else route()},250)});
-addEventListener('hashchange',()=>{if(!location.hash.startsWith('#p-'))closeP();route()});
+let qt;$('#q').addEventListener('input',()=>{clearTimeout(qt);clearTimeout(warmTimer21);qt=setTimeout(()=>{if(location.hash!=='#all')location.hash='all';else route()},250)});
+addEventListener('hashchange',()=>{openPaper18++;clearTimeout(qt);if($('#dlg.on')){closeP();if($('#dlg.on')){if(view==='notes')history.replaceState(null,'','#notes');return}}route()});
 
 let dataFlight11=null;
 document.addEventListener('click',e=>{
@@ -3141,7 +3303,7 @@ document.addEventListener('click',e=>{
 let allowed15=false,checking15=false,last15=0,epoch15=0,loadError15=false;
 function can15(){return !!(GMODE&&allowed15&&gLive()&&roomReady&&(OWNER||ROOMS.some(r=>r.active===true&&!r.paused)))}
 function lock15(){
- resetDesk19();notesFlight11=null;saved11=null;tocThemes19=null;allowed15=false;partial16=false;historyError16=false;epoch15++;cloudReady=false;cloudVerified='';loadError15=false;
+ concepts21.clear();resetDesk19();notesFlight11=null;saved11=null;tocThemes19=null;allowed15=false;partial16=false;historyError16=false;epoch15++;cloudReady=false;cloudVerified='';loadError15=false;
  if(ready11){saveDraft();clearTimeout(AQT);clearTimeout(cloudTimer)}
  reset20();ready11=false;dataFlight11=null;P=[];TH=[];TM={};V28=null;V28L=false;
  NOTES=null;LOG=null;SHARED=[];window.SHARED=[];TASKS=[];MINE=new Map();pre8=null;
@@ -3199,7 +3361,7 @@ function loadData11(immediate){
  if(dataFlight11||ready11)return;
  loadError15=false;entrance15();
  const epoch=epoch15;
- return dataFlight11=(immediate?Promise.resolve({data:immediate}):gcall({act:'catalog15'})).then(({data:d})=>{
+ return dataFlight11=(immediate?Promise.resolve({data:immediate}):catalog21()).then(({data:d})=>{
   if(epoch!==epoch15||!can15())return;
   if(!d?.themes?.length||!d?.probs?.length)throw Error('catalog');
     P=d.probs;TH=d.themes;
