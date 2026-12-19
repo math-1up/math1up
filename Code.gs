@@ -1,5 +1,5 @@
 /**
- * 테마별 수학 기출 · 풀이노트 제출함 (Google Apps Script)  v8
+ * 테마별 수학 기출 · 풀이노트 제출함 (Google Apps Script)  v23 · 과제 저장 검증
  * v4: 채점 기록(반별 오답 통계), 과제, 모범 풀이 공유
  * 학생이 구글 계정으로 로그인해 제출한 풀이를 선생님 드라이브에 학년·반별 폴더로 저장하고,
  * '풀이노트 목록' 시트에 한 줄씩 기록합니다.
@@ -17,7 +17,7 @@ const LOGH = ['시각','이메일','이름','학년','반','번호','문항번�
 const TASKH = ['ID','만든시각','제목','대상','문항','마감','메모','수업'];
 
 function doGet() {
-  return ContentService.createTextOutput('풀이노트 제출함이 동작 중이에요. (v8)');
+  return ContentService.createTextOutput('풀이노트 제출함이 동작 중이에요. (v23)');
 }
 
 // 수업별 권한은 매 요청마다 운영 저장소에서 다시 계산한다.
@@ -29,7 +29,7 @@ const text6=v=>String(v??'').replace(/^\s*=/,"'=");
 // 학년도별 명단. 관리자가 확인한 네 열과 승인된 계정 연결만 저장한다.
 const PRE8=['학년','반','번호','이름','계정키','이메일'];
 const num8=s=>[+s.g,+s.c,+s.n].join('-');
-const school8=()=>props().getProperties().school8?JSON.parse(props().getProperties().school8):{year:0,members:'수업참여'};
+const school8=()=>{const value=props18_().school8;return value?JSON.parse(value):{year:0,members:'수업참여'}};
 const member8=()=>tab(school8().members,MEMBER_HEAD);
 const preTab8=y=>tab('사전명단_'+y,PRE8);
 function preRows8(year){
@@ -127,18 +127,18 @@ function registerList8(a){
 
 
 function rooms6(){
-  const all=props().getProperties();
+  const all=props18_();
   return Object.keys(all).filter(k=>k.startsWith('room6:')).map(k=>JSON.parse(all[k]));
 }
-function access6(u){
+function access6(u,brief=false){
   const all=rooms6(),email=mail6(u.email),sid=sid6(u);
   const admin=!!u.trusted&&TEACHER_EMAILS.some(e=>mail6(e)===email);
   const owned=all.filter(r=>admin||(!r.paused&&r.email===email&&u.trusted));
   const teacher=admin||owned.length>0;
   const can=id=>owned.some(r=>r.id===id);
   const members=[];
-  if(all.length){
-    const data=member8().getDataRange().getValues();
+  if(all.length&&!(brief&&teacher)){
+    const data=brief&&!teacher?members23_(member8(),sid):member8().getDataRange().getValues();
     data.slice(1).forEach(([room,key,email,g,c,n,name,at,id,change],i)=>{
       if(teacher?!can(room):key!==sid)return;
       members.push({room,key,email,g,c,n,name,at:Number(at)||0,id,row:i+2,change:!!change});
@@ -175,7 +175,7 @@ function manage6(a,q){
     const check=syncStudy_(a.u,{stu:q.stu,delta:{}});
     if(!check.ok)return check;
     member8().appendRow([found.id,a.sid,a.u.email,...JSON.parse(key),0,Utilities.getUuid(),school8().year&&q.change===true?1:0]);
-    return {ok:true};
+    return {ok:true,roomTitle:found.title};
   }
   if(!r)return deny6();
   if(op==='leave'&&!a.teacher){
@@ -194,8 +194,25 @@ function manage6(a,q){
   else return deny6();
   return {ok:true};
 }
+function feed17_(){return props18_().tasks17||''}
+function change17_(result){
+  if(result.ok&&!result.gone)props().setProperty('tasks17',Utilities.getUuid());
+  return result
+}
 function handle6(u,q){
-  const a=access6(u),{teacher,admin}=a,id=String(q.id||''),room=String(q.room||'');
+  const together=q.act==='start16'&&q.withBoot18===true;
+  const brief=!together&&['start16','access15','catalog15','sprites15','variants15'].includes(q.act);
+  const a=access6(u,brief),{teacher,admin}=a,id=String(q.id||''),room=String(q.room||'');
+  const allowed=teacher||a.list.some(r=>r.active===true&&!r.paused);
+  if(q.act==='start16'&&(!together||!allowed))return entry16_(a,q);
+  if(q.act==='access15')return {ok:true,allowed,teacher,admin,tag23:allowed&&q.version23?tag23_(props18_()):'',rev17:feed17_(),rooms:a.list.map(r=>({id:r.id,active:r.active,paused:r.paused,title:r.title}))};
+  if(!allowed&&q.act!=='room6'){
+    if(q.act==='boot')return {ok:true,allowed:false,v:15,teacher:false,admin:false,year:school8().year,rooms:a.list,me:u.email,rows:[],tasks:[],mine:[],shared:[]};
+    return {ok:false,err:'approval_required'};
+  }
+  if(['catalog15','variants15','sprites15'].includes(q.act))return bankData15_(q);
+  let records;
+  const grades=()=>records||(records=logRows(teacher?null:a));
   const scopedLogs=()=>{
     const byKey=new Map();
     for(const m of a.members)if(m.at){
@@ -203,7 +220,7 @@ function handle6(u,q){
       byKey.get(m.key).push(m);
     }
     const output=[];
-    for(const d of logRows()){
+    for(const d of grades()){
       const ids=(byKey.get(d[10])||[]).filter(m=>d[11]>=m.at).map(m=>m.room);
       if(admin||ids.length)output.push([...d.slice(0,10),ids]);
     }
@@ -222,9 +239,10 @@ function handle6(u,q){
     }
     return list;
   };
-  const base=()=>({ok:true,teacher,admin,year:school8().year,rooms:a.list,me:u.email,v:8,rows:rows(null,a)});
+  const base=()=>({ok:true,previews23:!!props18_().previews23,teacher,admin,year:school8().year,rooms:a.list,me:u.email,v:15,allowed:true,rows:rows(null,a)});
   const shareOK=d=>!teacher&&d[C.share]&&(d[18]?a.joined(d[18]):hit(d[C.share],q.stu||{}));
   switch(q.act){
+    case 'thumbs23':return thumbs23_(q,a,shareOK);
     case 'pre8':return registerList8(a);
     case 'pre_save8':return savePre8(a,q);
     case 'room6':return manage6(a,q);
@@ -232,6 +250,7 @@ function handle6(u,q){
       if(teacher)return deny6();
       if(school8().year&&a.members.some(m=>schoolKey_(m)!==schoolKey_(q.stu)))return {ok:false,err:'roster_locked'};
       const res=syncStudy_(u,q);
+      if(readSync23_(q))return res;
       if(res.ok&&a.members.length){
         const key=schoolKey_(q.stu);
         for(const m of a.members)if(schoolKey_(m)!==key)
@@ -241,33 +260,43 @@ function handle6(u,q){
     }
     case 'answer':return teacher?{ok:true,skip:true}:answer(u,q);
     case 'submit':
-      if(teacher||(room&&!a.joined(room)))return deny6();
+      if(teacher||!room||!a.joined(room))return deny6();
       return submit(u,{...q,room});
     case 'notes':return base();
-    case 'boot':return {...base(),tasks:taskList(),...(teacher?{}:{mine:mine(u.email),shared:shared(shareOK)})};
-    case 'tasks':return {ok:true,tasks:taskList(),mine:teacher?[]:mine(u.email)};
-    case 'shared':return {ok:true,shared:shared(shareOK)};
+    case 'start16':
+    case 'boot':{
+      const catalog=together?entry16_(a,q):{};
+      return {...catalog,withBoot18:together,rev17:feed17_(),...base(),tasks:taskList(),...(teacher?{}:{mine:mine(u.email,grades()),shared:shared23_(shareOK)})}
+    }
+    case 'tasks':return {ok:true,rev17:feed17_(),tasks:taskList(),mine:teacher?[]:mine(u.email,grades())};
+    case 'shared':return {ok:true,shared:shared23_(shareOK)};
     case 'log':{
       if(!teacher)return deny6();
       return {ok:true,rooms:a.list,admin,log:scopedLogs(),tasks:taskList()};
     }
     case 'task_save':
       if(!teacher||id||(room?!a.can(room)||a.owned.find(r=>r.id===room).paused:!admin))return deny6();
-      return taskSave({...q,room,target:room?'전체':q.target});
+      return change17_(taskSave({...q,room,target:room?'전체':q.target}));
     case 'task_del':
       if(!teacher||!taskList().some(t=>t.id===id))return deny6();
-      return taskDel(id);
+      return change17_(taskDel(id));
     case 'seen':{
       if(!teacher||!Array.isArray(q.ids))return deny6();
       const permitted=new Set(rows(null,a).map(n=>n.id));
       return q.ids.every(k=>permitted.has(k))?seen(q.ids):deny6();
     }
     case 'conversation10':case 'event10':case 'coach9':case 'img':case 'comment':case 'share':case 'delete':{
+      if(q.act==='img'||q.act==='coach9'){
+        const d=one23_(id);
+        if(!d)return deny6();
+        const owned=a.note(d);
+        if(q.act==='img')return owned||(shareOK(d)&&shared23_(shareOK).some(r=>r.id===id))?img(u,true,id):deny6();
+        if(!owned)return deny6();
+        return {ok:true,...(q.image18===true?img(u,true,id):{}),ink:JSON.parse(d[C.ink]||'[]'),cm:d[C.cm]||'',cmAt:stamp9(d)}
+      }
       const data=sheet().getDataRange().getValues(),i=findRow(data,id),d=data[i];
       if(!id||i<1)return deny6();
-      if(q.act==='img')return a.note(d)||(shareOK(d)&&!data.slice(i+1).some(r=>r[21]===thread10(d)))?img(u,true,id):deny6();
       if(!a.note(d))return deny6();
-      if(q.act==='coach9')return {ok:true,ink:JSON.parse(d[C.ink]||'[]'),cm:d[C.cm]||'',cmAt:stamp9(d)};
       if(q.act==='delete')return deny6();
       const latest=!data.slice(i+1).some(r=>r[21]===thread10(d)&&a.note(r));
       if(q.act==='conversation10'||q.act==='event10')return conversation10(q,d,teacher,latest);
@@ -281,19 +310,88 @@ function handle6(u,q){
     default:return {ok:false,err:'unknown_act'};
   }
 }
-function doPost(e){
-  let q;
-  try{q=JSON.parse(e.postData.contents)}catch(_){return out({ok:false,err:'bad_request'})}
-  const lock=LockService.getScriptLock();
-  try{
-    const u=verify(q.token);
-    if(!u)return out({ok:false,err:'login'});
-    if(!['boot','log','tasks','notes','shared','img','coach9','conversation10'].includes(q.act))lock.waitLock(20000);
-    return out(handle6(u,q));
-  }catch(_){return out({ok:false,err:'server'})}
-  finally{if(lock.hasLock()){try{SpreadsheetApp.flush()}finally{lock.releaseLock()}}}
-}
 
+// Google 로그인 후 개인 기기에 연결한 앱 세션. 학급·권한은 저장하지 않고 항상 새로 조회한다.
+const ID17_=/^[0-9a-f]{32}$/;
+function grant17_(u,d,access){
+ if(!access.ok||(!access.allowed&&!(access.rooms||[]).length))return false;
+ if(!d||!ID17_.test(String(d.id))||typeof d.secret!=='string'||!/^[0-9a-f]{64}$/.test(d.secret))return false;
+ const p=props(),key='device17:'+d.id,old=p.getProperty(key);
+ if(old){const r=JSON.parse(old);return r.sub===u.sub&&r.key===d.secret}
+ const all=p.getProperties(),ks=Object.keys(all).filter(k=>k.startsWith('device17:'));
+ if(ks.length>=1000||ks.filter(k=>JSON.parse(all[k]).sub===u.sub).length>=10)return false;
+ p.setProperty(key,JSON.stringify({sub:u.sub,email:u.email,trusted:!!u.trusted,key:d.secret}));
+ return true;
+}
+function check17_(msg){
+ const id=msg.device17;
+ if(typeof id!=='string'||!ID17_.test(id)||typeof msg.content!=='string'||!Number.isSafeInteger(msg.ts)||
+   typeof msg.rand!=='string'||!ID17_.test(msg.rand)||typeof msg.mac!=='string'||!/^[0-9a-f]{64}$/.test(msg.mac))return null;
+ const raw=props().getProperty('device17:'+id);
+ if(!raw)return null;
+ const d=JSON.parse(raw);
+ const sig=Utilities.computeHmacSha256Signature(['v17',id,msg.ts,msg.rand,msg.content].join('\n'),d.key,Utilities.Charset.UTF_8);
+ let diff=0;
+ for(let i=0;i<sig.length;i++)diff|=(sig[i]&255)^parseInt(msg.mac.slice(i*2,i*2+2),16);
+ if(diff)return null;
+ if(Math.abs(msg.ts-Date.now())>300000)return {clock:true};
+ const q=JSON.parse(msg.content);
+ if(!q||!q.act||q.token||q.enroll17||q.device17||q.owner17!==d.sub)return null;
+ return {q,id,raw,rand:msg.rand,u:{sub:d.sub,email:d.email,name:d.email,trusted:d.trusted===true}};
+}
+function drop17_(user,id,all){
+ const p=props();
+ if(all){
+  const records=p.getProperties();
+  for(const k in records)if(k.startsWith('device17:')&&JSON.parse(records[k]).sub===user.sub)p.deleteProperty(k);
+ }else if(id)p.deleteProperty('device17:'+id);
+ return {ok:true};
+}
+let request18_=null;
+function props18_(){
+ if(!request18_)return props().getProperties();
+ if(!request18_.props)request18_.props=props().getProperties();
+ return request18_.props
+}
+function data18_(){
+ if(!request18_)return sheet().getDataRange().getValues();
+ if(!request18_.data)request18_.data=sheet().getDataRange().getValues();
+ return request18_.data
+}
+function doPost(e){
+ request18_={};
+ let q;
+ try{q=JSON.parse(e.postData.contents);if(!q||typeof q!=='object')throw Error('bad')}catch(_){return out({ok:false,err:'bad_request'})}
+ const lock=LockService.getScriptLock();
+ try{
+  const signed=Object.prototype.hasOwnProperty.call(q,'device17');
+  const session=signed?check17_(q):null;
+  if(session?.clock)return out({ok:false,err:'clock17',now:Date.now()});
+  const u=signed?session?.u:verify(q.token);
+  if(!u)return out({ok:false,err:'login'});
+  if(signed){q=session.q;request18_.device=session.id}
+  const enroll=!signed&&q.act==='start16'&&q.enroll17;
+  const write=!readSync23_(q)&&!['thumbs23','start16','catalog15','variants15','sprites15','access15','boot','log','tasks','notes','shared','img','coach9','conversation10'].includes(q.act);
+  if(write){
+   lock.waitLock(20000);
+   if(signed&&props().getProperty('device17:'+session.id)!==session.raw)return out({ok:false,err:'login'});
+  }
+  if(signed&&write){
+    const k='once17:'+session.id+':'+session.rand,c=CacheService.getScriptCache();
+    if(c.get(k))return out({ok:false,err:'duplicate17'});
+    c.put(k,'1',610);
+  }
+  if(q.act==='end17')return out(drop17_(u,session?.id,q.all===true));
+  const res=handle6(u,q);
+  if(enroll){
+   try{
+    if(lock.tryLock(3000))res.linked17=grant17_(u,enroll,res);
+   }catch(_){res.linked17=false}
+  }
+  return out(res);
+ }catch(_){return out({ok:false,err:'server'})}
+ finally{request18_=null;if(lock.hasLock()){try{SpreadsheetApp.flush()}finally{lock.releaseLock()}}}
+}
 
 function out(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
 
@@ -324,9 +422,10 @@ function root() {
   return f;
 }
 function sheet() {
-  const id = props().getProperty('SHEET');
+  if(request18_?.sheet)return request18_.sheet;
+  const id = props18_().SHEET;
   let sh = null;
-  if (id) { try { sh = SpreadsheetApp.openById(id).getSheets()[0]; } catch (e) {} }
+  if (id) sh = SpreadsheetApp.openById(id).getSheets()[0];
   if (!sh) {
     const ss = SpreadsheetApp.create('풀이노트 목록');
     DriveApp.getFileById(ss.getId()).moveTo(root());
@@ -335,9 +434,12 @@ function sheet() {
     props().setProperty('SHEET', ss.getId());
   }
   if (sh.getLastColumn() < HEAD.length) sh.getRange(1, 1, 1, HEAD.length).setValues([HEAD]);   // 예전 시트에 열 추가
+  if(request18_)request18_.sheet=sh;
   return sh;
 }
 function tab(name, head, readOnly=false) {
+  const tabs=request18_&&(request18_.tabs||(request18_.tabs=new Map()));
+  if(tabs?.has(name))return tabs.get(name);
   const ss = sheet().getParent();
   let sh = ss.getSheetByName(name);
   if(!sh && readOnly)return null;
@@ -348,6 +450,7 @@ function tab(name, head, readOnly=false) {
     sh.setFrozenRows(1);
   }
   if(sh.getLastColumn()<head.length)sh.getRange(1,1,1,head.length).setValues([head]);
+  if(tabs)tabs.set(name,sh);
   return sh;
 }
 function sub(parent, name) {
@@ -360,6 +463,8 @@ function studentFolder(email, s) {
   const g = s.g ? s.g + '학년' : '학년 미입력', c = s.c ? s.c + '반' : '반 미입력';
   const label = (s.n ? s.n + '번 ' : '') + s.name + ' (' + email + ')';
   const parent = sub(sub(r, g), c);
+  const exact=parent.getFoldersByName(label);
+  if(exact.hasNext())return exact.next();
   const it = parent.getFolders();
   while (it.hasNext()) { const f = it.next(); if (f.getName().indexOf('(' + email + ')') >= 0) { if (f.getName() !== label) f.setName(label); return f; } }
   return parent.createFolder(label);
@@ -369,14 +474,15 @@ const num = (v, max) => { const n = parseInt(v, 10); return n > 0 && n <= max ? 
 function submit(u, q) {
   const p = Number(q.p), name = String(q.name || '').slice(0, 30).trim() || u.name;
   const s = { g: num(q.grade, 9), c: num(q.cls, 40), n: num(q.no, 99), name: name };
-  const m = String(q.png || '').match(/^data:image\/png;base64,(.+)$/);
+  const m = String(q.png || '').match(/^data:image\/(png|webp);base64,(.+)$/);
   if (!m || isNaN(p)) return { ok: false, err: 'bad_note' };
-  const bytes = Utilities.base64Decode(m[1]);
+  const bytes = Utilities.base64Decode(m[2]);
+  if(m[1]==='webp'&&!webp23_(bytes))return {ok:false,err:'bad_note'};
   if (bytes.length > 8 * 1024 * 1024) return { ok: false, err: 'too_big' };
   const label = String(q.label || ('문항 ' + p)).slice(0, 60);
   const now = new Date();
-  const file = studentFolder(u.email, s).createFile(Utilities.newBlob(bytes, 'image/png',
-    label.replace(/[\\/:*?"<>|]/g, ' ') + ' ' + Utilities.formatDate(now, Session.getScriptTimeZone(), 'yyyyMMdd-HHmm') + '.png'));
+  const file = studentFolder(u.email, s).createFile(Utilities.newBlob(bytes, 'image/'+m[1],
+    label.replace(/[\\/:*?"<>|]/g, ' ') + ' ' + Utilities.formatDate(now, Session.getScriptTimeZone(), 'yyyyMMdd-HHmm') + '.'+m[1]));
   const sh = sheet(), data = sh.getDataRange().getValues();
   const okv = q.ok === true ? '정답' : q.ok === false ? '오답' : '';
   const row = [now, u.email, text6(name), text6(u.name), p, text6(label), text6(q.r), okv, file.getId(), file.getUrl(), '', '', '', s.g, s.c, s.n, 1, '', q.room, sid6(u), ''];
@@ -390,15 +496,22 @@ function submit(u, q) {
   }
   row[21]=row[21]||file.getId();
   sh.appendRow(row);
+  // The original row is authoritative. A failed preview never invalidates a submission.
+  try{if(preview23_(q.thumb23)){
+    small23_().appendRow([file.getId(),q.thumb23]);
+    if(!props18_().previews23)props().setProperty('previews23','1')
+  }}catch(_){}
   return {ok:true,id:file.getId(),cnt:row[C.cnt]};
 }
 
 const thread10=d=>String(d[21]||d[C.id]);
 const journal10=(readOnly=false)=>tab('개별코칭',['제출ID','종류','시각','내용','이전필기'],readOnly);
-function events10(){
+function events10(only){
   const sh=journal10(true),len=sh?sh.getLastRow()-1:0;
   const result=new Map();
-  if(len>0)sh.getRange(2,1,len,4).getValues().forEach(([id,kind,at,body],idx)=>{
+  const full=()=>sh.getRange(2,1,len,4).getValues();
+  if(len>0)(only?select23_(sh,{1:id=>only.has(id)},4,full):full()).forEach(([id,kind,at,body],idx)=>{
+    if(only&&!only.has(id))return;
     if(!id)return;
     const list=result.get(id)||[];
     list.push({kind,at:Number(at),body:JSON.parse(body),row:idx+2});
@@ -450,7 +563,7 @@ function conversation10(q,d,teacher,latest){
 }
 
 function rows(email,a) {
-  const data = sheet().getDataRange().getValues(), outR = [], groups=new Map(),ev=events10();
+  const data = notes23_(a), outR = [], groups=new Map(),ev=events10(a.teacher?null:new Set(data.map(d=>d[C.id])));
   for (let i = 1; i < data.length; i++) {
     const d = data[i];
     if (!d[C.id] || !a.note(d)) continue;
@@ -474,7 +587,8 @@ function findRow(data, id) { for (let i = 1; i < data.length; i++) if (data[i][C
 function img(u, teacher, id) {
   if(!teacher)return {ok:false,err:'forbidden'};
   const b = DriveApp.getFileById(id).getBlob();
-  return { ok: true, src: 'data:image/png;base64,' + Utilities.base64Encode(b.getBytes()) };
+  const type=b.getContentType&&b.getContentType()==='image/webp'?'webp':'png';
+  return {ok:true,src:'data:image/'+type+';base64,'+Utilities.base64Encode(b.getBytes())};
 }
 
 /* 학생(본인) 또는 선생님이 제출한 풀이 삭제: 드라이브 파일은 휴지통으로, 시트 줄은 삭제 */
@@ -520,40 +634,63 @@ function answer(u, q) {
   sh.getRange(sh.getLastRow() + 1, 1, vals.length, LOGH.length).setValues(vals);
   return { ok: true, n: vals.length };
 }
-function logRows() {
+function logRows(a) {
   const sh = tab('채점기록', LOGH), last = sh.getLastRow();
   if (last < 2) return [];
-  return sh.getRange(2, 1, last - 1, LOGH.length).getValues().map(d =>
+  const full=()=>sh.getRange(2,1,last-1,LOGH.length).getValues();
+  return (a?select23_(sh,{2:e=>e===a.u.email,11:k=>k===a.sid},LOGH.length,full):full()).map(d =>
     [new Date(d[0]).getTime(), d[1], d[2], Number(d[3]) || 0, Number(d[4]) || 0, Number(d[5]) || 0, Number(d[6]), String(d[7]), Number(d[8]) ? 1 : 0, Number(d[9]) ? 1 : 0,d[10],Number(d[11])]);
 }
-function mine(email) {
-  const sh = tab('채점기록', LOGH), last = sh.getLastRow(), m = {};
-  if (last < 2) return [];
-  sh.getRange(2, 1, last - 1, 9).getValues().forEach(d => { if (d[1] === email) m[d[6]] = Number(d[8]) ? 1 : (m[d[6]] || 0); });
-  return Object.keys(m).map(p => [Number(p), m[p]]);
+function mine(email,logs){
+  const m={};
+  for(const d of logs||logRows())if(d[1]===email)m[d[6]]=d[8]?1:(m[d[6]]||0);
+  return Object.keys(m).map(p=>[Number(p),m[p]]);
 }
 
-/* 과제: 대상은 '전체', '1'(1학년 전체), '1-3'(1학년 3반)을 쉼표로 여러 개 */
 function hit(target, s) {
   const g = String(s.g || ''), c = String(s.c || '');
   return String(target).split(',').map(x => x.trim()).some(t => t === '전체' || (g && t === g) || (g && c && t === g + '-' + c));
 }
+function taskText_(value) {
+  return typeof value === 'string' ? value.replace(/^'/, '') : '';
+}
+function taskQuestions_(value) {
+  const csv = taskText_(value);
+  if (!/^\d+(,\d+)*$/.test(csv)) return [];
+  const ps = csv.split(',').map(Number);
+  return ps.every(Number.isSafeInteger) ? ps : [];
+}
 function tasks(stu) {
   const sh = tab('과제', TASKH), last = sh.getLastRow();
   if (last < 2) return [];
-  return sh.getRange(2, 1, last - 1, TASKH.length).getValues().filter(d => d[0] && (!stu || hit(d[3], stu))).map(d => ({
-    room:String(d[7]||''), id: String(d[0]), at: new Date(d[1]).getTime(), title: d[2], target: String(d[3]), ps: String(d[4]).split(',').map(Number).filter(x => !isNaN(x)),
-    due: d[5] ? Utilities.formatDate(new Date(d[5]), Session.getScriptTimeZone(), 'yyyy-MM-dd') : '', memo: d[6] })).sort((a, b) => b.at - a.at);
+  return sh.getRange(2, 1, last - 1, TASKH.length).getValues().filter(d => d[0] && (!stu || hit(taskText_(d[3]), stu))).map(d => {
+    const ps = taskQuestions_(d[4]);
+    return {
+    room:String(d[7]||''), id: String(d[0]), at: new Date(d[1]).getTime(), title: d[2], target: taskText_(d[3]), ps, broken: typeof d[4] === 'number' || !ps.length,
+    due: d[5] ? Utilities.formatDate(new Date(d[5]), Session.getScriptTimeZone(), 'yyyy-MM-dd') : '', memo: d[6] }; }).sort((a, b) => b.at - a.at);
 }
 function taskSave(q) {
   const sh = tab('과제', TASKH), title = String(q.title || '').slice(0, 80).trim(), target = String(q.target || '').slice(0, 200).trim();
-  const ps = (q.ps || []).map(Number).filter(x => x >= 0).slice(0, 100);
+  const ps = Array.isArray(q.ps) ? q.ps.filter(x => Number.isSafeInteger(x) && x >= 0) : [];
+  const limit=Number(props18_().m15_ready||6418);
+  if(ps.length>100||ps.some(x=>x>=limit))return {ok:false,err:'bad_task'};
   if (!title || !target || !ps.length) return { ok: false, err: 'bad_task' };
   const due = /^\d{4}-\d{2}-\d{2}$/.test(String(q.due || '')) ? new Date(q.due + 'T23:59:00') : '';
   const id = Utilities.getUuid();
-  const row = [id,new Date(),text6(title),text6(target),ps.join(','),due,text6(q.memo).slice(0,300),q.room];
-  sh.getRange(sh.getLastRow()+1,4,1,2).setNumberFormat('@');
-  sh.appendRow(row);
+  const row = [id,new Date(),text6(title),"'"+text6(target),"'"+ps.join(','),due,text6(q.memo).slice(0,300),q.room];
+  const r = sh.getLastRow()+1;
+  if (r > sh.getMaxRows()) sh.insertRowsAfter(r-1,1);
+  const cells = sh.getRange(r,4,1,2);
+  cells.setNumberFormat('@');
+  sh.getRange(r,1,1,row.length).setValues([row]);
+  SpreadsheetApp.flush();
+  const [storedTarget,storedQuestions] = cells.getValues()[0];
+  const saved = taskQuestions_(storedQuestions);
+  if (taskText_(storedTarget) !== text6(target) || saved.length !== ps.length || saved.some((p,i)=>p!==ps[i])) {
+    // Never leave a failed assignment visible or remove another writer's row.
+    if (sh.getRange(r,1).getValue() === id) sh.getRange(r,1,1,row.length).clearContent();
+    return {ok:false,err:'save_failed'};
+  }
   return { ok: true, id: id };
 }
 function taskDel(id) {
@@ -570,7 +707,7 @@ function share(id, to) {
   return { ok: true };
 }
 function shared(shareOK) {
-  const data = sheet().getDataRange().getValues(), o = [],used=new Set();
+  const data = data18_(), o = [],used=new Set();
   for(let i=data.length-1;i>0;i--){
     const d=data[i],key=thread10(d);
     if(used.has(key))continue;
@@ -615,14 +752,17 @@ function syncStudy_(u,q) {
   const name=hash+'.json';
   const props5=PropertiesService.getScriptProperties();
   const folderId=props5.getProperty('STUDY_V5');
+  if(!folderId&&readSync23_(q))return {ok:true,init23:true};
   const folder=folderId?DriveApp.getFolderById(folderId):DriveApp.createFolder('수학 기출 학습기록 v5');
   if (!folderId) props5.setProperty('STUDY_V5',folder.getId());
   const files=folder.getFilesByName(name);
   const file=files.hasNext()?files.next():null;
+  if(!file&&readSync23_(q))return {ok:true,init23:true};
   const doc=file?JSON.parse(file.getBlob().getDataAsString('UTF-8')):{profile:profile,events:{},owner:hash};
   if (doc.owner!==hash || files.hasNext()) return {ok:false,err:'storage_error'};
   if (doc.profile!==profile && (!q.previous || schoolKey_(q.previous)!==doc.profile))
     return {ok:false,err:'profile_mismatch'};
+  if(readSync23_(q))return {ok:true,v:5,events:doc.events};
   let changed=!file || doc.profile!==profile;
   doc.profile=profile;
   Object.keys(q.delta).forEach(k=>{
@@ -636,4 +776,250 @@ function syncStudy_(u,q) {
     else folder.createFile(name,content,MimeType.PLAIN_TEXT);
   }
   return {ok:true,v:5,events:doc.events};
+}
+
+function bankData15_(q){
+ const p=props18_();
+ if(p.m15_ready!=='6418')return {ok:false,err:'preparing'};
+ const read=name=>JSON.parse(DriveApp.getFileById(p['m15_'+name]).getBlob().getDataAsString('UTF-8'));
+ if(q.act==='catalog15')return {ok:true,data:read('catalog')};
+ if(q.act==='variants15')return {ok:true,data:read('variants')};
+ if(!Array.isArray(q.ids)||!q.ids.length||q.ids.length>4||q.ids.some(i=>!Number.isInteger(i)||i<0||i>=687))return deny6();
+ const packs={},images={},ids=[...new Set(q.ids)];
+ const prefix=id=>'image18:'+p['m15_pack'+Math.floor(id/12)]+':'+id+':';
+ let cached={},cache;
+ try{
+   cache=CacheService.getScriptCache();
+   cached=cache.getAll(ids.flatMap(id=>Array.from({length:8},(_,i)=>prefix(id)+i)))||{}
+ }catch(_){}
+ const fresh={};
+ for(const id of ids){
+  const tag=prefix(id),first=cached[tag+0];
+  if(first){
+   const count=Number(first.slice(0,1)),parts=[first.slice(1)];
+   for(let k=1;k<count;k++)parts.push(cached[tag+k]);
+   if(count>=1&&count<=8&&parts.every(x=>!!x)){images[id]=parts.join('');continue}
+  }
+  const n=Math.floor(id/12);
+  if(!packs[n])packs[n]=read('pack'+n);
+  images[id]=packs[n][id%12];
+  if(!images[id])throw Error('image');
+  const count=Math.ceil(images[id].length/88000);
+  if(count<=8)for(let k=0;k<count;k++)fresh[tag+k]=(k?'':String(count))+images[id].slice(k*88000,(k+1)*88000);
+ }
+ try{if(cache&&Object.keys(fresh).length)cache.putAll(fresh,600)}catch(_){}
+ return {ok:true,images};
+}
+
+// 서버 편집자 전용. 명단이나 정답 내용은 출력하지 않는다.
+function inspectBank15(){
+ const p=props().getProperties(),root15=DriveApp.getFolderById(p.m15_root);
+ if(root15.getSharingAccess()!==DriveApp.Access.PRIVATE||root15.getEditors().length||root15.getViewers().length)throw Error('폴더 공유 설정');
+ const main=bankData15_({act:'catalog15'}).data,v=bankData15_({act:'variants15'}).data;
+ const roles=rooms6().filter(r=>!r.paused);
+ console.log('비공개 문항 '+main.probs.length+' · 테마 '+main.themes.length+' · 변형 '+v.items.length+' · 원본 '+Object.keys(v.graphics).length+' · 활성 수업 '+roles.length);
+ for(const ids of [[0,398,399,686]]){
+  const r=bankData15_({act:'sprites15',ids});
+  if(!ids.every(id=>r.images[id].startsWith('UklGR')))throw Error('이미지 확인');
+ }
+ console.log('첫 문항 및 신규 문항 경계, 마지막 문항 읽기 성공');
+}
+
+
+// 과목 공통 문항만 서버에 압축 보관한다. 인증·학생 승인·수업·기록은 캐시에 넣지 않는다.
+function packed16_(p){
+ if(!p.m16_archive||p.m15_ready!=='6418')return null;
+ const meta=JSON.parse(p.m16_archive);
+ if(meta.source!==p.m15_catalog||!(meta.n>0&&meta.n<=64))return null;
+ const keys=Array.from({length:meta.n},(_,i)=>'c16:'+meta.file+':'+i);
+ const cache=CacheService.getScriptCache();
+ try{
+  const hits=cache.getAll(keys);
+  if(keys.every(k=>hits[k])){
+   const value=keys.map(k=>hits[k]).join('');
+   if(value.length===meta.size)return value;
+  }
+ }catch(_){}
+ const zipped=DriveApp.getFileById(meta.file).getBlob().getDataAsString('UTF-8');
+ if(zipped.length!==meta.size)return null;
+ try{
+  const batch={};
+  keys.forEach((k,i)=>batch[k]=zipped.slice(i*88000,(i+1)*88000));
+  cache.putAll(batch,21600);
+ }catch(_){}
+ return zipped;
+}
+function entry16_(a,q){
+ const ok=a.teacher||a.list.some(r=>r.active===true&&!r.paused);
+ const result={ok:true,v:16,teacher:a.teacher,admin:a.admin,allowed:ok,year:school8().year,rooms:a.list};
+ if(!ok)return result;
+ if(q.cache23&&q.zip===true){
+  try{
+   const meta=issue23_(a,q);
+   if(meta){
+    result.vault23=meta;
+    if(q.known23===meta.tag)return {...result,same23:true}
+   }
+  }catch(_){}
+ }
+ if(q.zip===true){
+  try{const zip=packed16_(props18_());if(zip)return {...result,zip}}catch(_){}
+ }
+ return {...result,...bankData15_({act:'catalog15'})};
+}
+// 문항 원본을 교체할 때 편집기에서 한 번 실행. 공개 주소에는 연결하지 않는다.
+function prepareSpeed16(){
+ const p=props().getProperties(),folder=DriveApp.getFolderById(p.m15_root);
+ const privateFile=file=>{
+  if(file.getSharingAccess()!==DriveApp.Access.PRIVATE||file.getEditors().length||file.getViewers().length)throw Error('공유 설정 확인');
+ };
+ privateFile(folder);
+ const source=DriveApp.getFileById(p.m15_catalog);privateFile(source);
+ const raw=source.getBlob(),text=raw.getDataAsString('UTF-8'),d=JSON.parse(text);
+ if(d.probs.length!==6418||d.themes.length!==146)throw Error('문항 확인');
+ const zip=Utilities.gzip(raw,'catalog16.gz');
+ const zipped=Utilities.base64Encode(zip.getBytes());
+ const existing=p.m16_archive&&JSON.parse(p.m16_archive);
+ let file=existing&&existing.source===p.m15_catalog?DriveApp.getFileById(existing.file):null;
+ if(!file||file.getBlob().getDataAsString('UTF-8')!==zipped)file=folder.createFile('문항 목록 v16.gz.b64',zipped,MimeType.PLAIN_TEXT);
+ privateFile(file);
+ const restored=Utilities.ungzip(Utilities.newBlob(Utilities.base64Decode(file.getBlob().getDataAsString('UTF-8')),'application/x-gzip','catalog16.gz')).getDataAsString('UTF-8');
+ if(restored!==text)throw Error('압축 검증 실패');
+ props().setProperty('m16_archive',JSON.stringify({source:p.m15_catalog,file:file.getId(),size:zipped.length,n:Math.ceil(zipped.length/88000)}));
+ const current=props().getProperties();
+ if(packed16_(current)!==zipped)throw Error('캐시 검증 실패');
+ const start=Date.now();
+ if(packed16_(current)!==zipped)throw Error('캐시 읽기 실패');
+ console.log('6418문항 압축 복원 일치 · '+raw.getBytes().length+' → '+zipped.length+' bytes · 캐시 '+(Date.now()-start)+'ms');
+}
+
+
+// v23: all private reads still pass through access6(). Cache row locations only
+// within this request. These helpers never change membership or past notes.
+function select23_(sh,where,width,full){
+ const n=sh.getLastRow()-1;
+ if(n<=0)return [];
+ if(n<96)return full();
+ const cols=Object.keys(where).map(Number);
+ const values=cols.map(c=>sh.getRange(2,c,n,1).getValues());
+ const blocks=[];
+ for(let i=0;i<n;i++){
+  if(!cols.some((c,k)=>where[c](values[k][i][0])))continue;
+  const prior=blocks[blocks.length-1];
+  if(prior&&i-prior[1]<=12)prior[1]=i;
+  else blocks.push([i,i])
+ }
+ if(blocks.length>12||blocks.reduce((v,b)=>v+b[1]-b[0]+1,0)>n*.65)return full();
+ const picked=[];
+ for(const [start,end] of blocks)sh.getRange(start+2,1,end-start+1,width).getValues().forEach((r,j)=>{
+  if(cols.some(c=>where[c](r[c-1])))picked.push(r)
+ });
+ return picked
+}
+function members23_(sh,sid){
+ const len=sh.getLastRow()-1;
+ if(len>=96){
+  const rg=sh.getRange(2,2,len,1);
+  if(rg.createTextFinder){
+   const hits=rg.createTextFinder(sid).matchEntireCell(true).matchCase(true).useRegularExpression(false).findAll();
+   if(hits.length<6)return [MEMBER_HEAD,...hits.map(x=>sh.getRange(x.getRow(),1,1,MEMBER_HEAD.length).getValues()[0])]
+  }
+ }
+ return sh.getDataRange().getValues()
+}
+function notes23_(a){
+ if(a.teacher||sheet().getLastRow()<97)return data18_();
+ if(request18_?.subset)return request18_.subset;
+ const s=sheet(),out=[HEAD,...select23_(s,{2:e=>e===a.u.email,20:k=>k===a.sid},HEAD.length,()=>data18_().slice(1))];
+ if(request18_)request18_.subset=out;
+ return out
+}
+function shared23_(can){
+ const sh=sheet(),n=sh.getLastRow()-1;
+ if(n<96||request18_?.data)return shared(can);
+ const flags=sh.getRange(2,18,n,1).getValues();
+ if(!flags.some(r=>r[0]))return [];
+ // Only expose shares from the most recent submission in each thread.
+ const latest=new Map(),links=sh.getRange(2,22,n,1).getValues();
+ const old=links.some(x=>!x[0])?sh.getRange(2,9,n,1).getValues():[];
+ for(let i=0;i<n;i++)latest.set(String(links[i][0]||old[i]?.[0]||''),i);
+ const ids=Array.from(latest.values()).filter(i=>flags[i][0]).sort((a,b)=>b-a);
+ if(ids.length>10)return shared(can);
+ const out=[];
+ for(const i of ids){
+  const d=sh.getRange(2+i,1,1,HEAD.length).getValues()[0];
+  if(d[C.id]&&can(d))out.push({id:d[C.id],p:Number(d[C.p]),label:d[C.label],at:new Date(d[C.at]).getTime()})
+ }
+ return out
+}
+function one23_(id){
+ const sh=sheet(),n=sh.getLastRow()-1;
+ if(n<1||!id)return null;
+ const cells=sh.getRange(2,9,n,1);
+ if(!cells.createTextFinder)return data18_().find(r=>r[C.id]===id)||null;
+ const cell=cells.createTextFinder(id).matchEntireCell(true).matchCase(true).useRegularExpression(false).findNext();
+ if(!cell)return null;
+ const d=sh.getRange(cell.getRow(),1,1,HEAD.length).getValues()[0];
+ return d[C.id]===id?d:null
+}
+function readSync23_(q){
+ return q.act==='sync5'&&q.read23===true&&!q.previous&&q.delta&&typeof q.delta==='object'&&!Array.isArray(q.delta)&&!Object.keys(q.delta).length
+}
+function tag23_(p){
+ if(p.m15_ready!=='6418'||!p.m15_catalog)return '';
+ const v=[p.m15_catalog,p.m16_archive,p.m23_revision||''];
+ for(let k=0;k<58;k++)v.push(p['m15_pack'+k]||'');
+ return Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256,JSON.stringify(v)))
+}
+function issue23_(a,q){
+ if(!q.cache23||!q.zip||!request18_?.device)return null;
+ const p=props18_(),tag=tag23_(p);
+ if(!tag)return null;
+ let seed=p.bankSeed23;
+ if(!seed){
+  const l=LockService.getScriptLock();
+  if(!l.tryLock(300))return null;
+  try{
+   seed=props().getProperty('bankSeed23');
+   if(!seed){
+    seed=Utilities.getUuid()+Utilities.getUuid()+Utilities.getUuid();
+    props().setProperty('bankSeed23',seed)
+   }
+  }finally{l.releaseLock()}
+ }
+ const context=JSON.stringify(['bank-v23',tag,a.u.sub,request18_.device]);
+ const key=Utilities.base64Encode(Utilities.computeHmacSha256Signature(context,seed,Utilities.Charset.UTF_8));
+ return {tag,key}
+}
+function webp23_(b){
+ const at=(i,s)=>Array.from(s).every((ch,j)=>(b[i+j]&255)===ch.charCodeAt(0));
+ return b.length>=20&&at(0,'RIFF')&&at(8,'WEBP')&&at(12,'VP8')&&[32,76,88].includes(b[15]&255)
+}
+function preview23_(src){
+ if(typeof src!=='string'||src.length>46500||!/^data:image\/webp;base64,[A-Za-z0-9+/]+=*$/.test(src))return false;
+ try{return webp23_(Utilities.base64Decode(src.split(',')[1]))}catch(_){return false}
+}
+const small23_=(readOnly=false)=>tab('풀이미리보기23',['제출ID','작은그림'],readOnly);
+function thumbs23_(q,a,shareOK){
+ if(!Array.isArray(q.ids)||!q.ids.length||q.ids.length>10||!q.ids.every(k=>typeof k==='string'&&k.length<=180))return deny6();
+ const want=new Set(q.ids),result={ok:true,thumbs:[]};
+ const sh=small23_(true);
+ if(!sh||sh.getLastRow()<2)return result;
+ const data=notes23_(a),allowed=new Set();
+ for(const d of data)if(want.has(d[C.id])&&a.note(d))allowed.add(d[C.id]);
+ if(!a.teacher&&allowed.size<want.size)for(const r of shared23_(shareOK))if(want.has(r.id))allowed.add(r.id);
+ if(!allowed.size)return result;
+ const n=sh.getLastRow()-1,ids=sh.getRange(2,1,n,1).getValues();
+ for(let i=0;i<n;){
+  if(!allowed.has(ids[i][0])){i++;continue}
+  const from=i++;
+  while(i<n&&i-from<10&&allowed.has(ids[i][0]))i++;
+  for(const [id,src] of sh.getRange(2+from,1,i-from,2).getValues()){
+   if(allowed.has(id)&&typeof src==='string'&&src.startsWith('data:image/webp;base64,')){
+    result.thumbs.push([id,src]);allowed.delete(id)
+   }
+  }
+  if(!allowed.size)break
+ }
+ return result
 }

@@ -1751,7 +1751,7 @@ function vSet(){
  const head=`<div class="run"><span>학습지</span><span>${OWNER?'수업별 배부':'나의 공부방'}</span></div>
  <h1>학습지</h1><div class="tabs17" aria-label="학습지 구분">${tab(false,OWNER?'배부한 학습지':'선생님이 준 학습지',TASKS.length)}${tab(true,'내가 만든 학습지',mine.length+'문항')}</div>`;
  if(!mineTab)return head+`<div class="devices17"><span>${OWNER?'배부한 과제와 같은 목록입니다. <a href="#tasks">진도 확인 및 관리 →</a>':'승인된 수업의 과제가 여기에 자동으로 도착해요.'}</span><button type="button" class="lnk" id="refresh17">새로고침</button></div>
- ${TASKS.length?'<div class="tasks">'+TASKS.map(t=>OWNER?`<article class="task"><h3><span>${esc(t.title)}</span><small>${dday(t.due)}</small></h3><p class="area">${esc(t.roomTitle||t.target)} · ${t.ps.length}문항</p><a href="#sheet-${encodeURIComponent(t.id)}">학습지 열기 →</a></article>`:taskCardS(t)).join('')+'</div>':'<div class="empty">'+(OWNER?'아직 배부한 학습지가 없습니다. <a href="#set-my">학습지 만들기 →</a>':'아직 받은 학습지가 없어요. 선생님이 내 수업에 배부하면 여기에 표시돼요.')+'</div>'}`;
+ ${TASKS.length?'<div class="tasks">'+TASKS.map(t=>brokenTask(t)?brokenCard(t):OWNER?`<article class="task"><h3><span>${esc(t.title)}</span><small>${dday(t.due)}</small></h3><p class="area">${esc(t.roomTitle||t.target)} · ${t.ps.length}문항</p><a href="#sheet-${encodeURIComponent(t.id)}">학습지 열기 →</a></article>`:taskCardS(t)).join('')+'</div>':'<div class="empty">'+(OWNER?'아직 배부한 학습지가 없습니다. <a href="#set-my">학습지 만들기 →</a>':'아직 받은 학습지가 없어요. 선생님이 내 수업에 배부하면 여기에 표시돼요.')+'</div>'}`;
  if(!mine.length)return head+`<div class="empty">문항 아래 ‘학습지에 담기’를 누르면 여기에 순서대로 모여요.${OWNER?' 문항을 담은 뒤 수업을 골라 배부하세요.':''}<p><a href="#home">테마에서 문제 고르기 →</a></p></div>`;
  const rs=ROOMS.filter(r=>!r.paused);
  const form=!OWNER?'':!rs.length?'<p>배부하려면 먼저 수업을 개설하세요.</p>':mine.length>100?'<p>한 번에 100문항까지 배부할 수 있어요. 문항 수를 줄여 주세요.</p>':
@@ -1764,10 +1764,21 @@ function vSet(){
   <div class="side"><h3>담은 순서</h3><ul class="with">${mine.map((i,k)=>`<li><i>${k+1}</i>${esc(label(P[i]))}<em><button data-mv="${k}:-1" type="button" aria-label="앞으로">▲</button> <button data-mv="${k}:1" type="button" aria-label="뒤로">▼</button></em></li>`).join('')}</ul></div></section>
   <div class="sheet">${mine.map((i,k)=>block(i,k+1)).join('')}</div>`;
 }
+function brokenTask(t){
+ return t.broken || !Array.isArray(t.ps) || !t.ps.length || t.ps.some(i=>!Number.isSafeInteger(i)||i<0);
+}
+function taskWarning(t){
+ return OWNER?'저장 오류로 문항이 깨졌어요. 삭제 후 다시 배부하세요':'저장 오류로 문항이 깨졌어요. 선생님께 다시 배부해 달라고 요청하세요.';
+}
+function brokenCard(t){
+ return `<article class="task"><h3>${esc(t.title)}</h3><p class="area">${esc(t.roomTitle||t.target||'')} ${esc(t.due||'')} ${esc(t.memo||'')}</p><p role="alert">${taskWarning(t)}</p>${OWNER?'<button class="lnk" data-tdel="'+esc(t.id)+'" type="button">삭제</button>':''}</article>`;
+}
 function given17(id){
  const t=TASKS.find(t=>t.id===id);
  const back=`<a href="#set-inbox">← ${OWNER?'배부한 학습지':'선생님이 준 학습지'}</a>`;
- if(!t||!t.ps?.length||t.ps.some(i=>!P[i]))return back+'<div class="empty">이 학습지를 열 수 없어요. 수업과 배부 목록을 확인하세요.</div>';
+ if(!t)return back+'<div class="empty">배부 목록에 없는 학습지예요. 수업 참여 권한과 배부 대상을 확인하세요.</div>';
+ if(brokenTask(t))return back+'<div class="empty">'+taskWarning(t)+'</div>';
+ if(t.ps.some(i=>!P[i]))return back+'<div class="empty">문항 목록에서 일부 문항을 찾지 못했어요. 문항을 다시 확인해 주세요.</div>';
  return `<div class="run">${back}<span>${t.ps.length}문항</span></div><h1>${esc(t.title)}</h1>
  <div class="devices17"><b>${esc(t.roomTitle||t.target||'수업 과제')}</b><span>${t.due?'마감 '+esc(t.due):'기한 없음'}</span></div>
  ${t.memo?'<p>'+esc(t.memo)+'</p>':''}<div class="sheet">${t.ps.map((i,k)=>block(i,k+1)).join('')}</div>`
@@ -1801,7 +1812,7 @@ document.addEventListener('submit',async e=>{
   if(!TASKS.some(t=>t.id===id))TASKS.unshift({id,title,due,memo,ps,room,roomTitle:ROOMS.find(r=>r.id===room)?.title});
   LOG=null;navBadge();toast('수업에 배부했어요. 과제에서 진도를 확인하세요.');
   if(view==='set')location.hash='set-inbox'
- }catch{toast('배부 결과를 확인하지 못했어요. 다시 보내기 전에 배부 목록을 확인하세요.')}
+ }catch(e){toast(e?.code==='save_failed'?'배부가 저장되지 않았어요':'배부 결과를 확인하지 못했어요. 다시 보내기 전에 배부 목록을 확인하세요.')}
  finally{sending17=btn.disabled=false}
 });
 
@@ -2448,7 +2459,7 @@ async function history10(k,compare=false,idx,archive=0){
 const newCm=()=>OWNER||!NOTES?0:NOTES.filter(unread10).length;
 function navBadge(){counts();const nw=NOTES?(OWNER?NOTES.filter(n=>!n.seen||pending10(n)).length:newCm()):0;document.querySelectorAll('[data-notes-nav]').forEach(a=>a.innerHTML='풀이노트'+(nw?`<span class="nb">${nw}</span>`:''));
   if(!GMODE)return;accountBar();const nt=$('#navtask'),ns=$('#navstat');nt.hidden=!(gLive()&&(OWNER||TASKS.length));ns.hidden=!(gLive()&&OWNER);
-  const left=OWNER?0:TASKS.filter(t=>{const g=taskProg(t);return g.done<g.n&&!(t.due&&dleft(t.due)<0)}).length;nt.innerHTML='과제'+(left?`<span class="nb">${left}</span>`:'')}
+  const left=OWNER?0:TASKS.filter(t=>{if(brokenTask(t))return false;const g=taskProg(t);return g.done<g.n&&!(t.due&&dleft(t.due)<0)}).length;nt.innerHTML='과제'+(left?`<span class="nb">${left}</span>`:'')}
 function groupStu(){const m=new Map();for(const n of NOTES){let s=m.get(n.email);if(!s){s={email:n.email,name:n.name,g:n.g,c:n.c,n:n.n,items:[],nw:0};m.set(n.email,s)}s.items.push(n);if(!n.seen)s.nw++}return [...m.values()]}
 const stuLab=s=>(s.g?`${s.g}학년 `:'')+(s.c?`${s.c}반 `:'')+(s.n?`${s.n}번 `:'')+(s.name||'');
 const when=t=>new Date(t).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'});
@@ -3332,7 +3343,7 @@ function stuBox(){if(!GMODE)return '';
 function stuLine(){if(!GMODE||!gLive()||OWNER)return '';const s=stuGet();if(!stuOk(s))return '';return `<span class="area">${esc(stuLab(s))} · <button class="lnk" id="hedit" type="button" style="min-height:0;padding:0">정보 고치기</button></span>`}
 
 /* 학생: 과제 카드 */
-function taskCardS(t){const g=taskProg(t),late=t.due&&dleft(t.due)<0;
+function taskCardS(t){if(brokenTask(t))return brokenCard(t);const g=taskProg(t),late=t.due&&dleft(t.due)<0;
   return `<article class="task${late?' late':''}"><h3><span>${t.room?esc(t.roomTitle)+' · ':''}${esc(t.title)}</span><small>${dday(t.due)}</small></h3>
   ${t.memo?`<div class="area">${esc(t.memo)}</div>`:''}<div class="row" style="flex-wrap:nowrap">${pbar(g.done,g.n)}<span class="area" style="white-space:nowrap">${g.done}/${g.n} · 맞힘 ${g.ok}</span></div>
   <div class="row"><a class="btn${g.done<g.n?'':' g'}" style="display:inline-flex;align-items:center;text-decoration:none" href="#sheet-${encodeURIComponent(t.id)}">${g.done?g.done<g.n?'이어 풀기':'다시 보기':'풀기'}</a>${t.due?`<span class="area">마감 ${t.due.slice(5).replace('-','/')}</span>`:''}</div></article>`}
@@ -3372,6 +3383,7 @@ function vTasks(){const head=`<div class="run"><span>과제</span><span>${TASKS.
   <label>배점<select id="tpt"><option value="">전체</option><option value="3">3점</option><option value="4">4점</option></select></label></div>
   <div class="row"><label style="flex:1 1 240px">안내 메모 (선택)<input id="tmemo" placeholder="예: 풀이노트도 꼭 제출하기"></label><button class="btn" id="tsave" type="button">과제 내기</button></div></section>`;
   const list=TASKS.map(t=>{
+    if(brokenTask(t))return brokenCard(t);
     const students=t.room?(ROOMS.find(r=>r.id===t.room)?.members||[]).filter(m=>m.at):R;
     const progress=t.room?new Map():done;
     if(t.room)LOG.forEach(r=>{if(!r[10]?.includes(t.room))return;const e=r[1],p=r[6];if(!progress.has(e))progress.set(e,new Map());const m=progress.get(e);m.set(p,Math.max(m.get(p)||0,r[8]))});
@@ -3430,7 +3442,7 @@ window.v4Click=function(t,e){
     if(src==='set')ps=mine.slice();else{const c=$('#tcode').value.trim().toUpperCase(),n=Math.max(1,Math.min(30,+$('#tcount').value||5)),pt=$('#tpt').value;if(!TM[c])return toast('테마 코드를 확인해 주세요 (예: E08)');
       ps=TM[c].main.concat(TM[c].all.filter(i=>!TM[c].main.includes(i))).filter(i=>related20(c,P[i])&&(c[0]!=='X'||isNow20(P[i].course20))&&(!pt||String(P[i].pt)===pt)).sort((a,b)=>P[b].y-P[a].y).slice(0,n)}
     if(!title||!target)return toast('제목과 대상을 적어 주세요');if(!ps.length)return toast('과제에 넣을 문항이 없어요');if(ps.length>100)return toast('한 번에 100문항까지 배부할 수 있어요.');
-    t.disabled=true;gcall({act:'task_save',room,title,target,ps,due:$('#tdue').value,memo:$('#tmemo').value.trim()}).then(()=>{toast('과제를 냈어요');return loadLog(true)}).then(()=>route(true)).catch(e=>{t.disabled=false;toast(e?.code==='unknown_act'?'Apps Script를 v4로 다시 배포해야 해요':'과제를 저장하지 못했어요')});return true}
+    t.disabled=true;gcall({act:'task_save',room,title,target,ps,due:$('#tdue').value,memo:$('#tmemo').value.trim()}).then(()=>{toast('과제를 냈어요');return loadLog(true)}).then(()=>route(true)).catch(e=>{t.disabled=false;toast(e?.code==='save_failed'?'배부가 저장되지 않았어요':e?.code==='unknown_act'?'Apps Script를 v4로 다시 배포해야 해요':'과제를 저장하지 못했어요')});return true}
   if(t.dataset.tdel){if(!t.dataset.ok){t.dataset.ok=1;t.textContent='한 번 더 누르면 삭제';t.classList.add('warn');return true}
     gcall({act:'task_del',id:t.dataset.tdel}).then(()=>{TASKS=TASKS.filter(x=>x.id!==t.dataset.tdel);toast('삭제했어요');route(true)}).catch(()=>toast('삭제하지 못했어요'));return true}
   if(t.dataset.tset){const x=TASKS.find(y=>y.id===t.dataset.tset);if(x){mine=x.ps.slice();save();location.hash='set-my'}return true}
