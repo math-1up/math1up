@@ -1,0 +1,11 @@
+{
+  "name": "math1up",
+  "private": true,
+  "scripts": {
+    "build": "node build.cjs",
+    "test": "node build.cjs --check && node --test tests/*.test.cjs"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.12"
+  }
+}

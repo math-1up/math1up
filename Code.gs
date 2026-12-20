@@ -363,6 +363,26 @@ function data18_(){
  if(!request18_.data)request18_.data=sheet().getDataRange().getValues();
  return request18_.data
 }
+// Unknown actions keep the lock. Only empty, read-only sync requests may skip it.
+function needsWriteLock_(q) {
+  const reads = [
+    'thumbs23',
+    'start16',
+    'catalog15',
+    'variants15',
+    'sprites15',
+    'access15',
+    'boot',
+    'log',
+    'tasks',
+    'notes',
+    'shared',
+    'img',
+    'coach9',
+    'conversation10',
+  ];
+  return !readSync23_(q) && !reads.includes(q.act);
+}
 function doPost(e){
  request18_={};
  let q;
@@ -376,7 +396,7 @@ function doPost(e){
   if(!u)return out({ok:false,err:'login'});
   if(signed){q=session.q;request18_.device=session.id}
   const enroll=!signed&&q.act==='start16'&&q.enroll17;
-  const write=!readSync23_(q)&&!['thumbs23','start16','catalog15','variants15','sprites15','access15','boot','log','tasks','notes','shared','img','coach9','conversation10'].includes(q.act);
+  const write = needsWriteLock_(q);
   if(write){
    lock.waitLock(20000);
    if(signed&&props().getProperty('device17:'+session.id)!==session.raw)return out({ok:false,err:'login'});
@@ -666,35 +686,69 @@ function taskQuestions_(value) {
   return ps.every(Number.isSafeInteger) ? ps : [];
 }
 function tasks(stu) {
-  const sh = tab('과제', TASKH), last = sh.getLastRow();
+  const sh = tab('과제', TASKH),
+    last = sh.getLastRow();
   if (last < 2) return [];
-  return sh.getRange(2, 1, last - 1, TASKH.length).getValues().filter(d => d[0] && (!stu || hit(taskText_(d[3]), stu))).map(d => {
-    const ps = taskQuestions_(d[4]);
-    return {
-    room:String(d[7]||''), id: String(d[0]), at: new Date(d[1]).getTime(), title: d[2], target: taskText_(d[3]), ps, broken: typeof d[4] === 'number' || !ps.length,
-    due: d[5] ? Utilities.formatDate(new Date(d[5]), Session.getScriptTimeZone(), 'yyyy-MM-dd') : '', memo: d[6] }; }).sort((a, b) => b.at - a.at);
+  return sh
+    .getRange(2, 1, last - 1, TASKH.length)
+    .getValues()
+    .filter((d) => d[0] && (!stu || hit(taskText_(d[3]), stu)))
+    .map((d) => {
+      const ps = taskQuestions_(d[4]);
+      return {
+        room: String(d[7] || ''),
+        id: String(d[0]),
+        at: new Date(d[1]).getTime(),
+        title: d[2],
+        target: taskText_(d[3]),
+        ps,
+        broken: typeof d[4] === 'number' || !ps.length,
+        due: d[5] ? Utilities.formatDate(new Date(d[5]), Session.getScriptTimeZone(), 'yyyy-MM-dd') : '',
+        memo: d[6],
+      };
+    })
+    .sort((a, b) => b.at - a.at);
 }
 function taskSave(q) {
-  const sh = tab('과제', TASKH), title = String(q.title || '').slice(0, 80).trim(), target = String(q.target || '').slice(0, 200).trim();
-  const ps = Array.isArray(q.ps) ? q.ps.filter(x => Number.isSafeInteger(x) && x >= 0) : [];
-  const limit=Number(props18_().m15_ready||6418);
-  if(ps.length>100||ps.some(x=>x>=limit))return {ok:false,err:'bad_task'};
+  const sh = tab('과제', TASKH),
+    title = String(q.title || '')
+      .slice(0, 80)
+      .trim(),
+    target = String(q.target || '')
+      .slice(0, 200)
+      .trim();
+  const ps = Array.isArray(q.ps) ? q.ps.filter((x) => Number.isSafeInteger(x) && x >= 0) : [];
+  const limit = Number(props18_().m15_ready || 6418);
+  if (ps.length > 100 || ps.some((x) => x >= limit)) return { ok: false, err: 'bad_task' };
   if (!title || !target || !ps.length) return { ok: false, err: 'bad_task' };
   const due = /^\d{4}-\d{2}-\d{2}$/.test(String(q.due || '')) ? new Date(q.due + 'T23:59:00') : '';
   const id = Utilities.getUuid();
-  const row = [id,new Date(),text6(title),"'"+text6(target),"'"+ps.join(','),due,text6(q.memo).slice(0,300),q.room];
-  const r = sh.getLastRow()+1;
-  if (r > sh.getMaxRows()) sh.insertRowsAfter(r-1,1);
-  const cells = sh.getRange(r,4,1,2);
+  const row = [
+    id,
+    new Date(),
+    text6(title),
+    "'" + text6(target),
+    "'" + ps.join(','),
+    due,
+    text6(q.memo).slice(0, 300),
+    q.room,
+  ];
+  const r = sh.getLastRow() + 1;
+  if (r > sh.getMaxRows()) sh.insertRowsAfter(r - 1, 1);
+  const cells = sh.getRange(r, 4, 1, 2);
   cells.setNumberFormat('@');
-  sh.getRange(r,1,1,row.length).setValues([row]);
+  sh.getRange(r, 1, 1, row.length).setValues([row]);
   SpreadsheetApp.flush();
-  const [storedTarget,storedQuestions] = cells.getValues()[0];
+  const [storedTarget, storedQuestions] = cells.getValues()[0];
   const saved = taskQuestions_(storedQuestions);
-  if (taskText_(storedTarget) !== text6(target) || saved.length !== ps.length || saved.some((p,i)=>p!==ps[i])) {
+  if (
+    taskText_(storedTarget) !== text6(target) ||
+    saved.length !== ps.length ||
+    saved.some((p, i) => p !== ps[i])
+  ) {
     // Never leave a failed assignment visible or remove another writer's row.
-    if (sh.getRange(r,1).getValue() === id) sh.getRange(r,1,1,row.length).clearContent();
-    return {ok:false,err:'save_failed'};
+    if (sh.getRange(r, 1).getValue() === id) sh.getRange(r, 1, 1, row.length).clearContent();
+    return { ok: false, err: 'save_failed' };
   }
   return { ok: true, id: id };
 }
