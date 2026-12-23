@@ -259,7 +259,9 @@ async function snapshot(page) {
   });
 }
 async function play(browser, root, data, script) {
-  const { server, room, task } = seed(data);
+  // A build folder with its own Code.gs is tested against that server.
+  const own = root + '/Code.gs',
+    { server, room, task } = seed(data, fs.existsSync(own) ? { source: own } : {});
   const calls = [],
     errors = [],
     trace = [];

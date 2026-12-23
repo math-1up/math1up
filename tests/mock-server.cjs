@@ -22,6 +22,8 @@ module.exports = function createServer({
     files = new Map(),
     folder = new Map(),
     cache = new Map(),
+    folders = new Map(),
+    hooks = {}, // hooks.lock runs while a request waits for the lock
     count = { locks: 0, lookups: 0, driveInLock: 0 };
   let holding = false,
     serial = 0;
@@ -135,6 +137,31 @@ module.exports = function createServer({
       }),
     createFile: (name, text) => drive(() => folder.set(name, makeFile(text))),
   };
+  function makeFolder(name) {
+    const children = [],
+      list = (items) => () =>
+        drive(() => {
+          const left = items();
+          return { hasNext: () => left.length > 0, next: () => left.shift() };
+        });
+    const self = {
+      name,
+      children,
+      getId: () => name,
+      getName: () => self.name,
+      setName: (v) => (self.name = v),
+      getFolders: list(() => [...children]),
+      getFoldersByName: (v) => list(() => children.filter((c) => c.name === v))(),
+      createFolder: (v) =>
+        drive(() => {
+          children.push(makeFolder(v));
+          return children.at(-1);
+        }),
+      createFile: (b) => drive(() => makeFile(b.bytes, b.type)),
+    };
+    return self;
+  }
+  folders.set('root', makeFolder('root'));
   const propertyService = {
     getProperty: (k) => props[k] ?? null,
     setProperty: (k, v) => (props[k] = v),
@@ -152,6 +179,9 @@ module.exports = function createServer({
   const getScriptLock = () => {
     let mine = false;
     const take = () => {
+      const meanwhile = hooks.lock;
+      hooks.lock = null;
+      meanwhile?.();
       count.locks++;
       return (mine = holding = true);
     };
@@ -170,7 +200,7 @@ module.exports = function createServer({
     PropertiesService: { getScriptProperties: () => propertyService },
     CacheService: { getScriptCache: () => cacheService },
     LockService: { getScriptLock, getUserLock: getScriptLock },
-    DriveApp: { getFileById: (k) => files.get(k), getFolderById: () => studyFolder },
+    DriveApp: { getFileById: (k) => files.get(k), getFolderById: (k) => folders.get(k) || studyFolder },
     Utilities: {
       getUuid: uuid,
       Charset: { UTF_8: 'utf8' },
@@ -204,12 +234,12 @@ module.exports = function createServer({
     tab: (name, head, readOnly) => (readOnly && !sheets[name] ? null : sheet((sheets[name] ??= [[...head]]))),
     out: (x) => x,
     verify: (token) => (users[token] ? { trusted: true, name: users[token].email, ...users[token] } : null),
-    studentFolder: () => ({ createFile: (b) => drive(() => makeFile(b.bytes, b.type)) }),
   });
 
   const zip = zlib.gzipSync(JSON.stringify(catalog)).toString('base64');
   Object.assign(props, {
     STUDY_V5: 'test',
+    ROOT: 'root',
     m15_ready: '6418',
     m15_catalog: 'cat',
     m16_archive: JSON.stringify({
@@ -232,5 +262,5 @@ module.exports = function createServer({
   const run = (sub, act, more = {}) =>
     ctx.handle6({ sub, email: sub + '@example.com', trusted: true }, { act, ...more });
   const post = (body) => ctx.doPost({ postData: { contents: body } });
-  return { ctx, props, sheets, notes, files, count, id, sign, run, post, zip, strips };
+  return { ctx, props, sheets, notes, files, folders, hooks, count, id, sign, run, post, zip, strips };
 };
