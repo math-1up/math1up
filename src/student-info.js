@@ -1,6 +1,8 @@
+import { boot } from './boot.js';
 import { online } from './config.js';
-import { esc } from './dom.js';
+import { $, esc, toast } from './dom.js';
 import { filters } from './filters.js';
+import { route } from './router.js';
 import { isLoggedIn } from './session.js';
 import { state } from './state.js';
 import { store } from './store.js';
@@ -12,6 +14,7 @@ export function studentInfo() {
 }
 export const studentLabel = (s) =>
   (s.g ? `${s.g}학년 ` : '') + (s.c ? `${s.c}반 ` : '') + (s.n ? `${s.n}번 ` : '') + (s.name || '');
+export const classKey = (s) => `${s.g || 0}-${s.c || 0}`;
 export const formatTime = (t) =>
   new Date(t).toLocaleString('ko-KR', {
     month: 'numeric',
@@ -54,4 +57,27 @@ export function studentLine() {
   const s = studentInfo();
   if (!hasStudentInfo(s)) return '';
   return `<span class="area">${esc(studentLabel(s))} · <button class="lnk" id="hedit" type="button" style="min-height:0;padding:0">정보 고치기</button></span>`;
+}
+export function saveStudentInfo() {
+  const s = {
+    g: $('#hg').value,
+    c: $('#hc').value.replace(/\D/g, ''),
+    n: $('#hn').value.replace(/\D/g, ''),
+    name: $('#hname').value.trim(),
+  };
+  if (!studyProfile(s)) return toast('학년 1~3, 반 1~40, 번호 1~99와 이름을 확인하세요');
+  store.set('stu', s);
+  store.set('name', s.name);
+  filters.edit = false;
+  toast('저장했어요');
+  state.verifiedProfile = '';
+  state.tasks = [];
+  state.sharedSolutions = [];
+  route(true);
+  boot();
+}
+export function editStudentInfo() {
+  filters.edit = true;
+  if (state.view === 'report') location.hash = 'home';
+  else route(true);
 }

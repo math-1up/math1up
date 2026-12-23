@@ -5,8 +5,8 @@ import { $, esc } from './dom.js';
 import { problemLabel } from './exam-labels.js';
 import { leaveNote } from './notes.js';
 import { problemCard, problemImage } from './problems.js';
-import { similarProblems } from './similar-problems.js';
 import { route } from './router.js';
+import { similarProblems } from './similar-problems.js';
 import { state } from './state.js';
 import { paintDesk } from './teacher-desk.js';
 

@@ -11,8 +11,8 @@ import { filters } from './filters.js';
 import { answerTimer } from './grading-queue.js';
 import { updateAccountBar, updateNav } from './nav.js';
 import { clearNoteImages } from './note-images.js';
-import { paper } from './paper.js';
 import { saveDraft } from './paper-edit.js';
+import { paper } from './paper.js';
 import { closeReceipt } from './receipt.js';
 import { isLoggedIn, renderLoginButtons } from './session.js';
 import { state } from './state.js';
@@ -31,6 +31,19 @@ export function canStudy() {
     state.roomsLoaded &&
     (state.isTeacher || state.rooms.some((r) => r.active === true && !r.paused))
   );
+}
+// Clears the questions and the role this browser was given. The next boot asks the server again.
+export function closeAccess(signOut = false) {
+  lock();
+  state.roomsLoaded = false;
+  state.isTeacher = state.isAdmin = false;
+  state.rooms = [];
+  if (signOut) state.session = null;
+}
+export function reopenAccess() {
+  closeAccess();
+  if (!state.booting) boot();
+  showEntrance();
 }
 export function lock() {
   resetAlerts();
@@ -157,12 +170,7 @@ export async function checkAccess(force = false) {
       j.admin !== state.isAdmin ||
       (j.rooms && roomSignature(j.rooms) !== roomSignature(state.rooms))
     ) {
-      lock();
-      state.roomsLoaded = false;
-      state.isTeacher = state.isAdmin = false;
-      state.rooms = [];
-      boot();
-      showEntrance();
+      reopenAccess();
     } else if (state.allowed) {
       receiveAlerts(j);
       if ((j.rev17 || '') !== state.tasksRevision) await refreshTasks();
@@ -172,12 +180,7 @@ export async function checkAccess(force = false) {
       session === state.session &&
       (!isLoggedIn() || e?.code === 'login' || Date.now() - state.accessCheckedAt > 150000)
     ) {
-      lock();
-      state.roomsLoaded = false;
-      state.isTeacher = state.isAdmin = false;
-      state.rooms = [];
-      boot();
-      showEntrance();
+      reopenAccess();
     }
   } finally {
     state.checkingAccess = false;
@@ -193,27 +196,14 @@ export function initAccess() {
   addEventListener('pageshow', (e) => {
     if (!online || !e.persisted) return;
     if (state.session?.id17 && savedDevice()?.id17 !== state.session.id17) {
-      lock();
-      state.session = null;
-      state.roomsLoaded = false;
-      state.isTeacher = state.isAdmin = false;
-      state.rooms = [];
+      closeAccess(true);
       showEntrance();
       return;
     }
     if (isLoggedIn()) {
-      lock();
-      state.roomsLoaded = false;
-      state.isTeacher = state.isAdmin = false;
-      state.rooms = [];
-      boot();
-      showEntrance();
+      reopenAccess();
     } else {
-      lock();
-      state.session = null;
-      state.roomsLoaded = false;
-      state.isTeacher = state.isAdmin = false;
-      state.rooms = [];
+      closeAccess(true);
       showEntrance();
     }
   });

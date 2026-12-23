@@ -887,12 +887,6 @@ h1 {
   text-align: center;
   vertical-align: 1px;
 }
-.nlay {
-  display: grid;
-  grid-template-columns: minmax(250px, 330px) minmax(0, 1fr);
-  gap: 20px 32px;
-  padding-top: 14px;
-}
 .roster {
   align-self: start;
   position: sticky;
@@ -1031,15 +1025,9 @@ h1 {
   font-weight: 700;
 }
 @media (max-width: 900px) {
-  .nlay {
-    grid-template-columns: minmax(0, 1fr);
-  }
   .roster {
     position: static;
     max-height: none;
-  }
-  .nlay.sel .roster {
-    order: 2;
   }
 }
 .pfoot {
@@ -1054,35 +1042,6 @@ h1 {
   font-size: 13px;
   color: var(--mute);
   margin-right: auto;
-}
-.nlist {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 14px;
-}
-.nlist th {
-  text-align: left;
-  font:
-    700 13px "Noto Serif KR",
-    serif;
-  border-bottom: 2px solid var(--ink);
-  padding: 6px 8px;
-}
-.nlist td {
-  border-bottom: 1px solid var(--rule);
-  padding: 8px;
-  vertical-align: top;
-}
-.nlist canvas {
-  width: 150px;
-  height: auto;
-  border: 1px solid var(--rule);
-  background: #fff;
-  cursor: zoom-in;
-}
-.nlist .ok {
-  color: var(--spot);
-  font-weight: 700;
 }
 .cm {
   width: 100%;
@@ -1851,7 +1810,6 @@ main {
 .pb:nth-child(2n),
 .cls,
 .task,
-.dash,
 .dlg .in,
 .frame {
   background: var(--surface);

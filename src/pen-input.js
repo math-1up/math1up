@@ -2,6 +2,16 @@ import { $, toast } from './dom.js';
 import { INK_COLORS } from './ink.js';
 import { selectTool } from './pad.js';
 import {
+  addPaper,
+  eraseAt,
+  insertSpace,
+  openGap,
+  paperChanged,
+  pushHistory,
+  snapToGap,
+  undoEdit,
+} from './paper-edit.js';
+import {
   buildMap,
   padCanvas,
   padMap,
@@ -15,16 +25,6 @@ import {
   strokeBounds,
   viewport,
 } from './paper.js';
-import {
-  addPaper,
-  eraseAt,
-  insertSpace,
-  openGap,
-  paperChanged,
-  pushHistory,
-  snapToGap,
-  undoEdit,
-} from './paper-edit.js';
 
 export function zoomAt(cx, cy, z) {
   const r = padCanvas.getBoundingClientRect(),

@@ -1,4 +1,4 @@
-import { lock, showEntrance } from './access.js';
+import { closeAccess, showEntrance } from './access.js';
 import { boot } from './boot.js';
 import { online } from './config.js';
 import { $, toast } from './dom.js';
@@ -73,21 +73,8 @@ export function initNav() {
     updateAccountBar();
     const expire = () => {
       if (!isLoggedIn() && state.session) {
-        lock();
+        closeAccess(true);
         sessionStorage.removeItem('gb.gt');
-        state.session = null;
-        state.roomsLoaded = false;
-        state.isAdmin = false;
-        state.isTeacher = false;
-        state.roster = null;
-        state.rooms = [];
-        state.answerLog = null;
-        state.notes = null;
-        state.tasks = [];
-        state.sharedSolutions = [];
-
-        $('#dlg').classList.remove('on');
-        $('#dlgin').textContent = '';
         updateNav();
         updateAccountBar();
         showEntrance();

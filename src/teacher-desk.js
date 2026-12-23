@@ -5,7 +5,7 @@ import { filters } from './filters.js';
 import { hasQuestion, noteRounds, readReceipt } from './note-status.js';
 import { markSeen } from './notes.js';
 import { state } from './state.js';
-import { studentLabel } from './student-info.js';
+import { classKey, studentLabel } from './student-info.js';
 
 function groupByStudent() {
   const m = new Map();
@@ -35,7 +35,6 @@ const DESK_FILTERS = [
   ['done', '해결 완료', (n) => n.status === 'done'],
 ];
 const studentName = (s) => s.name || s.email || '이름 미입력';
-const classOf = (s) => (s.g || 0) + '-' + (s.c || 0);
 const classLabel = (s) => (s.g && s.c ? s.g + '학년 ' + s.c + '반' : '학반 미입력');
 const bySeat = (a, b) =>
   (a.g || 0) - (b.g || 0) ||
@@ -60,7 +59,7 @@ export const resetDesk = () => {
 };
 export function deskView() {
   const students = groupByStudent().sort(bySeat);
-  const classes = new Map(students.map((s) => [classOf(s), classLabel(s)]));
+  const classes = new Map(students.map((s) => [classKey(s), classLabel(s)]));
   if (!classes.has(desk.scope)) desk.scope = '';
   const options = [['', '전체 학반'], ...classes]
     .map(([v, l]) => `<option value="${v}"${desk.scope === v ? ' selected' : ''}>${l}</option>`)
@@ -83,7 +82,7 @@ function studentList(students = groupByStudent().sort(bySeat)) {
   const term = desk.search.replace(/\s/g, '').toLowerCase();
   deskStudents = students.filter(
     (s) =>
-      (!desk.scope || desk.scope === classOf(s)) &&
+      (!desk.scope || desk.scope === classKey(s)) &&
       (!term ||
         [studentName(s), s.n + '번', studentLabel(s), [s.g, s.c, s.n].join('-')].some((v) =>
           v.replace(/\s/g, '').toLowerCase().includes(term),
@@ -93,7 +92,7 @@ function studentList(students = groupByStudent().sort(bySeat)) {
   let last = '',
     html = `<button type="button" class="person19 all19" data-person19="all" aria-pressed="${!filters.stu}">전체 학생 <span>${deskStudents.length}명</span></button>`;
   for (const [idx, s] of deskStudents.entries()) {
-    const c = classOf(s);
+    const c = classKey(s);
     if (last !== c) {
       html += `<h3>${classLabel(s)}</h3>`;
       last = c;

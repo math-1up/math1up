@@ -1,12 +1,19 @@
-import { similarProblems } from './similar-problems.js';
 import { canStudy } from './access.js';
 import { conceptHtml } from './concepts.js';
 import { courseChip } from './curriculum.js';
 import { esc, toast } from './dom.js';
-import { CIRCLED, isMultipleChoice, LEVEL_NAMES, problemLabel, problemLevel } from './exam-labels.js';
+import {
+  CIRCLED,
+  isCorrect,
+  isMultipleChoice,
+  LEVEL_NAMES,
+  problemLabel,
+  problemLevel,
+} from './exam-labels.js';
 import { queueAnswer } from './grading-queue.js';
 import { saveRecords } from './records.js';
 import { redrawProblem } from './router.js';
+import { similarProblems } from './similar-problems.js';
 import { state } from './state.js';
 import { store } from './store.js';
 
@@ -53,8 +60,7 @@ export function gradeProblem(i, v) {
   v = String(v).trim();
   if (!v || !p.a) return;
   if (!isMultipleChoice(p) && !/^[0-9]{1,3}$/.test(v)) return toast('0~999 사이 정수를 입력하세요');
-  const ok =
-      p.a === '전원정답' ? CIRCLED.includes(v) : isMultipleChoice(p) ? v === p.a : Number(v) === Number(p.a),
+  const ok = isCorrect(p, v),
     first = !state.attempts[i];
   state.attempts[i] = { r: v, ok, t: Date.now() };
   queueAnswer(i, v, ok, first);
@@ -81,4 +87,9 @@ export function progressOf(ids) {
     if (state.attempts[i].ok) o++;
   }
   return { d, o };
+}
+export function clearAnswer(i) {
+  delete state.attempts[i];
+  saveRecords();
+  redrawProblem(i);
 }

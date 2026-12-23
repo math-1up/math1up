@@ -3,7 +3,7 @@ import { callServer } from './api.js';
 import { boot } from './boot.js';
 import { online } from './config.js';
 import { $, esc, toast } from './dom.js';
-import { CIRCLED, isMultipleChoice } from './exam-labels.js';
+import { isCorrect } from './exam-labels.js';
 import { filters } from './filters.js';
 import { flushAnswers } from './grading-queue.js';
 import { updateCounts } from './records.js';
@@ -104,18 +104,7 @@ function applyRecords(events) {
     if (k[0] === 's') sv.push([i, v]);
     if (k[0] === 'w') wv.push(i);
     if (k[0] === 'a') {
-      const r = v[0],
-        a = state.problems[i].a;
-      next[i] = {
-        t,
-        r,
-        ok:
-          a === '전원정답'
-            ? CIRCLED.includes(r)
-            : isMultipleChoice(state.problems[i])
-              ? r === a
-              : Number(r) === Number(a),
-      };
+      next[i] = { t, r: v[0], ok: isCorrect(state.problems[i], v[0]) };
     }
   }
   sv.sort((a, b) => a[1] - b[1] || a[0] - b[0]);

@@ -1,6 +1,5 @@
-import { lock, showEntrance } from './access.js';
+import { closeAccess, reopenAccess, showEntrance } from './access.js';
 import { recoverStrip } from './bank-cache.js';
-import { boot } from './boot.js';
 import { config } from './config.js';
 import { createDeviceKey, deviceKey, signRequest } from './device-key.js';
 import { toast } from './dom.js';
@@ -140,19 +139,10 @@ export async function callServer(body, keep, cancel21) {
   } catch (e) {
     if (active === state.session && e?.code === 'login') {
       forgetSession(active);
-      lock();
-      state.roomsLoaded = false;
-      state.rooms = [];
-      state.isTeacher = state.isAdmin = false;
-      state.session = null;
+      closeAccess(true);
       showEntrance();
     } else if (active === state.session && state.allowed && e?.code === 'approval_required') {
-      lock();
-      state.roomsLoaded = false;
-      state.rooms = [];
-      state.isTeacher = state.isAdmin = false;
-      if (!state.booting) boot();
-      showEntrance();
+      reopenAccess();
     }
     throw e;
   } finally {

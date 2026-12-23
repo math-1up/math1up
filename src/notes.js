@@ -42,9 +42,8 @@ function noteCard(n, withWho) {
 }
 function notesContent(head) {
   if (state.isTeacher) return (state.notesFailed ? head : '') + deskView();
-  if (!state.isTeacher && state.sharedSolutions.length) {
+  if (state.sharedSolutions.length) {
     const sh = `<div class="dhead" style="margin-top:28px"><h2>선생님이 고른 모범 풀이</h2><span class="area">이름 없이 공유돼요</span></div><div class="ncards">${state.sharedSolutions.map((x) => `<article class="nc"><button class="th" data-sopen="${esc(x.id)}" type="button"><img data-simg="${esc(x.id)}" alt=""></button><div><b class="serif">${esc(x.label || '')}</b></div><div class="row"><a class="btn g" style="display:inline-flex;align-items:center;text-decoration:none" href="#p-${x.p}">문항 보기</a></div></article>`).join('')}</div>`;
-    head = head;
     const own = state.notes.length
       ? ownNotes(head)
       : head +
@@ -57,20 +56,15 @@ function ownNotes(head) {
   if (!state.notes.length)
     return (
       head +
-      `<div class="empty">${state.isTeacher ? '아직 제출된 풀이노트가 없어요. 학생이 문항 아래 ‘태블릿으로 풀기’에서 쓰고 제출하면 여기에 모여요.' : '제출한 풀이노트가 없어요. 문항 아래 ‘태블릿으로 풀기’로 풀고 제출해 보세요.'}</div>`
+      '<div class="empty">제출한 풀이노트가 없어요. 문항 아래 ‘태블릿으로 풀기’로 풀고 제출해 보세요.</div>'
     );
-  const tb = `<button class="btn g" id="grefresh" type="button">새로고침</button>`;
-  if (!state.isTeacher) {
-    const me = state.notes[0],
-      newc = unreadNoteCount();
-    return (
-      head +
-      `<div class="tools"><span>${esc(studentLabel(me))} · 제출 ${state.notes.length}문항${newc ? ` · 새 소식 ${newc}개` : ''}</span><span style="margin-left:auto">${tb}</span></div>
+  const newc = unreadNoteCount();
+  return (
+    head +
+    `<div class="tools"><span>${esc(studentLabel(state.notes[0]))} · 제출 ${state.notes.length}문항${newc ? ` · 새 소식 ${newc}개` : ''}</span><span style="margin-left:auto"><button class="btn g" id="grefresh" type="button">새로고침</button></span></div>
     <p class="area">다시 풀기는 빈 종이를 열어요. 제출한 풀이와 첨삭은 그대로 남습니다. 코칭 기록에서 회차별 질문과 답변을 확인하세요.</p>
     <div class="ncards">${state.notes.map((n) => noteCard(n)).join('')}</div>`
-    );
-  }
-  return head;
+  );
 }
 export async function markSeen(list) {
   const pending = list.filter((n) => !n.seen);

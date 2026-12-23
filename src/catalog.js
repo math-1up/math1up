@@ -1,7 +1,6 @@
-import { canStudy, lock, showEntrance } from './access.js';
+import { canStudy, reopenAccess, showEntrance } from './access.js';
 import { callServer } from './api.js';
 import { requestStart } from './bank-cache.js';
-import { boot } from './boot.js';
 import { roomSignature } from './classes.js';
 import { indexCurriculum, YEARS } from './curriculum.js';
 import { updateCounts } from './records.js';
@@ -46,12 +45,7 @@ async function fetchCatalog() {
       !j.rooms ||
       roomSignature(j.rooms) !== roomSignature(state.rooms)
     ) {
-      lock();
-      state.roomsLoaded = false;
-      state.isTeacher = state.isAdmin = false;
-      state.rooms = [];
-      boot();
-      showEntrance();
+      reopenAccess();
       throw Error('changed');
     }
     const data = await unpackCatalog(j);

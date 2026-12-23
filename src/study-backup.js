@@ -1,5 +1,5 @@
 import { $, toast } from './dom.js';
-import { CIRCLED, isMultipleChoice } from './exam-labels.js';
+import { isCorrect } from './exam-labels.js';
 import { saveRecords } from './records.js';
 import { route } from './router.js';
 import { state } from './state.js';
@@ -68,13 +68,7 @@ function restoreStudy(b) {
         t.t < 0
       )
         fail();
-      const ok = variant
-        ? t.ok
-        : state.problems[id].a === '전원정답'
-          ? CIRCLED.includes(t.r)
-          : isMultipleChoice(state.problems[id])
-            ? state.problems[id].a === t.r
-            : Number(state.problems[id].a) === Number(t.r);
+      const ok = variant ? t.ok : isCorrect(state.problems[id], t.r);
       if (!dest[id] || dest[id].t < t.t) dest[id] = { r: t.r, ok, t: t.t };
     }
   }

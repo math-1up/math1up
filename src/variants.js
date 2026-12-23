@@ -1,6 +1,7 @@
 import { canStudy } from './access.js';
 import { callServer } from './api.js';
 import { $, esc, toast } from './dom.js';
+import { CIRCLED } from './exam-labels.js';
 import { loadMath } from './math.js';
 import { route } from './router.js';
 import { state } from './state.js';
@@ -32,7 +33,6 @@ const renderTex = (t) =>
         return esc(x);
       }
     });
-const VARIANT_CHOICES = ['①', '②', '③', '④', '⑤'];
 export function variantsView() {
   const head = `<div class="run"><span>2028 수능 예시문항 · 평가목표 변형문제</span><span>대수 · 미적분Ⅰ · 확률과 통계</span></div><h1>2028 예시문항 변형문제</h1>`;
   if (!state.variants || !window.katex) {
@@ -62,7 +62,7 @@ export function variantsView() {
       <div class="qt">${renderTex(v.q)}</div>${v.fig ? `<div class="vfig">${v.fig}</div>` : ''}
       ${
         v.mc
-          ? `<div class="mc">${v.mc.map((c, k) => `<button type="button" data-vpick="${v.id}" data-v="${VARIANT_CHOICES[k]}" class="${t?.r === VARIANT_CHOICES[k] ? 'on' : ''}">${VARIANT_CHOICES[k]} ${renderTex(c)}</button>`).join('')}</div>`
+          ? `<div class="mc">${v.mc.map((c, k) => `<button type="button" data-vpick="${v.id}" data-v="${CIRCLED[k]}" class="${t?.r === CIRCLED[k] ? 'on' : ''}">${CIRCLED[k]} ${renderTex(c)}</button>`).join('')}</div>`
           : `<div class="row" style="max-width:320px"><input id="vin-${v.id}" inputmode="numeric" placeholder="답" value="${esc(t?.r || '')}"><button class="btn g" data-vchk="${v.id}" type="button">채점</button></div>`
       }
       ${t ? `<span class="res ${t.ok ? '' : 'no'}">${t.ok ? '○ 정답' : '／ 다시 생각해 보세요'}</span>` : ''}

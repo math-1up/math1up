@@ -1,11 +1,12 @@
 import { examFilter, inScope } from './curriculum.js';
 import { examGroup, examMonth, problemLevel } from './exam-labels.js';
+import { route } from './router.js';
 import { state } from './state.js';
+import { filterChanged } from './strips.js';
 
 export const filters = {
   grade: '',
   org: '',
-  who: '',
   sys: '',
   pt: '',
   main: false,
@@ -78,4 +79,14 @@ export function filterBar(n, extra = '') {
     ['easy', '쉬운'],
     ['hard', '어려운'],
   ])}<label><input type="checkbox" id="f-left"${filters.left ? ' checked' : ''}> 맞힌 문항 빼기</label><span class="n">${n}문항</span></div>`;
+}
+export function chooseFilter(key, value) {
+  if (['all', 'theme', 'home'].includes(state.view)) filterChanged();
+  filters[key] = value;
+  if (state.view === 'home' && ['exam', 'subj'].includes(key)) {
+    filters.grade = filters.org = filters.sys = filters.pt = '';
+    filters.main = filters.left = false;
+  }
+  state.shownCount = 20;
+  route(true);
 }

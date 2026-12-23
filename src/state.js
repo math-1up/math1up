@@ -1,6 +1,6 @@
 // Values that more than one feature changes. A value only one feature changes stays in that feature's file.
-import { store, initialSession } from './store.js';
 import { online } from './config.js';
+import { initialSession, store } from './store.js';
 
 export const state = {
   session: online ? initialSession() : null,

@@ -31,3 +31,9 @@ export const problemLabel = (p) =>
     .join(' ');
 export const problemLevel = (p) => LEVELS[p.lv] ?? 1;
 export const isMultipleChoice = (p) => p.a === '전원정답' || CIRCLED.includes(p.a);
+export const isCorrect = (p, answer) =>
+  p.a === '전원정답'
+    ? CIRCLED.includes(answer)
+    : isMultipleChoice(p)
+      ? answer === p.a
+      : Number(answer) === Number(p.a);

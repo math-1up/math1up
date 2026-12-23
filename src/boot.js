@@ -1,4 +1,4 @@
-import { canStudy, lock, showEntrance } from './access.js';
+import { canStudy, closeAccess, lock, showEntrance } from './access.js';
 import { receiveAlerts } from './alerts.js';
 import { callServer } from './api.js';
 import { requestStart } from './bank-cache.js';
@@ -122,27 +122,13 @@ export function boot() {
         state.historyFailed = true;
         return;
       }
-      lock();
-      state.roomsLoaded = false;
-      state.isTeacher = state.isAdmin = false;
-      state.rooms = [];
+      closeAccess(e?.code === 'login');
       state.bootError =
         e?.code === 'login'
           ? '로그인 시간이 만료됐어요. 다시 로그인해 주세요.'
           : '서버에 연결하지 못했어요. 연결을 확인해 주세요.';
       if (e?.code === 'login') {
-        state.session = null;
         sessionStorage.removeItem('gb.gt');
-        state.roomsLoaded = false;
-        state.isAdmin = false;
-        state.isTeacher = false;
-        state.rooms = [];
-        state.notes = null;
-        state.tasks = [];
-        state.answerLog = null;
-        state.roster = null;
-        state.sharedSolutions = [];
-
         renderLoginButtons();
       }
       setSyncStatus(state.bootError);

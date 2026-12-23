@@ -6,7 +6,8 @@ import { problemLabel } from './exam-labels.js';
 import { homeExtras } from './home.js';
 import { updateNav } from './nav.js';
 import { problemCard, progressOf } from './problems.js';
-import { route } from './router.js';
+import { saveRecords } from './records.js';
+import { redrawProblem, route } from './router.js';
 import { state } from './state.js';
 import { studentInfo } from './student-info.js';
 import { dueLabel, taskCard } from './tasks.js';
@@ -120,6 +121,34 @@ export function sharedSheetView(h) {
   return `<div class="run"><span>학습지</span><span>${ids.length}문항</span></div>
   <section class="score"><div><b>${ids.length}</b>문항</div><div><b>${s.d}</b>푼 문항</div><div><b class="s">${s.o}</b>맞힌 문항</div><div style="margin-left:auto"><button class="btn g" id="takeset" type="button">내 학습지로 가져오기</button></div></section>
   <div class="sheet">${ids.map((i, k) => problemCard(i, k + 1)).join('')}</div>`;
+}
+
+export function replaceWorksheet(ids) {
+  state.worksheet = ids;
+  saveRecords();
+  location.hash = 'set-my';
+}
+export function toggleInWorksheet(i) {
+  const k = state.worksheet.indexOf(i);
+  k < 0 ? state.worksheet.push(i) : state.worksheet.splice(k, 1);
+  saveRecords();
+  redrawProblem(i);
+  toast(k < 0 ? '학습지에 담았어요' : '학습지에서 뺐어요');
+  if (state.view === 'set') route(true);
+}
+export function moveInWorksheet(k, step) {
+  const list = state.worksheet,
+    j = k + step;
+  if (j < 0 || j >= list.length) return;
+  [list[k], list[j]] = [list[j], list[k]];
+  saveRecords();
+  route(true);
+}
+export function clearWorksheet() {
+  if (!confirm('내가 담은 문항을 비울까요? 배부한 학습지와 받은 학습지는 남습니다.')) return;
+  state.worksheet = [];
+  saveRecords();
+  route();
 }
 
 export function initWorksheets() {

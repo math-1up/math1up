@@ -23,7 +23,6 @@ export function knownStudents() {
   });
   return [...m.values()];
 }
-export const classKey = (s) => `${s.g || 0}-${s.c || 0}`;
 export function loadLog(force) {
   if (state.answerLog && !force && Date.now() - logLoadedAt < 60000) return Promise.resolve(state.answerLog);
   return callServer({ act: 'log' }).then((j) => {

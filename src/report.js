@@ -1,13 +1,44 @@
 import { conceptHtml } from './concepts.js';
 import { COURSES, themeAreas } from './curriculum-data.js';
-import { esc } from './dom.js';
+import { esc, toast } from './dom.js';
 import { state } from './state.js';
 import { progressBar } from './tasks.js';
+import { replaceWorksheet } from './worksheets.js';
 
-export function reportView() {
-  const ids = Object.keys(state.attempts)
+const solvedProblems = () =>
+  Object.keys(state.attempts)
     .map(Number)
     .filter((i) => state.problems[i]);
+function themeTotals(ids) {
+  const totals = new Map();
+  for (const i of ids)
+    for (const c of state.problems[i].th) {
+      const y = totals.get(c) || { n: 0, o: 0 };
+      y.n++;
+      if (state.attempts[i].ok) y.o++;
+      totals.set(c, y);
+    }
+  return totals;
+}
+const weakThemes = (totals) =>
+  [...totals.entries()]
+    .filter(([c, y]) => state.themeByCode[c] && y.n >= 2 && y.o / y.n < 0.7)
+    .sort((a, b) => a[1].o / a[1].n - b[1].o / b[1].n || b[1].n - a[1].n)
+    .slice(0, 5);
+export function weakThemeSheet() {
+  const picked = [];
+  for (const [c] of weakThemes(themeTotals(solvedProblems())))
+    picked.push(
+      ...state.themeByCode[c].main
+        .filter((i) => !state.attempts[i] && !picked.includes(i))
+        .sort((a, b) => state.problems[b].y - state.problems[a].y)
+        .slice(0, 3),
+    );
+  if (!picked.length) return toast('새로 풀 문항이 없어요');
+  replaceWorksheet(picked);
+}
+export function reportView() {
+  const ids = solvedProblems();
   const head = `<div class="run"><span>내 학습 리포트</span><span>내 채점 기록</span></div><h1>내 학습 리포트</h1>`;
   if (!ids.length)
     return (
@@ -16,21 +47,12 @@ export function reportView() {
     );
   const ok = ids.filter((i) => state.attempts[i].ok).length,
     wk = ids.filter((i) => state.attempts[i].t > Date.now() - 7 * 864e5).length;
-  const TS = new Map();
-  ids.forEach((i) =>
-    state.problems[i].th.forEach((c) => {
-      const y = TS.get(c) || { n: 0, o: 0 };
-      y.n++;
-      if (state.attempts[i].ok) y.o++;
-      TS.set(c, y);
-    }),
-  );
-  const weak = [...TS.entries()]
-    .filter(([c, y]) => state.themeByCode[c] && y.n >= 2 && y.o / y.n < 0.7)
-    .sort((a, b) => a[1].o / a[1].n - b[1].o / b[1].n || b[1].n - a[1].n)
-    .slice(0, 5);
+  const totals = themeTotals(ids),
+    weak = weakThemes(totals);
   const areas = COURSES.map(([a, nm]) => {
-    const ts = [...TS.entries()].filter(([c]) => themeAreas.get(c)?.key === a && state.themeByCode[c]).sort();
+    const ts = [...totals.entries()]
+      .filter(([c]) => themeAreas.get(c)?.key === a && state.themeByCode[c])
+      .sort();
     if (!ts.length) return '';
     const n = ts.reduce((s, [, y]) => s + y.n, 0),
       o = ts.reduce((s, [, y]) => s + y.o, 0);

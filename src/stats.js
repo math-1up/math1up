@@ -1,9 +1,10 @@
-import { classKey, knownStudents, loginGate, requireLog } from './answer-log.js';
+import { knownStudents, loginGate, requireLog } from './answer-log.js';
 import { conceptHtml } from './concepts.js';
 import { esc } from './dom.js';
 import { problemLabel } from './exam-labels.js';
 import { filters, segmented } from './filters.js';
 import { state } from './state.js';
+import { classKey } from './student-info.js';
 import { progressBar } from './tasks.js';
 
 export function statsView() {

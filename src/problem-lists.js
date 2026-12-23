@@ -1,5 +1,6 @@
 import { conceptHtml } from './concepts.js';
 import { homeView } from './contents.js';
+import { themeAreas } from './curriculum-data.js';
 import {
   allIds,
   courseSearchText,
@@ -10,12 +11,15 @@ import {
   themeIds,
   YEARS,
 } from './curriculum.js';
-import { themeAreas } from './curriculum-data.js';
-import { $, esc } from './dom.js';
+import { $, esc, toast } from './dom.js';
 import { examMonth, problemLabel } from './exam-labels.js';
 import { filterBar, filterProblems, filters } from './filters.js';
 import { problemCard, problemSheet, progressOf } from './problems.js';
+import { saveRecords } from './records.js';
+import { redrawProblem, route } from './router.js';
+import { similarProblems } from './similar-problems.js';
 import { state } from './state.js';
+import { replaceWorksheet } from './worksheets.js';
 
 export function themeView(c) {
   const original = state.themeByCode[c];
@@ -104,4 +108,25 @@ export function wrongView() {
   <div class="row"><button class="btn" id="recset" type="button">비슷한 기출로 학습지 만들기</button><button class="btn g" id="clrw" type="button">오답노트 비우기</button></div></div>
   <div class="side"><h3>약한 테마</h3><ul class="with">${weak.map(([c, n]) => `<li><i>${c}</i><a href="#t-${c}">${conceptHtml(state.themeByCode[c].n)}</a><em>${n}</em></li>`).join('')}</ul></div></section>
   <div class="sheet">${ids.map((i, k) => problemCard(i, k + 1, { rec: true })).join('')}</div>`;
+}
+export function toggleWrong(i) {
+  if (!state.wrong.delete(i)) state.wrong.add(i);
+  saveRecords();
+  redrawProblem(i);
+  toast(state.wrong.has(i) ? '오답노트에 넣었어요' : '오답노트에서 뺐어요');
+  if (state.view === 'wrong') route(true);
+}
+export function clearWrong(button) {
+  if (!button.dataset.ok) {
+    button.dataset.ok = 1;
+    button.textContent = '한 번 더 누르면 비워져요';
+    return;
+  }
+  state.wrong.clear();
+  saveRecords();
+  route();
+}
+export function wrongSheet() {
+  const picked = [...state.wrong].flatMap((i) => similarProblems(i, 3)).filter((j) => !state.wrong.has(j));
+  replaceWorksheet([...new Set(picked)]);
 }

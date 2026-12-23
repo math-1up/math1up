@@ -1,16 +1,11 @@
-import { classKey, knownStudents, loadLog, loginGate, requireLog } from './answer-log.js';
+import { knownStudents, loadLog, loginGate, requireLog } from './answer-log.js';
 import { callServer } from './api.js';
-import { boot } from './boot.js';
 import { roomOptions } from './classes.js';
 import { isCurrentCourse, isRelated } from './curriculum.js';
 import { $, esc, toast } from './dom.js';
-import { filters } from './filters.js';
-import { openSharedSolution } from './notes.js';
-import { saveRecords } from './records.js';
 import { route } from './router.js';
 import { state } from './state.js';
-import { store } from './store.js';
-import { studentForm, studentLine, studyProfile } from './student-info.js';
+import { classKey, studentForm, studentLine } from './student-info.js';
 import { brokenTaskCard, isBrokenTask } from './worksheets.js';
 
 export const daysLeft = (d) => Math.floor((new Date(d + 'T23:59:00') - Date.now()) / 864e5);
@@ -148,172 +143,82 @@ export function tasksView() {
     `<div class="dhead"><h2>낸 과제</h2><button class="btn g" id="lrefresh" type="button">새로고침</button></div>${state.tasks.length ? `<div class="tasks" style="grid-template-columns:repeat(auto-fill,minmax(340px,1fr))">${list}</div>` : '<div class="empty">아직 낸 과제가 없어요.</div>'}`
   );
 }
-export function handleTaskClick(t, e) {
-  if (t.id === 'hsave') {
-    const s = {
-      g: $('#hg').value,
-      c: $('#hc').value.replace(/\D/g, ''),
-      n: $('#hn').value.replace(/\D/g, ''),
-      name: $('#hname').value.trim(),
-    };
-    if (!studyProfile(s)) return toast('학년 1~3, 반 1~40, 번호 1~99와 이름을 확인하세요');
-    store.set('stu', s);
-    store.set('name', s.name);
-    filters.edit = false;
-    toast('저장했어요');
-    state.verifiedProfile = '';
-    state.tasks = [];
-    state.sharedSolutions = [];
-
-    route(true);
-    boot();
-    return true;
+export function addTaskTarget(t) {
+  const el = $('#ttarget'),
+    v = el.value
+      .split(',')
+      .map((x) => x.trim())
+      .filter(Boolean);
+  if (!v.includes(t.dataset.tadd)) v.push(t.dataset.tadd);
+  el.value = v.join(', ');
+}
+export function saveTask(t) {
+  const title = $('#tt').value.trim(),
+    room = $('#troom').value,
+    target = room ? '전체' : $('#ttarget').value.trim(),
+    src = document.querySelector('input[name=tsrc]:checked')?.value;
+  let ps = [];
+  if (src === 'set') ps = state.worksheet.slice();
+  else {
+    const c = $('#tcode').value.trim().toUpperCase(),
+      n = Math.max(1, Math.min(30, +$('#tcount').value || 5)),
+      pt = $('#tpt').value;
+    if (!state.themeByCode[c]) return toast('테마 코드를 확인해 주세요 (예: E08)');
+    const primary = new Set(state.themeByCode[c].main);
+    ps = state.themeByCode[c].main
+      .concat(state.themeByCode[c].all.filter((i) => !primary.has(i)))
+      .filter(
+        (i) =>
+          isRelated(c, state.problems[i]) &&
+          (c[0] !== 'X' || isCurrentCourse(state.problems[i].course20)) &&
+          (!pt || String(state.problems[i].pt) === pt),
+      )
+      .sort((a, b) => state.problems[b].y - state.problems[a].y)
+      .slice(0, n);
   }
-  if (t.id === 'hedit') {
-    filters.edit = true;
-    if (state.view === 'report') location.hash = 'home';
-    else route(true);
-    return true;
-  }
-  if (t.dataset.tadd) {
-    const el = $('#ttarget'),
-      v = el.value
-        .split(',')
-        .map((x) => x.trim())
-        .filter(Boolean);
-    if (!v.includes(t.dataset.tadd)) v.push(t.dataset.tadd);
-    el.value = v.join(', ');
-    return true;
-  }
-  if (t.id === 'tsave') {
-    const title = $('#tt').value.trim(),
-      room = $('#troom').value,
-      target = room ? '전체' : $('#ttarget').value.trim(),
-      src = document.querySelector('input[name=tsrc]:checked')?.value;
-    let ps = [];
-    if (src === 'set') ps = state.worksheet.slice();
-    else {
-      const c = $('#tcode').value.trim().toUpperCase(),
-        n = Math.max(1, Math.min(30, +$('#tcount').value || 5)),
-        pt = $('#tpt').value;
-      if (!state.themeByCode[c]) return toast('테마 코드를 확인해 주세요 (예: E08)');
-      const primary = new Set(state.themeByCode[c].main);
-      ps = state.themeByCode[c].main
-        .concat(state.themeByCode[c].all.filter((i) => !primary.has(i)))
-        .filter(
-          (i) =>
-            isRelated(c, state.problems[i]) &&
-            (c[0] !== 'X' || isCurrentCourse(state.problems[i].course20)) &&
-            (!pt || String(state.problems[i].pt) === pt),
-        )
-        .sort((a, b) => state.problems[b].y - state.problems[a].y)
-        .slice(0, n);
-    }
-    if (!title || !target) return toast('제목과 대상을 적어 주세요');
-    if (!ps.length) return toast('과제에 넣을 문항이 없어요');
-    if (ps.length > 100) return toast('한 번에 100문항까지 배부할 수 있어요.');
-    t.disabled = true;
-    callServer({
-      act: 'task_save',
-      room,
-      title,
-      target,
-      ps,
-      due: $('#tdue').value,
-      memo: $('#tmemo').value.trim(),
+  if (!title || !target) return toast('제목과 대상을 적어 주세요');
+  if (!ps.length) return toast('과제에 넣을 문항이 없어요');
+  if (ps.length > 100) return toast('한 번에 100문항까지 배부할 수 있어요.');
+  t.disabled = true;
+  callServer({
+    act: 'task_save',
+    room,
+    title,
+    target,
+    ps,
+    due: $('#tdue').value,
+    memo: $('#tmemo').value.trim(),
+  })
+    .then(() => {
+      toast('과제를 냈어요');
+      return loadLog(true);
     })
-      .then(() => {
-        toast('과제를 냈어요');
-        return loadLog(true);
-      })
-      .then(() => route(true))
-      .catch((e) => {
-        t.disabled = false;
-        toast(
-          e?.code === 'save_failed'
-            ? '배부가 저장되지 않았어요'
-            : e?.code === 'unknown_act'
-              ? 'Apps Script를 v4로 다시 배포해야 해요'
-              : '과제를 저장하지 못했어요',
-        );
-      });
-    return true;
+    .then(() => route(true))
+    .catch((e) => {
+      t.disabled = false;
+      toast(
+        e?.code === 'save_failed'
+          ? '배부가 저장되지 않았어요'
+          : e?.code === 'unknown_act'
+            ? 'Apps Script를 v4로 다시 배포해야 해요'
+            : '과제를 저장하지 못했어요',
+      );
+    });
+}
+export function deleteTask(t) {
+  if (!t.dataset.ok) {
+    t.dataset.ok = 1;
+    t.textContent = '한 번 더 누르면 삭제';
+    t.classList.add('warn');
+    return;
   }
-  if (t.dataset.tdel) {
-    if (!t.dataset.ok) {
-      t.dataset.ok = 1;
-      t.textContent = '한 번 더 누르면 삭제';
-      t.classList.add('warn');
-      return true;
-    }
-    callServer({ act: 'task_del', id: t.dataset.tdel })
-      .then(() => {
-        state.tasks = state.tasks.filter((x) => x.id !== t.dataset.tdel);
-        toast('삭제했어요');
-        route(true);
-      })
-      .catch(() => toast('삭제하지 못했어요'));
-    return true;
-  }
-  if (t.dataset.tset) {
-    const x = state.tasks.find((y) => y.id === t.dataset.tset);
-    if (x) {
-      state.worksheet = x.ps.slice();
-      saveRecords();
-      location.hash = 'set-my';
-    }
-    return true;
-  }
-  if (t.id === 'lrefresh') {
-    state.answerLog = null;
-    route(true);
-    return true;
-  }
-  if (t.id === 'topset') {
-    state.worksheet = t.dataset.ids.split(',').map(Number);
-    saveRecords();
-    toast('학습지에 담았어요. 과제로 낼 수도 있어요');
-    location.hash = 'set-my';
-    return true;
-  }
-  if (t.id === 'weakset') {
-    const ids = Object.keys(state.attempts)
-      .map(Number)
-      .filter((i) => state.problems[i]);
-    const TS = new Map();
-    ids.forEach((i) =>
-      state.problems[i].th.forEach((c) => {
-        const y = TS.get(c) || { n: 0, o: 0 };
-        y.n++;
-        if (state.attempts[i].ok) y.o++;
-        TS.set(c, y);
-      }),
-    );
-    const weak = [...TS.entries()]
-      .filter(([c, y]) => state.themeByCode[c] && y.n >= 2 && y.o / y.n < 0.7)
-      .sort((a, b) => a[1].o / a[1].n - b[1].o / b[1].n)
-      .slice(0, 5)
-      .map((x) => x[0]);
-    const out = [];
-    weak.forEach((c) =>
-      state.themeByCode[c].main
-        .filter((i) => !state.attempts[i] && !out.includes(i))
-        .sort((a, b) => state.problems[b].y - state.problems[a].y)
-        .slice(0, 3)
-        .forEach((i) => out.push(i)),
-    );
-    if (!out.length) return toast('새로 풀 문항이 없어요'), true;
-    state.worksheet = out;
-    saveRecords();
-    location.hash = 'set-my';
-    return true;
-  }
-  if (t.dataset.sopen) {
-    e.preventDefault();
-    openSharedSolution(t.dataset.sopen);
-    return true;
-  }
-  return false;
+  callServer({ act: 'task_del', id: t.dataset.tdel })
+    .then(() => {
+      state.tasks = state.tasks.filter((x) => x.id !== t.dataset.tdel);
+      toast('삭제했어요');
+      route(true);
+    })
+    .catch(() => toast('삭제하지 못했어요'));
 }
 
 export function initTasks() {
