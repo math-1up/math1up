@@ -17,7 +17,7 @@ const pen = (page, target, steps) =>
             cancelable: true,
             pointerType,
             pointerId,
-            isPrimary: true,
+            isPrimary: pointerId !== 4, // finger 4 is the second finger
             button: 0,
             buttons: type === 'pointerup' ? 0 : 1,
             clientX: r.left + x,
@@ -102,7 +102,10 @@ const checks = {
         return n;
       };
     await pen(s.page, cv, stroke('touch', 3, 60));
-    assert.equal(await marks(), 1, 'a finger writes until a pen is used');
+    assert.equal(await marks(), 0, 'a finger scrolls on a tablet');
+    await s.page.evaluate(() => document.querySelector('#fing9').click());
+    await pen(s.page, cv, stroke('touch', 3, 60));
+    assert.equal(await marks(), 1, 'a finger writes when it is switched on');
     // The palm lands first and stays down while the pen writes.
     await pen(s.page, cv, [
       stroke('touch', 3, 120)[0],
@@ -111,10 +114,75 @@ const checks = {
       stroke('touch', 3, 120)[3],
     ]);
     assert.equal(await marks(), 2, 'only the pen stroke is added');
+    assert.equal(
+      await s.page.evaluate(() => document.querySelector('#fing9').getAttribute('aria-pressed')),
+      'false',
+      'a pen switches finger writing off',
+    );
     await pen(s.page, cv, stroke('touch', 4, 240));
     assert.equal(await marks(), 2, 'a later palm is ignored');
     await pen(s.page, cv, stroke('mouse', 1, 240));
     assert.equal(await marks(), 3, 'a mouse still writes');
+    assert.deepEqual(s.errors, []);
+  },
+  async 'the teacher scrolls and zooms with fingers and marks land where the pen is'(browser, data) {
+    const world = seed(data),
+      s = await open(browser, root, world.server, 'coach', {
+        hash: '#notes',
+        viewport: { width: 820, height: 600 },
+      });
+    await s.settle();
+    await s.page.evaluate(() => document.querySelector('.open19').click());
+    await s.page.waitForSelector('#undo9');
+    const cv = '.paper9 canvas',
+      see = () =>
+        s.page.evaluate(() => {
+          const r = document.querySelector('.paper9 canvas').getBoundingClientRect();
+          return {
+            left: r.left,
+            top: r.top,
+            w: r.width,
+            y: document.querySelector('#dlg').scrollTop,
+            clean: document.querySelector('#undo9').disabled,
+          };
+        });
+    const start = await see();
+    await pen(s.page, cv, [
+      ['pointerdown', 'touch', 3, 200, 300],
+      ['pointermove', 'touch', 3, 200, 290],
+      ['pointermove', 'touch', 3, 200, 240],
+      ['pointerup', 'touch', 3, 200, 240],
+    ]);
+    const scrolled = await see();
+    assert.equal(Math.round(scrolled.y - start.y), 50, 'one finger scrolls');
+    assert(scrolled.clean, 'and writes nothing');
+    await pen(s.page, cv, [
+      ['pointerdown', 'touch', 3, 200, 300],
+      ['pointerdown', 'touch', 4, 300, 300],
+      ['pointermove', 'touch', 4, 320, 300],
+      ['pointermove', 'touch', 4, 440, 300],
+      ['pointerup', 'touch', 4, 440, 300],
+      ['pointerup', 'touch', 3, 200, 300],
+    ]);
+    const zoomed = await see();
+    assert(Math.abs(zoomed.w / start.w - 2) < 0.02, 'two fingers zoom: ' + zoomed.w / start.w);
+    assert(zoomed.clean);
+    // The page point first between the fingers (250) is now between them again (320).
+    assert(
+      Math.abs(zoomed.left + 500 - (scrolled.left + 320)) < 2,
+      'the pinched point stays under the fingers',
+    );
+    await pen(s.page, cv, stroke('pen', 7, 400));
+    await s.page.evaluate(() => document.querySelector('#save9').click());
+    await s.settle();
+    const sent = s.calls
+      .map((c) => JSON.parse(JSON.parse(c).content || c))
+      .findLast((c) => c.act === 'comment');
+    assert.equal(sent.ink.at(-1)[0], 'red');
+    assert(Math.abs(sent.ink.at(-1)[1] - (90 / zoomed.w) * 10000) <= 10, 'marks are saved in page positions');
+    await s.page.evaluate(() => document.querySelector('#confirm18').click());
+    await s.page.evaluate(() => document.querySelector('#zr9').click());
+    assert.equal(Math.round((await see()).w), Math.round(start.w));
     assert.deepEqual(s.errors, []);
   },
 };

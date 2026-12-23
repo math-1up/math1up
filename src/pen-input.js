@@ -105,7 +105,7 @@ function endPointer(e) {
     if (e.type !== 'pointerup') return;
     if (p.wait && !p.multi && paper.tool === 'space' && performance.now() - p.at < 600)
       return openGap(paperPoint(e)[1]);
-    if (!p.wait && p.t === 'touch' && performance.now() - p.tm < 70) glide(p.vy);
+    if (!p.wait && p.t === 'touch' && performance.now() - p.tm < 70) glide(p.vy, scrollPaper);
     return;
   }
   if (!paper.cur || paper.cur.id !== e.pointerId) return;
@@ -155,16 +155,24 @@ try {
 } catch {}
 const isPenBusy = () =>
   performance.now() - penSeenAt < 250 || [...pointers.values()].some((q) => q.t === 'pen');
-const setFingerDrawing = (on, say) => {
+export const setFingerDrawing = (on, say) => {
   fingerDrawing = on;
   try {
     localStorage.setItem(FINGER_KEY, on ? '1' : '0');
   } catch {}
-  const b = $('#pfing');
-  b.setAttribute('aria-pressed', String(on));
-  b.classList.toggle('on', on);
+  document.querySelectorAll('#pfing,#fing9').forEach((b) => {
+    b.setAttribute('aria-pressed', String(on));
+    b.classList.toggle('on', on);
+  });
   if (say) toast(say);
 };
+export const toggleFingerDrawing = () =>
+  setFingerDrawing(
+    !fingerDrawing,
+    fingerDrawing
+      ? '이제 펜으로만 써져요. 손가락은 스크롤이에요'
+      : '손가락으로도 쓸 수 있어요. 스크롤은 두 손가락으로 하세요',
+  );
 const cancelFingerStroke = () => {
   if (!paper.cur?.touch) return;
   if (paper.cur.pts) {
@@ -177,24 +185,28 @@ const cancelFingerStroke = () => {
   paper.cur = null;
   requestPaint();
 };
+const scrollPaper = (dy) => {
+  const y = viewport.y;
+  viewport.y -= dy / paperScale();
+  paintPad();
+  return Math.abs(viewport.y - y) > 0.01;
+};
 // 손가락을 떼면 조금 더 미끄러지는 스크롤
-const stopGlide = () => {
+export const stopGlide = () => {
   cancelAnimationFrame(glideFrame);
   glideFrame = 0;
 };
-const glide = (v) => {
+// moveBy(pixels) reports whether the page really moved.
+export const glide = (v, moveBy) => {
   stopGlide();
   if (!(Math.abs(v) > 0.15) || matchMedia('(prefers-reduced-motion:reduce)').matches) return;
   let last = performance.now();
   const step = (now) => {
-    const dt = Math.min(40, Math.max(0, now - last)),
-      y = viewport.y;
+    const dt = Math.min(40, Math.max(0, now - last));
     last = now;
-    viewport.y -= (v * dt) / paperScale();
+    const moved = moveBy(v * dt);
     v *= Math.pow(0.95, dt / 16);
-    paintPad();
-    glideFrame =
-      Math.abs(v) > 0.02 && (dt === 0 || Math.abs(viewport.y - y) > 0.01) ? requestAnimationFrame(step) : 0;
+    glideFrame = Math.abs(v) > 0.02 && (dt === 0 || moved) ? requestAnimationFrame(step) : 0;
   };
   glideFrame = requestAnimationFrame(step);
 };
@@ -418,14 +430,7 @@ export function initPenInput() {
   });
   $('#padd30').addEventListener('click', tapAddPaper);
   $('#pmore').addEventListener('click', addPaper);
-  $('#pfing').addEventListener('click', () =>
-    setFingerDrawing(
-      !fingerDrawing,
-      fingerDrawing
-        ? '이제 펜으로만 써져요. 손가락은 스크롤이에요'
-        : '손가락으로도 쓸 수 있어요. 스크롤은 두 손가락으로 하세요',
-    ),
-  );
+  $('#pfing').addEventListener('click', toggleFingerDrawing);
   setFingerDrawing(fingerDrawing);
   for (const t of ['touchstart', 'touchmove'])
     padCanvas.addEventListener(t, (e) => e.cancelable && e.preventDefault(), { passive: false });

@@ -777,7 +777,8 @@ h1 {
   background: var(--ink);
   color: var(--bg);
 }
-.pbar .dot {
+.pbar .dot,
+.tools9 .dot {
   display: inline-block;
   width: 16px;
   height: 16px;
@@ -1570,6 +1571,40 @@ details.cl summary {
 }
 .tools9 #mark9 {
   font-size: 13px;
+}
+.tools9 .g {
+  display: inline-flex;
+  flex: none;
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+  overflow: hidden;
+}
+.tools9 .g button {
+  min-width: 40px;
+  min-height: 40px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 0;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.tools9 .g button + button {
+  border-left: 1px solid var(--rule);
+}
+.tools9 .g button[aria-pressed="true"] {
+  background: #006241;
+  color: white;
+}
+.view9 {
+  overflow-x: auto;
+}
+.view9 .paper9 {
+  margin: 0 auto;
+}
+.view9 canvas {
+  touch-action: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
 }
 .paper9 {
   position: relative;

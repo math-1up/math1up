@@ -2,34 +2,41 @@ import { callServer } from './api.js';
 import { commentSaved } from './coaching.js';
 import { $, esc } from './dom.js';
 import { updateNav } from './nav.js';
+import { fingerDrawing, setFingerDrawing, toggleFingerDrawing } from './pen-input.js';
+import { panZoom } from './annotation-view.js';
 import { showReceipt } from './receipt.js';
 import { state } from './state.js';
 
-// Once a pen has been used, a finger or palm on the marks is ignored.
-let penUsed = false;
+const dot = (color) => `<span class="dot" style="background:${color}"></span>`;
+const TOOLS = [
+  { red: [dot('#d42037'), '빨강 펜'], blue: [dot('#155ade'), '파랑 펜'], mark: ['형광펜'] },
+  { text: ['글쓰기'], erase: ['지우개'], pan: ['화면 이동'] },
+];
+const group = (html) => `<span class="g">${html}</span>`;
 export function mountAnnotation(draft, im, initial, panel = null) {
-  const { n } = draft,
-    tools = {
-      red: '🔴 빨강',
-      blue: '🔵 파랑',
-      mark: '형광펜',
-      text: '글쓰기',
-      erase: '지우개',
-      pan: '스크롤',
-    };
+  const { n } = draft;
   if (!panel)
     $('#dload').outerHTML = `${
       state.isTeacher
         ? `<textarea class="cm" id="dcm" maxlength="2000" placeholder="학생에게 전할 총평">${esc(n.cm)}</textarea>
-  <div class="area">글쓰기를 고르고 풀이 위를 눌러 보세요. 지우개는 한 획씩 지워요. 모범 풀이에는 첨삭이 공개되지 않아요.</div>
-  <div class="tools9">${Object.entries(tools)
-    .map(([key, label]) => `<button type="button" data-tool9="${key}">${label}</button>`)
-    .join('')}
-  <button type="button" id="undo9">실행 취소</button><button type="button" id="redo9">다시 실행</button>
+  <div class="area">${fingerDrawing ? '손가락으로 쓸 수 있어요. 두 손가락으로 밀면 스크롤, 벌리면 확대돼요.' : '펜으로만 써져요. 손가락 하나로 밀면 스크롤, 두 손가락으로 벌리면 확대돼요.'} 글쓰기를 고르고 풀이 위를 누르면 글을 넣어요. 지우개는 한 획씩 지워요. 모범 풀이에는 첨삭이 공개되지 않아요.</div>
+  <div class="tools9">${TOOLS.map((tools) =>
+    group(
+      Object.entries(tools)
+        .map(
+          ([key, [label, name]]) =>
+            `<button type="button" data-tool9="${key}"${name ? ` aria-label="${name}"` : ''}>${label}</button>`,
+        )
+        .join(''),
+    ),
+  ).join('')}
+  ${group('<button type="button" id="fing9" title="펜이 없을 때만 켜세요">손가락으로 쓰기</button>')}
+  ${group('<button type="button" id="undo9">되돌리기</button><button type="button" id="redo9">다시</button>')}
+  ${group('<button type="button" id="zo9" aria-label="축소">−</button><button type="button" id="zr9" aria-label="원래 크기">100%</button><button type="button" id="zi9" aria-label="확대">+</button>')}
   <span role="status" id="mark9"></span><button type="button" id="save9">첨삭 저장</button></div>`
         : `${n.cm ? `<p class="cmv" style="white-space:pre-wrap">선생님 · ${esc(n.cm)}</p>` : ''}${initial.length ? '<div class="tools9"><button type="button" id="toggle9">원본만 보기</button></div>' : ''}`
     }
-  <div class="paper9"><canvas aria-label="선생님 첨삭"></canvas></div>`;
+  <div${state.isTeacher ? ' class="view9"' : ''}><div class="paper9"><canvas aria-label="선생님 첨삭"></canvas></div></div>`;
   const paper = panel || $('.paper9');
   paper.prepend(im);
   const cv = paper.querySelector('canvas'),
@@ -44,7 +51,6 @@ export function mountAnnotation(draft, im, initial, panel = null) {
     mode = 'red',
     stroke = null,
     pid = null,
-    byTouch = false,
     base = JSON.stringify(initial);
   const boxes = new Map(),
     x = (v) => (v * W) / 10000,
@@ -167,10 +173,11 @@ export function mountAnnotation(draft, im, initial, panel = null) {
   function choose(t) {
     mode = t;
     buttons.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.tool9 === mode)));
-    cv.style.touchAction = t === 'pan' ? 'auto' : 'none';
     cv.style.cursor = t === 'pan' ? 'grab' : 'crosshair';
   }
   buttons.forEach((b) => (b.onclick = () => choose(b.dataset.tool9)));
+  $('#fing9').onclick = toggleFingerDrawing;
+  setFingerDrawing(fingerDrawing);
   choose(mode);
   update();
   function point(e) {
@@ -193,18 +200,23 @@ export function mountAnnotation(draft, im, initial, panel = null) {
     }
     return false;
   }
-  cv.onpointerdown = (e) => {
-    if (e.pointerType === 'pen') {
-      penUsed = true;
-      if (pid !== null && byTouch) {
-        pid = stroke = null;
-        paint();
-      }
-    } else if (penUsed && e.pointerType === 'touch') return;
-    if (writing || mode === 'pan' || draft.busy || pid !== null || e.button !== 0) return;
-    e.preventDefault();
+  const cancelStroke = () => {
+    pid = stroke = null;
+    paint();
+  };
+  const view = panZoom({
+    view: $('.view9'),
+    paper,
+    cv,
+    isPan: () => mode === 'pan',
+    cancelStroke,
+    tap: (e) => mode === 'text' && press(e),
+  });
+  function press(e) {
+    if (writing || draft.busy || pid !== null) return;
     const [a, b] = point(e);
-    if (mode === 'erase') {
+    // The far end of a pen (32) and its side button (2) erase, as on the student's paper.
+    if (mode === 'erase' || (e.pointerType === 'pen' && e.buttons & 34)) {
       const target = ink
         .slice()
         .reverse()
@@ -244,13 +256,15 @@ export function mountAnnotation(draft, im, initial, panel = null) {
       return;
     }
     pid = e.pointerId;
-    byTouch = e.pointerType === 'touch';
-    cv.setPointerCapture(pid);
     stroke = [mode, a, b];
     paintStroke();
+  }
+  cv.onpointerdown = (e) => {
+    e.preventDefault();
+    if (view.down(e)) press(e);
   };
   cv.onpointermove = (e) => {
-    if (pid !== e.pointerId) return;
+    if (view.move(e) || pid !== e.pointerId) return;
     const [a, b] = point(e);
     if (Math.hypot(x(a - stroke.at(-2)), y(b - stroke.at(-1))) >= 2 * u) {
       stroke.push(a, b);
@@ -258,6 +272,7 @@ export function mountAnnotation(draft, im, initial, panel = null) {
     }
   };
   cv.onpointerup = (e) => {
+    view.up(e);
     if (pid === e.pointerId) {
       cv.onpointermove(e);
       const r = stroke;
@@ -266,10 +281,8 @@ export function mountAnnotation(draft, im, initial, panel = null) {
     }
   };
   cv.onpointercancel = cv.onlostpointercapture = (e) => {
-    if (pid === e.pointerId) {
-      pid = stroke = null;
-      paint();
-    }
+    view.up(e);
+    if (pid === e.pointerId) cancelStroke();
   };
   save.onclick = async () => {
     if (draft.busy || stroke) return;

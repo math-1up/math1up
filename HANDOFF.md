@@ -22,6 +22,7 @@
 | 문항, 채점, 추천, 필터 | `problems` `similar-problems` `problem-lists` `filters` `strips` `bank-cache` `catalog` |
 | 교육과정, 개념, 목차 | `curriculum` `curriculum-data` `concepts` `concept-data` `contents` `math` |
 | 필기 | `pad`(열기·닫기) `paper`(그리기) `ink-layer`(바뀐 곳만 그리기) `pen-input`(펜·손가락) `paper-edit`(지우개·되돌리기) `submit` |
+| 교사 첨삭 | `annotation`(도구·획·저장) `annotation-view`(손가락 스크롤·확대, 손바닥 무시) |
 | 풀이노트, 첨삭, 코칭 | `notes` `annotation` `coaching` `teacher-desk` `note-status` `note-images` |
 | 수업, 명단 | `classes` `roster` `roster-file` |
 | 과제, 학습지, 통계, 리포트 | `tasks` `worksheets` `stats` `report` `answer-log` |
