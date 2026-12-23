@@ -1,190 +1,7 @@
-// Run isolated, authenticated sessions against the actual Apps Script handler with
-// local stand-ins for Sheets, Drive, Cache and Google account verification.
+// 30 authenticated sessions against the actual Apps Script handler, over local HTTP.
 const http = require('node:http'),
-  zlib = require('node:zlib'),
   assert = require('node:assert/strict');
-const fs = require('node:fs'),
-  vm = require('node:vm'),
-  crypto = require('node:crypto');
-const code = fs.readFileSync('Code.gs', 'utf8');
-const props = {},
-  sheets = {},
-  notes = [Array(20).fill('')];
-function sheet(d) {
-  return {
-    getMaxRows: () => 3000,
-    getLastRow: () => d.length,
-    appendRow: (r) => d.push(r),
-    deleteRow: (i) => d.splice(i - 1, 1),
-    getDataRange: () => ({ getValues: () => d }),
-    getRange(i, j, h = 1, w = 1) {
-      return {
-        getValues: () => d.slice(i - 1, i - 1 + h).map((r) => r.slice(j - 1, j - 1 + w)),
-        setNumberFormat() {},
-        setValue(v) {
-          this.setValues([[v]]);
-        },
-        setValues(a) {
-          a.forEach((r, k) => {
-            let x = (d[i - 1 + k] ??= []);
-            r.forEach((v, l) => (x[j - 1 + l] = v));
-          });
-        },
-      };
-    },
-  };
-}
-const ctx = {
-  SpreadsheetApp: { flush() {} },
-  Utilities: {
-    getUuid: crypto.randomUUID,
-    computeDigest: (a, b) => b,
-    DigestAlgorithm: {},
-    base64EncodeWebSafe: (s) => 'key_' + s,
-    base64Encode: () => '',
-    base64Decode: () => [],
-    newBlob: () => '',
-    formatDate: () => '',
-  },
-  Session: { getScriptTimeZone() {} },
-  DriveApp: { getFileById: () => ({ getBlob: () => ({ getBytes: () => [] }), setTrashed() {} }) },
-};
-
-vm.runInNewContext(code, ctx);
-const files = new Map(),
-  cache = new Map(),
-  folder = new Map();
-const id = () => crypto.randomUUID().replaceAll('-', ''),
-  sign = (s, k) => crypto.createHmac('sha256', k).update(s).digest();
-const propSvc = {
-  getProperty: (k) => props[k] ?? null,
-  setProperty: (k, v) => (props[k] = v),
-  getProperties: () => ({ ...props }),
-  deleteProperty: (k) => delete props[k],
-};
-const store = {
-  get: (k) => cache.get(k),
-  put: (k, v) => cache.set(k, v),
-  getAll: (keys) => Object.fromEntries(keys.filter((k) => cache.has(k)).map((k) => [k, cache.get(k)])),
-  putAll: (o) => Object.entries(o).forEach(([k, v]) => cache.set(k, v)),
-};
-const makeFile = (bytes, type = 'text/plain', key = id()) => {
-  let data = Buffer.from(bytes);
-  const file = {
-    getBlob: () => ({
-      getBytes: () => data,
-      getContentType: () => type,
-      getDataAsString: () => data.toString(),
-    }),
-    getId: () => key,
-    getUrl: () => 'urn:test:' + key,
-    setContent: (s) => {
-      data = Buffer.from(s);
-    },
-  };
-  files.set(key, file);
-  return file;
-};
-const drive = {
-  getFilesByName: (k) => {
-    let item = folder.get(k);
-    return {
-      hasNext: () => !!item,
-      next: () => {
-        const t = item;
-        item = null;
-        return t;
-      },
-    };
-  },
-  createFile: (k, s) => folder.set(k, makeFile(s)),
-};
-let locked = 0,
-  lookup = 0;
-Object.assign(ctx, {
-  PropertiesService: { getScriptProperties: () => propSvc },
-  props: () => propSvc,
-  sheet: () => sheet(notes),
-  tab: (n, h, ro) => {
-    if (ro && !sheets[n]) return null;
-    const rows = (sheets[n] ??= [h]),
-      t = sheet(rows),
-      get = t.getRange;
-    t.getRange = (i, j, len, w) => {
-      const range = get(i, j, len, w);
-      range.createTextFinder = (x) => ({
-        matchEntireCell() {
-          return this;
-        },
-        matchCase() {
-          return this;
-        },
-        useRegularExpression() {
-          return this;
-        },
-        findAll() {
-          lookup++;
-          return rows
-            .map((row, k) => (row[j - 1] === x && k >= i - 1 ? { getRow: () => k + 1 } : null))
-            .filter(Boolean);
-        },
-      });
-      return range;
-    };
-    return t;
-  },
-  out: (x) => x,
-  verify: (token) => null,
-  studentFolder: () => ({ createFile: (b) => makeFile(b.bytes, b.type) }),
-  LockService: {
-    getScriptLock() {
-      let l = false;
-      return {
-        waitLock() {
-          locked++;
-          l = true;
-        },
-        tryLock() {
-          return (l = true);
-        },
-        hasLock: () => l,
-        releaseLock() {
-          l = false;
-        },
-      };
-    },
-  },
-  DriveApp: { getFileById: (k) => files.get(k), getFolderById: () => drive },
-  MimeType: { PLAIN_TEXT: 'text/plain' },
-  CacheService: { getScriptCache: () => store },
-});
-Object.assign(ctx.Utilities, {
-  Charset: { UTF_8: 'utf8' },
-  computeDigest: (_, s) => crypto.createHash('sha256').update(s).digest(),
-  computeHmacSha256Signature: (s, k) => Array.from(sign(s, k)),
-  base64Encode: (bytes) => Buffer.from(bytes).toString('base64'),
-  base64EncodeWebSafe: (bytes) => Buffer.from(bytes).toString('base64url'),
-  base64Decode: (s) => Buffer.from(s, 'base64'),
-  newBlob: (bytes, type) => ({ bytes, type }),
-});
-props.STUDY_V5 = 'test';
-const run = (sub, act, more = {}) =>
-  ctx.handle6({ sub, email: sub + '@example.com', trusted: true }, { act, ...more });
-const zip = zlib
-  .gzipSync(JSON.stringify({ themes: [{ c: 'A01' }], probs: [{ th: ['A01'] }] }))
-  .toString('base64');
-props.m15_ready = '6418';
-props.m15_catalog = 'cat';
-props.m15_pack0 = 'pack';
-props.m16_archive = JSON.stringify({
-  file: 'gz',
-  source: 'cat',
-  n: Math.ceil(zip.length / 88000),
-  size: zip.length,
-});
-makeFile(zip, 'text/plain', 'gz');
-const strips = Array.from({ length: 12 }, (_, i) => Buffer.from('mock-' + i).toString('base64'));
-makeFile(JSON.stringify(strips), 'text/plain', 'pack');
+const { ctx, props, sheets, notes, files, count, id, sign, run, post, zip, strips } = require('./mock-server.cjs')();
 const oldPNG =
   'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aK2QAAAAASUVORK5CYII=';
 const thumb = 'data:image/webp;base64,UklGRiIAAABXRUJQVlA4IBYAAAAwAQCdASoBAAEADsD+JaQAA3AAAAAA';
@@ -280,14 +97,14 @@ const server = http.createServer(async (req, res) => {
       waiters.forEach((done) => done());
     }
   });
-  const data = ctx.doPost({ postData: { contents: body } });
+  const data = post(body);
   res.writeHead(200, { 'content-type': 'application/json' });
   res.end(JSON.stringify(data));
   active--;
 });
 
 async function phase(act, payload, verify, lockCount) {
-  const before = locked,
+  const before = count.locks,
     start = performance.now();
   const results = await Promise.all(
     peers.map(async (u) => {
@@ -303,21 +120,18 @@ async function phase(act, payload, verify, lockCount) {
       return j;
     }),
   );
-  if (lockCount !== undefined) assert.equal(locked - before, lockCount);
+  if (lockCount !== undefined) assert.equal(count.locks - before, lockCount);
   console.log(
     act,
     results.length,
     'OK',
-    locked - before,
+    count.locks - before,
     'write locks',
     Math.round(performance.now() - start),
     'ms/batch',
   );
 }
 async function test() {
-  ctx.LockService.getUserLock = ctx.LockService.getScriptLock;
-  propSvc.setProperties = (o) => Object.assign(props, o);
-  ctx.Utilities.base64DecodeWebSafe = (s) => Array.from(Buffer.from(s, 'base64url'));
   const requests = [];
   ctx.UrlFetchApp = {
     fetchAll: (xs) =>
@@ -486,11 +300,11 @@ async function test() {
   assert.equal(JSON.stringify(notes.slice(0, priorN)), prior);
   assert(priorFiles.every((k) => files.has(k)));
   assert.equal(peak, 30);
-  assert(lookup > 0);
+  assert(count.lookups > 0);
   const u = peers[0];
   assert(!run('other', 'coach9', { id: u.note }).ok);
   props.m23_revision = 'changed';
-  const send = (act, q) => ctx.doPost({ postData: { contents: packet(u, act, q) } });
+  const send = (act, q) => post(packet(u, act, q));
   assert(send('start16', { cache23: true, zip: true, known23: u.meta.tag }).zip);
   assert(run('coach', 'room6', { room: room.id, op: 'remove', member: u.member }).ok);
   const revoked = send('start16', { cache23: true, zip: true, known23: u.meta.tag });
