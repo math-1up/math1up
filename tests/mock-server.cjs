@@ -192,7 +192,7 @@ module.exports = function createServer({
       releaseLock: () => (mine = holding = false),
     };
   };
-  const ctx = {
+  const services = {
     console,
     Session: { getScriptTimeZone: () => 'Asia/Seoul' },
     SpreadsheetApp: { flush() {} },
@@ -217,7 +217,7 @@ module.exports = function createServer({
   };
   if (clock) {
     let now = clock;
-    ctx.Date = class extends Date {
+    services.Date = class extends Date {
       constructor(...a) {
         a.length ? super(...a) : super(++now);
       }
@@ -226,15 +226,22 @@ module.exports = function createServer({
       }
     };
   }
-  vm.runInNewContext(fs.readFileSync(source, 'utf8'), ctx);
-  // Replace only the functions that reach Google services.
-  Object.assign(ctx, {
-    props: () => propertyService,
-    sheet: () => sheet(notes),
-    tab: (name, head, readOnly) => (readOnly && !sheets[name] ? null : sheet((sheets[name] ??= [[...head]]))),
-    out: (x) => x,
-    verify: (token) => (users[token] ? { trusted: true, name: users[token].email, ...users[token] } : null),
-  });
+  let ctx;
+  // Loads a server version on top of the stored data, as a new deployment does.
+  const load = (file) => {
+    ctx = { ...services };
+    vm.runInNewContext(fs.readFileSync(file, 'utf8'), ctx);
+    // Replace only the functions that reach Google services.
+    Object.assign(ctx, {
+      props: () => propertyService,
+      sheet: () => sheet(notes),
+      tab: (name, head, readOnly) =>
+        readOnly && !sheets[name] ? null : sheet((sheets[name] ??= [[...head]])),
+      out: (x) => x,
+      verify: (token) => (users[token] ? { trusted: true, name: users[token].email, ...users[token] } : null),
+    });
+  };
+  load(source);
 
   const zip = zlib.gzipSync(JSON.stringify(catalog)).toString('base64');
   Object.assign(props, {
@@ -262,5 +269,23 @@ module.exports = function createServer({
   const run = (sub, act, more = {}) =>
     ctx.handle6({ sub, email: sub + '@example.com', trusted: true }, { act, ...more });
   const post = (body) => ctx.doPost({ postData: { contents: body } });
-  return { ctx, props, sheets, notes, files, folders, hooks, count, id, sign, run, post, zip, strips };
+  return {
+    load,
+    get ctx() {
+      return ctx;
+    },
+    props,
+    sheets,
+    notes,
+    files,
+    folders,
+    hooks,
+    count,
+    id,
+    sign,
+    run,
+    post,
+    zip,
+    strips,
+  };
 };
