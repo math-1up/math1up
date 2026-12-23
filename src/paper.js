@@ -1,4 +1,5 @@
 import { $ } from './dom.js';
+import { inkLayer } from './ink-layer.js';
 import { drawStroke, PAPER_WIDTH } from './ink.js';
 
 export const paper = {
@@ -15,14 +16,13 @@ export const paper = {
   dirty: false,
   undo: [],
   redo: [],
-  map: null,
 };
 export const padCanvas = $('#pc');
 export const padWrap = $('#pwrap');
 export const padMap = $('#pmap');
 export const viewport = { x: 0, y: 0, z: 1 };
 export let paintFrame = 0;
-export const pixelRatio = () => window.devicePixelRatio || 1;
+const pixelRatio = () => window.devicePixelRatio || 1;
 export const availableWidth = () => Math.max(200, padWrap.clientWidth - 70);
 export const paperScale = () => Math.min(1.6, (availableWidth() - 24) / PAPER_WIDTH) * viewport.z;
 export function strokeBounds(s) {
@@ -57,6 +57,49 @@ export const requestPaint = () => {
       paintPad();
     });
 };
+function drawProblem(x) {
+  if (paper.img) x.drawImage(paper.img.im, 0, paper.img.y, 522, paper.img.h, 0, 0, 760, paper.ih);
+}
+const page = inkLayer((x) => {
+  x.save();
+  x.shadowColor = 'rgba(0,0,0,.22)';
+  x.shadowBlur = 6 * pixelRatio();
+  x.fillStyle = '#fff';
+  x.fillRect(0, 0, PAPER_WIDTH, paper.H);
+  x.restore();
+  drawProblem(x);
+  x.strokeStyle = '#e6e6e6';
+  x.lineWidth = 1;
+  x.beginPath();
+  x.moveTo(0, paper.ih + 8);
+  x.lineTo(PAPER_WIDTH, paper.ih + 8);
+  x.stroke();
+}, strokeBounds);
+const overview = inkLayer(
+  (x) => {
+    x.fillStyle = '#fff';
+    x.fillRect(0, 0, PAPER_WIDTH, paper.H);
+    drawProblem(x);
+  },
+  strokeBounds,
+  1.4,
+);
+let mapPicture = null;
+export function releasePaper() {
+  page.release();
+  overview.release();
+  mapPicture = null;
+}
+// Whole device pixels, so a scroll can move the finished picture without blurring it.
+function paperOffset() {
+  const size = paperScale() * pixelRatio();
+  return { left: Math.round(viewport.x * size), top: Math.round(viewport.y * size) };
+}
+export function placePaper(x) {
+  const size = paperScale() * pixelRatio(),
+    { left, top } = paperOffset();
+  x.setTransform(size, 0, 0, size, -left, -top);
+}
 export function paintPad() {
   const W = padWrap.clientWidth,
     Hh = padWrap.clientHeight,
@@ -68,32 +111,23 @@ export function paintPad() {
   }
   clampViewport();
   const k = paperScale(),
-    x = padCanvas.getContext('2d');
+    x = padCanvas.getContext('2d'),
+    { left, top } = paperOffset(),
+    live = paper.cur?.pts ? paper.cur : null;
+  const picture = page.paint(live ? paper.strokes.filter((s) => s !== live) : paper.strokes, {
+    width: padCanvas.width,
+    height: padCanvas.height,
+    scale: d * k,
+    left,
+    top,
+    image: paper.img,
+    background: paper.H + '/' + paper.ih,
+  });
   x.setTransform(1, 0, 0, 1, 0, 0);
   x.clearRect(0, 0, padCanvas.width, padCanvas.height);
-  x.setTransform(d * k, 0, 0, d * k, -viewport.x * k * d, -viewport.y * k * d);
-  x.save();
-  x.shadowColor = 'rgba(0,0,0,.22)';
-  x.shadowBlur = 6 * d;
-  x.fillStyle = '#fff';
-  x.fillRect(0, 0, PAPER_WIDTH, paper.H);
-  x.restore();
-  if (paper.img) x.drawImage(paper.img.im, 0, paper.img.y, 522, paper.img.h, 0, 0, 760, paper.ih);
-  x.strokeStyle = '#e6e6e6';
-  x.lineWidth = 1;
-  x.beginPath();
-  x.moveTo(0, paper.ih + 8);
-  x.lineTo(PAPER_WIDTH, paper.ih + 8);
-  x.stroke();
-  const x0 = viewport.x,
-    y0 = viewport.y,
-    x1 = viewport.x + W / k,
-    y1 = viewport.y + Hh / k;
-  for (const s of paper.strokes) {
-    const b = strokeBounds(s);
-    if (b[2] < x0 || b[0] > x1 || b[3] < y0 || b[1] > y1) continue;
-    drawStroke(x, s);
-  }
+  x.drawImage(picture, 0, 0);
+  placePaper(x);
+  if (live) drawStroke(x, live);
   if (paper.cur?.space) {
     const a = Math.min(paper.cur.y0, paper.cur.y1),
       b = Math.max(paper.cur.y0, paper.cur.y1),
@@ -120,36 +154,33 @@ export function paintPad() {
   if ($('#pq').hidden) $('#pqv').hidden = true;
   placeAddButton();
 }
-export function buildMap() {
-  const m = Math.min(padMap.clientWidth / PAPER_WIDTH, padMap.clientHeight / paper.H),
-    d = pixelRatio(),
-    c = document.createElement('canvas');
-  c.width = Math.max(1, Math.round(PAPER_WIDTH * m * d));
-  c.height = Math.max(1, Math.round(paper.H * m * d));
-  const x = c.getContext('2d');
-  x.setTransform(m * d, 0, 0, m * d, 0, 0);
-  x.fillStyle = '#fff';
-  x.fillRect(0, 0, PAPER_WIDTH, paper.H);
-  if (paper.img) x.drawImage(paper.img.im, 0, paper.img.y, 522, paper.img.h, 0, 0, 760, paper.ih);
-  paper.strokes.forEach((s) => drawStroke(x, { ...s, w: Math.max(s.w, 1.4 / m) }));
-  paper.map = { c, m };
-}
+export const mapScale = () => Math.min(padMap.clientWidth / PAPER_WIDTH, padMap.clientHeight / paper.H);
 function drawMap() {
   const W = padMap.clientWidth,
     Hh = padMap.clientHeight,
     d = pixelRatio();
   if (!W || !Hh) return;
-  if (!paper.map) buildMap();
   if (padMap.width !== Math.round(W * d) || padMap.height !== Math.round(Hh * d)) {
     padMap.width = Math.round(W * d);
     padMap.height = Math.round(Hh * d);
   }
   const x = padMap.getContext('2d'),
-    m = paper.map.m,
+    m = mapScale(),
     ox = (W - PAPER_WIDTH * m) / 2;
+  // While a stroke is being drawn or erased the small map waits for it to end.
+  if (!paper.cur || !mapPicture)
+    mapPicture = overview.paint(paper.strokes, {
+      width: Math.max(1, Math.round(PAPER_WIDTH * m * d)),
+      height: Math.max(1, Math.round(paper.H * m * d)),
+      scale: m * d,
+      left: 0,
+      top: 0,
+      image: paper.img,
+      background: paper.H + '/' + paper.ih,
+    });
   x.setTransform(d, 0, 0, d, 0, 0);
   x.clearRect(0, 0, W, Hh);
-  x.drawImage(paper.map.c, ox, 0, PAPER_WIDTH * m, paper.H * m);
+  x.drawImage(mapPicture, ox, 0, PAPER_WIDTH * m, paper.H * m);
   const k = paperScale();
   x.fillStyle = 'rgba(217,56,30,.12)';
   x.strokeStyle = '#d9381e';
@@ -182,7 +213,6 @@ export function initPaper() {
   }
   new ResizeObserver(() => {
     if ($('#pad').classList.contains('on')) {
-      paper.map = null;
       paintPad();
     }
   }).observe(padWrap);

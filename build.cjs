@@ -11,7 +11,7 @@ for (const [loader, entry] of Object.entries({ js: 'src/main.js', css: 'src/app.
     format: loader === 'js' ? 'iife' : undefined,
     external: ['./katex/*'],
     charset: 'utf8',
-    minifyWhitespace: true,
+    minify: true,
     write: false,
     logLevel: 'silent',
   });

@@ -6,7 +6,6 @@ import { scrollToLine } from './pen-input.js';
 import { store } from './store.js';
 
 export const paperChanged = () => {
-  paper.map = null;
   paper.dirty = true;
   requestPaint();
   clearTimeout(paper.tm);
@@ -66,7 +65,6 @@ export function eraseAt(p) {
   }
   if (paper.strokes.length !== before) {
     paper.cur.hit = true;
-    paper.map = null;
     requestPaint();
   }
 }

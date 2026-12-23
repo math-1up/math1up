@@ -12,7 +12,7 @@ import {
   undoEdit,
 } from './paper-edit.js';
 import {
-  buildMap,
+  mapScale,
   padCanvas,
   padMap,
   padWrap,
@@ -20,7 +20,7 @@ import {
   paintPad,
   paper,
   paperScale,
-  pixelRatio,
+  placePaper,
   requestPaint,
   strokeBounds,
   viewport,
@@ -141,8 +141,7 @@ function endPointer(e) {
 let mapDragging = false;
 const moveToMap = (e) => {
   const r = padMap.getBoundingClientRect();
-  if (!paper.map) buildMap();
-  viewport.y = (e.clientY - r.top) / paper.map.m - padWrap.clientHeight / paperScale() / 2;
+  viewport.y = (e.clientY - r.top) / mapScale() - padWrap.clientHeight / paperScale() / 2;
   requestPaint();
 };
 let penSeenAt = -1e9;
@@ -361,10 +360,8 @@ export function initPenInput() {
       q.push(w);
     }
     if (q.length > n0 && !paintFrame) {
-      const x = padCanvas.getContext('2d'),
-        k = paperScale(),
-        d = pixelRatio();
-      x.setTransform(d * k, 0, 0, d * k, -viewport.x * k * d, -viewport.y * k * d);
+      const x = padCanvas.getContext('2d');
+      placePaper(x);
       x.strokeStyle = INK_COLORS[paper.cur.c];
       x.lineWidth = paper.cur.w;
       x.lineCap = 'round';

@@ -4,7 +4,7 @@ import { $, toast } from './dom.js';
 import { problemLabel } from './exam-labels.js';
 import { loadProblemImage, renderNote, unpackStrokes } from './ink.js';
 import { draftKey, paperChanged, pushHistory, redoEdit, saveDraft, undoEdit } from './paper-edit.js';
-import { availableWidth, padWrap, paintPad, paper, viewport } from './paper.js';
+import { availableWidth, padWrap, paintPad, paper, releasePaper, viewport } from './paper.js';
 import { fingerDrawing, zoomAt } from './pen-input.js';
 import { redrawProblem, route } from './router.js';
 import { isLoggedIn, renderLoginButtons } from './session.js';
@@ -52,7 +52,7 @@ export async function openPad(i, options = {}) {
   paper.cur = null;
   paper.undo = [];
   paper.redo = [];
-  paper.map = null;
+  releasePaper();
   viewport.x = 0;
   viewport.y = -16;
   viewport.z = 1;
@@ -82,6 +82,7 @@ export function closePad() {
   if (state.view === 'notes' && !state.notes) route(true);
   saveDraft();
   $('#pad').classList.remove('on');
+  releasePaper();
   document.body.style.overflow = '';
   redrawProblem(paper.i);
 }

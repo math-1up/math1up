@@ -52,7 +52,7 @@ export function problemCard(i, k, opt = {}) {
   <div class="tags">${courseChip(p)}${tags}</div>
   <div class="pic" data-open="${i}">${problemImage(i)}${t ? `<span class="mark">${t.ok ? '○' : '／'}</span>` : ''}</div>
   ${answerRow(i)}
-  <div class="acts"><button class="${w ? 'on' : ''}" data-x="${i}" type="button">${w ? '오답노트에 있음' : '오답노트에 넣기'}</button><button class="${s ? 'on' : ''}" data-s="${i}" type="button">${s ? '학습지에 담김' : '학습지에 담기'}</button><button data-open="${i}" type="button">유사 기출 보기</button><button data-pad="${i}" type="button">${store.get('note.' + i, null) ? '풀이노트 이어 쓰기' : '태블릿으로 풀기'}</button></div>${rec}</article>`;
+  <div class="acts"><button class="${w ? 'on' : ''}" data-x="${i}" type="button">${w ? '오답노트에 있음' : '오답노트에 넣기'}</button><button class="${s ? 'on' : ''}" data-s="${i}" type="button">${s ? '학습지에 담김' : '학습지에 담기'}</button><button data-open="${i}" type="button">유사 기출 보기</button><button data-pad="${i}" type="button">${store.has('note.' + i) ? '풀이노트 이어 쓰기' : '태블릿으로 풀기'}</button></div>${rec}</article>`;
 }
 export function gradeProblem(i, v) {
   if (!canStudy() || !state.problems[i]) return;

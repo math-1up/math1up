@@ -90,22 +90,38 @@ async function open(
   root,
   server,
   who,
-  { calls = [], errors = [], viewport, delay = 0, hash = '', touch = false } = {},
+  {
+    calls = [],
+    errors = [],
+    viewport,
+    delay = 0,
+    hash = '',
+    touch = false,
+    realTime = false,
+    scale = 1,
+  } = {},
 ) {
   const page = await browser.newPage({
     serviceWorkers: 'block',
     viewport: viewport || { width: 1180, height: 820 },
     hasTouch: touch,
+    deviceScaleFactor: scale,
     locale: 'ko-KR',
     timezoneId: 'Asia/Seoul',
     reducedMotion: 'reduce',
   });
-  await page.clock.setFixedTime(START + 60000);
+  if (!realTime) await page.clock.setFixedTime(START + 60000);
   page.on('pageerror', (e) => errors.push(e.stack || e.message));
   page.on('dialog', (d) => d.accept().catch(() => {}));
   await page.addInitScript(
-    ([who, stu, exp]) => {
-      Math.random = () => 0; // fixed retry and polling jitter
+    ([who, stu, exp, fixed]) => {
+      // A scripted event has no coalesced points; a real pen event always lists at least itself.
+      const coalesced = PointerEvent.prototype.getCoalescedEvents;
+      PointerEvent.prototype.getCoalescedEvents = function () {
+        const list = coalesced.call(this);
+        return list.length ? list : [this];
+      };
+      if (fixed) Math.random = () => 0; // fixed retry and polling jitter
       if (!who || sessionStorage.getItem('seeded')) return;
       sessionStorage.setItem('seeded', '1');
       sessionStorage.setItem(
@@ -114,7 +130,12 @@ async function open(
       );
       if (stu) localStorage.setItem('gb.u.' + who + '.stu', JSON.stringify(stu));
     },
-    [who, who?.startsWith('learner') ? profile(+who.at(-1)) : null, START / 1000 + 36000],
+    [
+      who,
+      who?.startsWith('learner') ? profile(+who.at(-1)) : null,
+      (realTime ? Date.now() : START) / 1000 + 36000,
+      !realTime,
+    ],
   );
   const net = { busy: 0, offline: false };
   await page.route('**/*', async (route) => {

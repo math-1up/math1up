@@ -33,6 +33,14 @@ export const store = {
       return d;
     }
   },
+  // Whether a value is saved, without parsing it.
+  has(k) {
+    try {
+      return (localStorage.getItem(profileKey + k) ?? 'null') !== 'null';
+    } catch {
+      return false;
+    }
+  },
   set(k, v) {
     try {
       localStorage.setItem(profileKey + k, JSON.stringify(v));

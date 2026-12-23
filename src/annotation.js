@@ -35,7 +35,8 @@ export function mountAnnotation(draft, im, initial, panel = null) {
     W = (cv.width = Math.min(1400, im.naturalWidth)),
     H = (cv.height = Math.round((W * im.naturalHeight) / im.naturalWidth)),
     u = W / 850;
-  let ink = initial.slice(),
+  let finished = null,
+    ink = initial.slice(),
     undo = [],
     redo = [],
     mode = 'red',
@@ -84,7 +85,19 @@ export function mountAnnotation(draft, im, initial, panel = null) {
     ctx.clearRect(0, 0, W, H);
     boxes.clear();
     ink.forEach(draw);
-    if (stroke) draw(stroke);
+    finished = null;
+  }
+  // The finished marks are copied once per stroke; only the stroke being drawn is repainted.
+  function paintStroke() {
+    if (!finished) {
+      finished = document.createElement('canvas');
+      finished.width = W;
+      finished.height = H;
+      finished.getContext('2d').drawImage(cv, 0, 0);
+    }
+    ctx.clearRect(0, 0, W, H);
+    ctx.drawImage(finished, 0, 0);
+    draw(stroke);
   }
   paint();
   if (panel) {
@@ -223,14 +236,14 @@ export function mountAnnotation(draft, im, initial, panel = null) {
     pid = e.pointerId;
     cv.setPointerCapture(pid);
     stroke = [mode, a, b];
-    paint();
+    paintStroke();
   };
   cv.onpointermove = (e) => {
     if (pid !== e.pointerId) return;
     const [a, b] = point(e);
     if (Math.hypot(x(a - stroke.at(-2)), y(b - stroke.at(-1))) >= 2 * u) {
       stroke.push(a, b);
-      paint();
+      paintStroke();
     }
   };
   cv.onpointerup = (e) => {
