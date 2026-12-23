@@ -2,6 +2,7 @@ const { test } = require('node:test');
 const fs = require('node:fs');
 const vm = require('node:vm');
 const assert = require('node:assert/strict');
+const loadModule = require('./load-module.cjs');
 const ctx = {};
 vm.runInNewContext(fs.readFileSync('Code.gs', 'utf8'), ctx);
 
@@ -48,19 +49,19 @@ test('assignment write verifies target and IDs before reporting success', () => 
   assert.equal(row, null);
 });
 test('ranking respects explicit links, topic overlap, course and catalog order', () => {
-  const scope = {
-    P: [[1], [2], [1], [1], [1]].map((th, i) => ({
-      th,
-      y: 2024,
-      course20: i === 4 ? 'past' : 'now',
-      sim: [1],
-    })),
-    TM: { 1: { all: [4, 3, 2, 0] } },
-    lvl: () => 1,
-    tries: { 2: { ok: true }, 1: { ok: false } },
-  };
-  vm.runInNewContext(fs.readFileSync('src/06-questions.js', 'utf8'), scope);
-  assert.deepEqual([...scope.recommend(0)], [3, 1, 2]);
-  scope.tries = {};
-  assert.deepEqual([...scope.recommend(0)], [2, 3, 1]);
+  const problems = [[1], [2], [1], [1], [1]].map((th, i) => ({
+    th,
+    y: 2024,
+    course20: i === 4 ? 'past' : 'now',
+    sim: [1],
+  }));
+  const { similarProblems, state } = loadModule('similar-problems', 'state');
+  Object.assign(state, {
+    problems,
+    themeByCode: { 1: { all: [4, 3, 2, 0] } },
+    attempts: { 2: { ok: true }, 1: { ok: false } },
+  });
+  assert.deepEqual([...similarProblems(0)], [3, 1, 2]);
+  state.attempts = {};
+  assert.deepEqual([...similarProblems(0)], [2, 3, 1]);
 });

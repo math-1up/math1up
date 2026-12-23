@@ -27,7 +27,10 @@ module.exports = function createServer({
     serial = 0;
   const id = () =>
     clock
-      ? crypto.createHash('md5').update('id' + ++serial).digest('hex')
+      ? crypto
+          .createHash('md5')
+          .update('id' + ++serial)
+          .digest('hex')
       : crypto.randomUUID().replaceAll('-', '');
   const uuid = () => id().replace(/^(.{8})(.{4})(.{4})(.{4})/, '$1-$2-$3-$4-');
   const sign = (text, key) => crypto.createHmac('sha256', key).update(text).digest();
@@ -187,8 +190,7 @@ module.exports = function createServer({
   Object.assign(ctx, {
     props: () => propertyService,
     sheet: () => sheet(notes),
-    tab: (name, head, readOnly) =>
-      readOnly && !sheets[name] ? null : sheet((sheets[name] ??= [[...head]])),
+    tab: (name, head, readOnly) => (readOnly && !sheets[name] ? null : sheet((sheets[name] ??= [[...head]]))),
     out: (x) => x,
     verify: (token) => (users[token] ? { trusted: true, name: users[token].email, ...users[token] } : null),
     studentFolder: () => ({ createFile: (b) => drive(() => makeFile(b.bytes, b.type)) }),
@@ -199,7 +201,12 @@ module.exports = function createServer({
     STUDY_V5: 'test',
     m15_ready: '6418',
     m15_catalog: 'cat',
-    m16_archive: JSON.stringify({ file: 'gz', source: 'cat', n: Math.ceil(zip.length / 88000), size: zip.length }),
+    m16_archive: JSON.stringify({
+      file: 'gz',
+      source: 'cat',
+      n: Math.ceil(zip.length / 88000),
+      size: zip.length,
+    }),
   });
   makeFile(JSON.stringify(catalog), 'text/plain', 'cat');
   makeFile(zip, 'text/plain', 'gz');

@@ -1,7 +1,8 @@
 // 30 authenticated sessions against the actual Apps Script handler, over local HTTP.
 const http = require('node:http'),
   assert = require('node:assert/strict');
-const { ctx, props, sheets, notes, files, count, id, sign, run, post, zip, strips } = require('./mock-server.cjs')();
+const { ctx, props, sheets, notes, files, count, id, sign, run, post, zip, strips } =
+  require('./mock-server.cjs')();
 const oldPNG =
   'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aK2QAAAAASUVORK5CYII=';
 const thumb = 'data:image/webp;base64,UklGRiIAAABXRUJQVlA4IBYAAAAwAQCdASoBAAEADsD+JaQAA3AAAAAA';

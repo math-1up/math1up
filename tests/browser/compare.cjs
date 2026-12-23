@@ -69,7 +69,10 @@ const scripts = {
       ['close compare', (t) => t.click('#dlgx')],
       ['new round', (t) => t.click('[data-gre]')],
       ['draw', (t) => t.draw('pen')],
-      ['blue thick', async (t) => (await t.click('[data-c="1"]'), await t.click('[data-w="4.5"]'), t.draw('pen', 200))],
+      [
+        'blue thick',
+        async (t) => (await t.click('[data-c="1"]'), await t.click('[data-w="4.5"]'), t.draw('pen', 200)),
+      ],
       ['undo', (t) => t.click('#pundo')],
       ['redo', (t) => t.click('#predo')],
       ['erase', async (t) => (await t.click('[data-t=erase]'), t.draw('pen', 0, 1))],
@@ -140,7 +143,10 @@ const scripts = {
       ['share', (t) => t.select('[data-gsh]', 'room')],
       ['next', (t) => t.click('#dlgin .top [data-gn]')],
       ['history', (t) => t.click('#dlgin [data-hist10]')],
-      ['reply', async (t) => (await t.fill({ '#msg10': '이렇게 해 보세요' }), t.click('[data-action10=reply]'))],
+      [
+        'reply',
+        async (t) => (await t.fill({ '#msg10': '이렇게 해 보세요' }), t.click('[data-action10=reply]')),
+      ],
       ['reply saved', (t) => t.click('#confirm18')],
       ['done', (t) => t.click('[data-action10=done]')],
       ['done saved', (t) => t.click('#confirm18')],
@@ -168,19 +174,41 @@ const scripts = {
     who: 'teacher',
     steps: [
       ['rooms', (t) => t.go('rooms')],
-      ['create', async (t) => (await t.fill({ '[data-title]': '2학년 B', '[data-mail]': 'coach@example.com' }), t.click('[data-room-op=create]'))],
+      [
+        'create',
+        async (t) => (
+          await t.fill({ '[data-title]': '2학년 B', '[data-mail]': 'coach@example.com' }),
+          t.click('[data-room-op=create]')
+        ),
+      ],
       ['rotate', (t) => t.click('[data-room-op=rotate]')],
       ['pause', async (t) => (await t.open('main details'), t.click('[data-room-op=pause]'))],
       ['students', (t) => t.go('students')],
       ['remove', (t) => t.click('[data-room-op=remove]')],
-      ['roster file', (t) => t.page.locator('#file8').setInputFiles('roster-template.xlsx').catch(() => t.note('missing #file8'))],
+      [
+        'roster file',
+        (t) =>
+          t.page
+            .locator('#file8')
+            .setInputFiles('roster-template.xlsx')
+            .catch(() => t.note('missing #file8')),
+      ],
       ['stats', (t) => t.go('stats')],
       ['tasks', (t) => t.go('tasks')],
       ['notes', (t) => t.go('notes')],
       ['report', (t) => t.go('report')],
     ],
   },
-  coachPhone: { who: 'coach', hash: '#notes', viewport: { width: 390, height: 844 }, touch: true, steps: [['student', (t) => t.click('[data-person19="0"]')], ['back', (t) => t.click('#back19')]] },
+  coachPhone: {
+    who: 'coach',
+    hash: '#notes',
+    viewport: { width: 390, height: 844 },
+    touch: true,
+    steps: [
+      ['student', (t) => t.click('[data-person19="0"]')],
+      ['back', (t) => t.click('#back19')],
+    ],
+  },
 };
 
 const clean = (s) =>
@@ -192,7 +220,11 @@ async function snapshot(page) {
   return page.evaluate(() => {
     const html = (s) => document.querySelector(s)?.innerHTML ?? '';
     const on = (s) => document.querySelector(s)?.className;
-    const values = [...document.querySelectorAll('main input,main select,main textarea,.pad input,.pad select,#dlg textarea')].map((e) => (e.type === 'checkbox' ? e.checked : e.value));
+    const values = [
+      ...document.querySelectorAll(
+        'main input,main select,main textarea,.pad input,.pad select,#dlg textarea',
+      ),
+    ].map((e) => (e.type === 'checkbox' ? e.checked : e.value));
     const image = (c) => (c && c.width ? c.toDataURL() : '');
     const pad = document.querySelector('#pad').classList.contains('on');
     return {
@@ -211,7 +243,11 @@ async function snapshot(page) {
       receipt: document.querySelector('#receipt18').outerHTML,
       tray: document.querySelector('#tray27').outerHTML,
       values: JSON.stringify(values),
-      saved: JSON.stringify(Object.entries(localStorage).filter(([k]) => !/\.(syncDelta5|seed5|aq)$/.test(k)).sort()),
+      saved: JSON.stringify(
+        Object.entries(localStorage)
+          .filter(([k]) => !/\.(syncDelta5|seed5|aq)$/.test(k))
+          .sort(),
+      ),
     };
   });
 }
@@ -228,7 +264,19 @@ async function play(browser, root, data, script) {
       ([type, kind, x, y]) => {
         const cv = document.querySelector('#pc');
         const r = cv.getBoundingClientRect();
-        cv.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerType: kind, pointerId: kind === 'pen' ? 7 : 8, isPrimary: true, button: 0, buttons: type === 'pointerup' ? 0 : 1, clientX: r.left + x, clientY: r.top + y }));
+        cv.dispatchEvent(
+          new PointerEvent(type, {
+            bubbles: true,
+            cancelable: true,
+            pointerType: kind,
+            pointerId: kind === 'pen' ? 7 : 8,
+            isPrimary: true,
+            button: 0,
+            buttons: type === 'pointerup' ? 0 : 1,
+            clientX: r.left + x,
+            clientY: r.top + y,
+          }),
+        );
       },
       [type, kind, x, y],
     );
@@ -264,7 +312,13 @@ async function play(browser, root, data, script) {
       for (let k = 0; k < lines; k++) {
         const y0 = 300 + dy + k * 40;
         await point('pointerdown', kind, 90, y0);
-        for (let i = 1; i <= 12; i++) await point('pointermove', kind, vertical ? 90 : 90 + i * 14, vertical ? y0 + i * 9 : y0 + ((i * 7) % 11));
+        for (let i = 1; i <= 12; i++)
+          await point(
+            'pointermove',
+            kind,
+            vertical ? 90 : 90 + i * 14,
+            vertical ? y0 + i * 9 : y0 + ((i * 7) % 11),
+          );
         await point('pointerup', kind, vertical ? 90 : 258, vertical ? y0 + 108 : y0);
       }
       await page.waitForTimeout(1000); // draft autosave
@@ -274,7 +328,20 @@ async function play(browser, root, data, script) {
         const cv = document.querySelector('.paper9 canvas'),
           r = cv.getBoundingClientRect();
         cv.setPointerCapture = () => {};
-        const send = (type, x, y) => cv.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerType: 'pen', pointerId: 5, isPrimary: true, button: 0, buttons: 1, clientX: r.left + r.width * x, clientY: r.top + r.height * y }));
+        const send = (type, x, y) =>
+          cv.dispatchEvent(
+            new PointerEvent(type, {
+              bubbles: true,
+              cancelable: true,
+              pointerType: 'pen',
+              pointerId: 5,
+              isPrimary: true,
+              button: 0,
+              buttons: 1,
+              clientX: r.left + r.width * x,
+              clientY: r.top + r.height * y,
+            }),
+          );
         send('pointerdown', 0.1, 0.1);
         for (let i = 1; i < 20; i++) send('pointermove', 0.1 + i * 0.03, 0.1 + (i % 5) * 0.02);
         send('pointerup', 0.7, 0.2);
@@ -296,7 +363,10 @@ async function play(browser, root, data, script) {
       })
       .sort()
       .join('\n');
-    trace.push({ name, snap: { ...snap, sent, notes: notes.join('; '), errors: errors.splice(0).join('\n') } });
+    trace.push({
+      name,
+      snap: { ...snap, sent, notes: notes.join('; '), errors: errors.splice(0).join('\n') },
+    });
     notes = [];
   };
   await page.waitForTimeout(400);
@@ -309,9 +379,18 @@ async function play(browser, root, data, script) {
   }
   await page.waitForTimeout(script.who ? 4500 : 0);
   await s.settle();
-  const study = [...server.files.entries()].filter(([k]) => !/^(cat|gz|variants|pack)/.test(k)).map(([, f]) => f.getBlob().getDataAsString()).filter((x) => x.startsWith('{')).map((x) => x.replace(/\[1797987\d+,/g, '[T,'));
-  const sheets = JSON.stringify([server.notes, server.sheets]).replace(/"?2026-12-23T[^"]+"?|1797987\d+|1797988\d+/g, 'T').replace(/data:image[^"]+/g, (x) => md5(x));
-  trace.push({ name: 'server records', snap: { study: study.sort().join('\n'), sheets, errors: errors.join('\n') } });
+  const study = [...server.files.entries()]
+    .filter(([k]) => !/^(cat|gz|variants|pack)/.test(k))
+    .map(([, f]) => f.getBlob().getDataAsString())
+    .filter((x) => x.startsWith('{'))
+    .map((x) => x.replace(/\[1797987\d+,/g, '[T,'));
+  const sheets = JSON.stringify([server.notes, server.sheets])
+    .replace(/"?2026-12-23T[^"]+"?|1797987\d+|1797988\d+/g, 'T')
+    .replace(/data:image[^"]+/g, (x) => md5(x));
+  trace.push({
+    name: 'server records',
+    snap: { study: study.sort().join('\n'), sheets, errors: errors.join('\n') },
+  });
   await page.close();
   return trace;
 }
@@ -328,7 +407,8 @@ async function play(browser, root, data, script) {
         const [a, b] = await Promise.all([before, after].map((root) => play(browser, root, data, script)));
         a.forEach((x, i) => {
           steps++;
-          if (process.env.VERBOSE && (x.snap.notes || x.snap.errors)) console.log('  ', name, x.name, x.snap.notes, x.snap.errors);
+          if (process.env.VERBOSE && (x.snap.notes || x.snap.errors))
+            console.log('  ', name, x.name, x.snap.notes, x.snap.errors);
           for (const k in x.snap) {
             const p = x.snap[k],
               q = b[i].snap[k];
