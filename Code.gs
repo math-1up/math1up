@@ -263,7 +263,9 @@ function handle6(u,q){
     case 'answer':return teacher?{ok:true,skip:true}:answer(u,q);
     case 'submit':
       if(teacher||!room||!a.joined(room))return deny6();
-      {const result=submit(u,{...q,room});return record27_(result,result.cnt>1?'again':'submit',room,result.id,a.sid)}
+      {const saved=request18_?.note||saveNote_(u,q);
+       if(!saved.ok||request18_?.saveOnly)return saved;
+       const result=submit(u,{...q,room},saved);return record27_(result,result.cnt>1?'again':'submit',room,result.id,a.sid)}
     case 'notes':return base();
     case 'start16':
     case 'boot':{
@@ -363,9 +365,29 @@ function data18_(){
  if(!request18_.data)request18_.data=sheet().getDataRange().getValues();
  return request18_.data
 }
+// Unknown actions keep the lock. Only empty, read-only sync requests may skip it.
+function needsWriteLock_(q) {
+  const reads = [
+    'thumbs23',
+    'start16',
+    'catalog15',
+    'variants15',
+    'sprites15',
+    'access15',
+    'boot',
+    'log',
+    'tasks',
+    'notes',
+    'shared',
+    'img',
+    'coach9',
+    'conversation10',
+  ];
+  return !readSync23_(q) && !reads.includes(q.act);
+}
 function doPost(e){
  request18_={};
- let q;
+ let q,note=null,early=null;
  try{q=JSON.parse(e.postData.contents);if(!q||typeof q!=='object')throw Error('bad')}catch(_){return out({ok:false,err:'bad_request'})}
  const lock=LockService.getScriptLock();
  try{
@@ -376,15 +398,29 @@ function doPost(e){
   if(!u)return out({ok:false,err:'login'});
   if(signed){q=session.q;request18_.device=session.id}
   const enroll=!signed&&q.act==='start16'&&q.enroll17;
-  const write=!readSync23_(q)&&!['thumbs23','start16','catalog15','variants15','sprites15','access15','boot','log','tasks','notes','shared','img','coach9','conversation10'].includes(q.act);
+  const write = needsWriteLock_(q);
+  const once=signed?'once17:'+session.id+':'+session.rand:'';
+  if(q.act==='submit'){
+    if(once&&CacheService.getScriptCache().get(once))return out({ok:false,err:'duplicate17'});
+    // Slow Drive work happens before the lock. Everything is checked again inside it.
+    request18_.saveOnly=true;
+    const saved=handle6(u,q);
+    if(!saved.ok)return out(saved);
+    note=saved;
+  }
+  if(q.act==='sync5'&&write&&u.sub)early=openStudy_(u);
   if(write){
    lock.waitLock(20000);
+   if(note||early){
+    SpreadsheetApp.flush(); // forget what was read before the lock
+    request18_={device:session?.id,note,study:early};
+   }
    if(signed&&props().getProperty('device17:'+session.id)!==session.raw)return out({ok:false,err:'login'});
   }
   if(signed&&write){
-    const k='once17:'+session.id+':'+session.rand,c=CacheService.getScriptCache();
-    if(c.get(k))return out({ok:false,err:'duplicate17'});
-    c.put(k,'1',610);
+    const c=CacheService.getScriptCache();
+    if(c.get(once))return out({ok:false,err:'duplicate17'});
+    c.put(once,'1',610);
   }
   if(q.act==='end17')return out(drop17_(u,session?.id,q.all===true));
   const res=handle6(u,q);
@@ -395,7 +431,12 @@ function doPost(e){
   }
   return out(res);
  }catch(_){return out({ok:false,err:'server'})}
- finally{request18_=null;if(lock.hasLock()){try{SpreadsheetApp.flush()}finally{lock.releaseLock()}}}
+ finally{
+  request18_=null;
+  if(lock.hasLock()){try{SpreadsheetApp.flush()}finally{lock.releaseLock()}}
+  // A picture whose row was never written is not a submission.
+  if(note&&!note.listed)try{note.file.setTrashed(true)}catch(_){}
+ }
 }
 
 function out(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
@@ -460,7 +501,16 @@ function tab(name, head, readOnly=false) {
 }
 function sub(parent, name) {
   const it = parent.getFoldersByName(name);
-  return it.hasNext() ? it.next() : parent.createFolder(name);
+  if (it.hasNext()) return it.next();
+  return inLock_(() => {
+    const again = parent.getFoldersByName(name); // another student may have just made it
+    return again.hasNext() ? again.next() : parent.createFolder(name);
+  });
+}
+function inLock_(work) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try { return work(); } finally { lock.releaseLock(); }
 }
 /* 풀이노트 / 1학년 / 3반 / 12번 김철수 (메일) */
 function studentFolder(email, s) {
@@ -472,11 +522,12 @@ function studentFolder(email, s) {
   if(exact.hasNext())return exact.next();
   const it = parent.getFolders();
   while (it.hasNext()) { const f = it.next(); if (f.getName().indexOf('(' + email + ')') >= 0) { if (f.getName() !== label) f.setName(label); return f; } }
-  return parent.createFolder(label);
+  return sub(parent, label);
 }
 const num = (v, max) => { const n = parseInt(v, 10); return n > 0 && n <= max ? n : ''; };
 
-function submit(u, q) {
+// Checks the picture and saves it to Drive. The submission exists only once submit() adds its row.
+function saveNote_(u, q) {
   const p = Number(q.p), name = String(q.name || '').slice(0, 30).trim() || u.name;
   const s = { g: num(q.grade, 9), c: num(q.cls, 40), n: num(q.no, 99), name: name };
   const m = String(q.png || '').match(/^data:image\/(png|webp);base64,(.+)$/);
@@ -484,22 +535,27 @@ function submit(u, q) {
   const bytes = Utilities.base64Decode(m[2]);
   if(m[1]==='webp'&&!webp23_(bytes))return {ok:false,err:'bad_note'};
   if (bytes.length > 8 * 1024 * 1024) return { ok: false, err: 'too_big' };
-  const label = String(q.label || ('문항 ' + p)).slice(0, 60);
-  const now = new Date();
+  const label = String(q.label || ('문항 ' + p)).slice(0, 60), now = new Date();
   const file = studentFolder(u.email, s).createFile(Utilities.newBlob(bytes, 'image/'+m[1],
     label.replace(/[\\/:*?"<>|]/g, ' ') + ' ' + Utilities.formatDate(now, Session.getScriptTimeZone(), 'yyyyMMdd-HHmm') + '.'+m[1]));
-  const sh = sheet(), data = sh.getDataRange().getValues();
+  return { ok: true, file, p, s, name, label, now };
+}
+function submit(u, q, note) {
+  const { file, p, s, name, label, now } = note;
+  // Everything before the ink column: long annotations are not needed here.
+  const sh = sheet(), data = sh.getRange(1, 1, sh.getLastRow(), C.ink).getValues();
   const okv = q.ok === true ? '정답' : q.ok === false ? '오답' : '';
   const row = [now, u.email, text6(name), text6(u.name), p, text6(label), text6(q.r), okv, file.getId(), file.getUrl(), '', '', '', s.g, s.c, s.n, 1, '', q.room, sid6(u), ''];
   for(let i=data.length-1;i>0;i--){
     const d=data[i];
     if(d[C.id]&&d[C.email]===u.email&&Number(d[C.p])===p&&String(d[18]||'')===q.room&&(!d[19]||d[19]===row[19])){
-      row[21]=thread10(d);
+      row[21]=String(sh.getRange(i+1,22).getValue()||d[C.id]);
       row[C.cnt]=(Number(d[C.cnt])||1)+1;
       break;
     }
   }
   row[21]=row[21]||file.getId();
+  note.listed=true; // from here on the file may belong to a row, so it is never removed
   sh.appendRow(row);
   // The original row is authoritative. A failed preview never invalidates a submission.
   try{if(preview23_(q.thumb23)){
@@ -634,10 +690,15 @@ function answer(u, q) {
   if (!items.length) return { ok: true };
   const g = num(s.g, 9), c = num(s.c, 40), n = num(s.n, 99), name = String(s.name || '').slice(0, 30) || u.name;
   const key=sid6(u),stamp=Date.now();
-  const vals = items.map(it => [new Date(Number(it.t) || Date.now()), u.email, text6(name), g, c, n, Number(it.p), text6(it.r).slice(0, 10), it.ok ? 1 : 0, it.first ? 1 : 0,key,stamp]);
+  // A resent answer has the same problem and time as the stored one (a cell may round the milliseconds).
+  const stored = new Map();
+  if (items.some(it => it.again)) logRows({u, sid:key}).forEach(d => d[1] === u.email && d[10] === key && stored.set(d[6], (stored.get(d[6]) || []).concat(d[0])));
+  const fresh = items.filter(it => !(it.again && (stored.get(Number(it.p)) || []).some(t => Math.abs(t - it.t) < 5)));
+  if (!fresh.length) return { ok: true, n: items.length };
+  const vals = fresh.map(it => [new Date(Number(it.t) || Date.now()), u.email, text6(name), g, c, n, Number(it.p), text6(it.r).slice(0, 10), it.ok ? 1 : 0, it.first ? 1 : 0,key,stamp]);
   const sh = tab('채점기록', LOGH);
   sh.getRange(sh.getLastRow() + 1, 1, vals.length, LOGH.length).setValues(vals);
-  return { ok: true, n: vals.length };
+  return { ok: true, n: items.length };
 }
 function logRows(a) {
   const sh = tab('채점기록', LOGH), last = sh.getLastRow();
@@ -666,35 +727,69 @@ function taskQuestions_(value) {
   return ps.every(Number.isSafeInteger) ? ps : [];
 }
 function tasks(stu) {
-  const sh = tab('과제', TASKH), last = sh.getLastRow();
+  const sh = tab('과제', TASKH),
+    last = sh.getLastRow();
   if (last < 2) return [];
-  return sh.getRange(2, 1, last - 1, TASKH.length).getValues().filter(d => d[0] && (!stu || hit(taskText_(d[3]), stu))).map(d => {
-    const ps = taskQuestions_(d[4]);
-    return {
-    room:String(d[7]||''), id: String(d[0]), at: new Date(d[1]).getTime(), title: d[2], target: taskText_(d[3]), ps, broken: typeof d[4] === 'number' || !ps.length,
-    due: d[5] ? Utilities.formatDate(new Date(d[5]), Session.getScriptTimeZone(), 'yyyy-MM-dd') : '', memo: d[6] }; }).sort((a, b) => b.at - a.at);
+  return sh
+    .getRange(2, 1, last - 1, TASKH.length)
+    .getValues()
+    .filter((d) => d[0] && (!stu || hit(taskText_(d[3]), stu)))
+    .map((d) => {
+      const ps = taskQuestions_(d[4]);
+      return {
+        room: String(d[7] || ''),
+        id: String(d[0]),
+        at: new Date(d[1]).getTime(),
+        title: d[2],
+        target: taskText_(d[3]),
+        ps,
+        broken: typeof d[4] === 'number' || !ps.length,
+        due: d[5] ? Utilities.formatDate(new Date(d[5]), Session.getScriptTimeZone(), 'yyyy-MM-dd') : '',
+        memo: d[6],
+      };
+    })
+    .sort((a, b) => b.at - a.at);
 }
 function taskSave(q) {
-  const sh = tab('과제', TASKH), title = String(q.title || '').slice(0, 80).trim(), target = String(q.target || '').slice(0, 200).trim();
-  const ps = Array.isArray(q.ps) ? q.ps.filter(x => Number.isSafeInteger(x) && x >= 0) : [];
-  const limit=Number(props18_().m15_ready||6418);
-  if(ps.length>100||ps.some(x=>x>=limit))return {ok:false,err:'bad_task'};
+  const sh = tab('과제', TASKH),
+    title = String(q.title || '')
+      .slice(0, 80)
+      .trim(),
+    target = String(q.target || '')
+      .slice(0, 200)
+      .trim();
+  const ps = Array.isArray(q.ps) ? q.ps.filter((x) => Number.isSafeInteger(x) && x >= 0) : [];
+  const limit = Number(props18_().m15_ready || 6418);
+  if (ps.length > 100 || ps.some((x) => x >= limit)) return { ok: false, err: 'bad_task' };
   if (!title || !target || !ps.length) return { ok: false, err: 'bad_task' };
   const due = /^\d{4}-\d{2}-\d{2}$/.test(String(q.due || '')) ? new Date(q.due + 'T23:59:00') : '';
   const id = Utilities.getUuid();
-  const row = [id,new Date(),text6(title),"'"+text6(target),"'"+ps.join(','),due,text6(q.memo).slice(0,300),q.room];
-  const r = sh.getLastRow()+1;
-  if (r > sh.getMaxRows()) sh.insertRowsAfter(r-1,1);
-  const cells = sh.getRange(r,4,1,2);
+  const row = [
+    id,
+    new Date(),
+    text6(title),
+    "'" + text6(target),
+    "'" + ps.join(','),
+    due,
+    text6(q.memo).slice(0, 300),
+    q.room,
+  ];
+  const r = sh.getLastRow() + 1;
+  if (r > sh.getMaxRows()) sh.insertRowsAfter(r - 1, 1);
+  const cells = sh.getRange(r, 4, 1, 2);
   cells.setNumberFormat('@');
-  sh.getRange(r,1,1,row.length).setValues([row]);
+  sh.getRange(r, 1, 1, row.length).setValues([row]);
   SpreadsheetApp.flush();
-  const [storedTarget,storedQuestions] = cells.getValues()[0];
+  const [storedTarget, storedQuestions] = cells.getValues()[0];
   const saved = taskQuestions_(storedQuestions);
-  if (taskText_(storedTarget) !== text6(target) || saved.length !== ps.length || saved.some((p,i)=>p!==ps[i])) {
+  if (
+    taskText_(storedTarget) !== text6(target) ||
+    saved.length !== ps.length ||
+    saved.some((p, i) => p !== ps[i])
+  ) {
     // Never leave a failed assignment visible or remove another writer's row.
-    if (sh.getRange(r,1).getValue() === id) sh.getRange(r,1,1,row.length).clearContent();
-    return {ok:false,err:'save_failed'};
+    if (sh.getRange(r, 1).getValue() === id) sh.getRange(r, 1, 1, row.length).clearContent();
+    return { ok: false, err: 'save_failed' };
   }
   return { ok: true, id: id };
 }
@@ -708,7 +803,8 @@ function taskDel(id) {
 function share(id, to) {
   const sh = sheet(), data = sh.getDataRange().getValues(), i = findRow(data, id);
   if (i < 0) return { ok: false, err: 'gone' };
-  sh.getRange(i + 1, C.share + 1).setValue(to.slice(0, 40));
+  // As text: a plain cell turns 1-3 into a date.
+  sh.getRange(i + 1, C.share + 1).setNumberFormat('@').setValue(to.slice(0, 40));
   return { ok: true };
 }
 function shared(shareOK) {
@@ -749,25 +845,29 @@ function syncRows_(events) {
   });
 }
 
+// One study file per student. The revision tells whether another device saved after this read.
+const studyName_=u=>Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256,'study-v5:'+u.sub));
+const studyRevision_=hash=>CacheService.getScriptCache().get('study5:'+hash)||'';
+function openStudy_(u) {
+  const hash=studyName_(u),revision=studyRevision_(hash),folderId=props().getProperty('STUDY_V5');
+  if(!folderId)return {hash};
+  const folder=DriveApp.getFolderById(folderId),files=folder.getFilesByName(hash+'.json');
+  const file=files.hasNext()?files.next():null;
+  return {hash,revision,folder,file,extra:files.hasNext(),doc:file?JSON.parse(file.getBlob().getDataAsString('UTF-8')):null};
+}
 function syncStudy_(u,q) {
   const profile=schoolKey_(q.stu);
   if (!profile || !u.sub) return {ok:false,err:'profile_required'};
   if (!syncRows_(q.delta)) return {ok:false,err:'bad_progress'};
-  const hash=Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256,'study-v5:'+u.sub));
-  const name=hash+'.json';
-  const props5=PropertiesService.getScriptProperties();
-  const folderId=props5.getProperty('STUDY_V5');
-  if(!folderId&&readSync23_(q))return {ok:true,init23:true};
-  const folder=folderId?DriveApp.getFolderById(folderId):DriveApp.createFolder('수학 기출 학습기록 v5');
-  if (!folderId) props5.setProperty('STUDY_V5',folder.getId());
-  const files=folder.getFilesByName(name);
-  const file=files.hasNext()?files.next():null;
-  if(!file&&readSync23_(q))return {ok:true,init23:true};
-  const doc=file?JSON.parse(file.getBlob().getDataAsString('UTF-8')):{profile:profile,events:{},owner:hash};
-  if (doc.owner!==hash || files.hasNext()) return {ok:false,err:'storage_error'};
+  const early=request18_?.study;
+  const study=early?.file&&early.revision===studyRevision_(early.hash)?early:openStudy_(u);
+  const {hash,file}=study,readOnly=readSync23_(q);
+  if(!file&&readOnly)return {ok:true,init23:true};
+  const doc=study.doc||{profile:profile,events:{},owner:hash};
+  if (doc.owner!==hash || study.extra) return {ok:false,err:'storage_error'};
   if (doc.profile!==profile && (!q.previous || schoolKey_(q.previous)!==doc.profile))
     return {ok:false,err:'profile_mismatch'};
-  if(readSync23_(q))return {ok:true,v:5,events:doc.events};
+  if(readOnly)return {ok:true,v:5,events:doc.events};
   let changed=!file || doc.profile!==profile;
   doc.profile=profile;
   Object.keys(q.delta).forEach(k=>{
@@ -777,8 +877,16 @@ function syncStudy_(u,q) {
   if (changed) {
     const content=JSON.stringify(doc);
     if (content.length>1800000) return {ok:false,err:'too_big'};
+    // Marked before and after, so a read that overlaps this write is never taken as current.
+    const mark=()=>CacheService.getScriptCache().put('study5:'+hash,Date.now()+'-'+Math.random(),21600);
+    mark();
     if (file) file.setContent(content);
-    else folder.createFile(name,content,MimeType.PLAIN_TEXT);
+    else {
+      const folder=study.folder||DriveApp.createFolder('수학 기출 학습기록 v5');
+      if (!study.folder) props().setProperty('STUDY_V5',folder.getId());
+      folder.createFile(hash+'.json',content,MimeType.PLAIN_TEXT);
+    }
+    mark();
   }
   return {ok:true,v:5,events:doc.events};
 }

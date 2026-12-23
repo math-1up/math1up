@@ -12,7 +12,7 @@
 <script src="config.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@500;700;900&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="./app.css?v=0e0b8d7d6be4">
+<link rel="stylesheet" href="./app.css?v=b75f2e077651">
 
 <link rel="manifest" href="./app.webmanifest"><link rel="apple-touch-icon" href="./app192.png"><meta name="theme-color" content="#095f59">
 </head>
@@ -64,13 +64,16 @@
     <div class="penrow18" role="group" aria-label="필기 도구">
     <span class="g" id="pcol"><button class="on" data-c="0" type="button" aria-label="검정 펜"><span class="dot" style="background:#111"></span></button><button data-c="1" type="button" aria-label="파랑 펜"><span class="dot" style="background:#1f4fd6"></span></button><button data-c="2" type="button" aria-label="빨강 펜"><span class="dot" style="background:#d9381e"></span></button></span>
     <span class="g" id="pw"><button class="on" data-w="2.2" type="button">가늘게</button><button data-w="4.5" type="button">굵게</button></span>
-    <span class="g" id="ptool"><button class="on" data-t="pen" type="button">펜</button><button data-t="erase" type="button">지우개</button><button data-t="space" type="button" title="누른 곳부터 아래로 끌면 줄 사이가 벌어져요">공간 넣기</button><button data-t="hand" type="button">화면 이동</button></span>
+    <span class="g" id="ptool"><button class="on" data-t="pen" type="button">펜</button><button data-t="erase" type="button">지우개</button><button data-t="space" type="button" title="줄 사이를 누르면 그 아래로 공간이 생겨요">공간 넣기</button><button data-t="hand" type="button">화면 이동</button></span>
+    <span class="g"><button id="pmore" type="button" title="맨 아래에 종이를 이어 붙여요">종이 추가</button></span>
+    <span class="g"><button id="pfing" type="button" aria-pressed="false" title="펜이 없을 때만 켜세요">손가락으로 쓰기</button></span>
     <span class="g"><button id="pundo" type="button">되돌리기</button><button id="predo" type="button">다시</button><button id="pclear" type="button">모두 지우기</button></span>
     <span class="g"><button id="pzo" type="button" aria-label="축소">−</button><button id="pzr" type="button" aria-label="원래 크기">100%</button><button id="pzi" type="button" aria-label="확대">+</button></span>
     </div>
     <button class="btn g" id="pclose" type="button">닫기</button>
   </div>
   <div class="pwrap" id="pwrap"><canvas id="pc"></canvas><canvas id="pmap" aria-label="풀이 전체 지도: 누르면 그 위치로 이동"></canvas>
+    <button class="padd30" id="padd30" type="button" hidden>+ 종이 추가</button>
     <button class="pq" id="pq" type="button" hidden>문제 보기</button><div class="pqv" id="pqv" hidden><canvas></canvas></div></div>
   <div class="pfoot"><span class="msg" id="pmsg"></span>
     <span class="gbtn" hidden></span>
@@ -84,6 +87,6 @@
   <div aria-live="polite" aria-atomic="true"><h2 id="result18"></h2><p id="detail18"></p></div>
   <button class="btn" type="button" id="confirm18">확인</button>
 </dialog>
-<script src="./app.js?v=d43885b47049"></script>
+<script src="./app.js?v=3ea0d85f64bd"></script>
 </body>
 </html>
