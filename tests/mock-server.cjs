@@ -231,6 +231,7 @@ module.exports = function createServer({
   const load = (file) => {
     ctx = { ...services };
     vm.runInNewContext(fs.readFileSync(file, 'utf8'), ctx);
+    vm.runInContext("TEACHER_EMAILS.push('teacher@example.com')", ctx); // the production code names other admins
     // Replace only the functions that reach Google services.
     Object.assign(ctx, {
       props: () => propertyService,
