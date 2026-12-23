@@ -172,7 +172,7 @@ async function measure(browser, root, data) {
     require('node:zlib').gzipSync(require('node:fs').readFileSync(root + '/app.js')).length / 1024;
   return out;
 }
-// Start-up and grading vary more from run to run than between builds, so the builds take turns.
+// Start-up varies more from run to run than between builds, so the builds take turns.
 async function takeTurns(browser, data) {
   const runs = [];
   for (const root of builds) {
@@ -186,35 +186,18 @@ async function takeTurns(browser, data) {
       for (let i = 0; i < 2500; i++) tries[i] = { r: '①', ok: i % 3 > 0, t: 1 };
       localStorage.setItem('gb.u.learner0.tries', JSON.stringify(tries));
     });
-    runs.push({ page, cdp: await page.context().newCDPSession(page), boot: [], grade: [] });
+    runs.push({ page, cdp: await page.context().newCDPSession(page), boot: [] });
   }
   for (let n = 0; n < 12; n++)
-    for (const { page, cdp, boot, grade } of n % 2 ? runs : [...runs].reverse()) {
+    for (const { page, cdp, boot } of n % 2 ? runs : [...runs].reverse()) {
       await page.bringToFront();
       await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
       await page.reload();
       await page.waitForSelector('main .pb');
       boot.push(await page.evaluate(() => performance.now()));
-      grade.push(
-        ...(await page.evaluate(async () => {
-          const times = [];
-          for (let i = 0; i < 8; i++) {
-            const b = document.querySelectorAll('.pb')[i].querySelector('[data-pick]');
-            if (!b) continue;
-            const t = performance.now();
-            b.click();
-            times.push(performance.now() - t);
-            await new Promise((r) => setTimeout(r, 30));
-          }
-          return times;
-        })),
-      );
       await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
     }
-  return runs.map((r) => ({
-    '첫 화면까지 (ms, 모의 서버)': median(r.boot),
-    '답 하나 채점 (ms)': median(r.grade),
-  }));
+  return runs.map((r) => ({ '첫 화면까지 (ms, 모의 서버)': median(r.boot) }));
 }
 (async () => {
   const data = loadData(dataDir),

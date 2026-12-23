@@ -36,9 +36,12 @@ export async function flushAnswers(keep) {
   )
     return;
   const st = studentInfo(),
-    q = store.get('aq', []).slice(0, 200);
+    all = store.get('aq', []),
+    q = all.slice(0, 200);
   if (!q.length || !hasStudentInfo(st)) return;
   flushingAnswers = true;
+  // If the reply is lost these go out again; the mark asks the server to skip the ones it already has.
+  store.set('aq', [...q.map((x) => ({ ...x, again: 1 })), ...all.slice(200)]);
   try {
     const result = await callServer({ act: 'answer', stu: st, items: q }, keep);
     const sent = new Set(q.slice(0, result.n ?? q.length).map((x) => x.p + '-' + x.t));

@@ -5,6 +5,8 @@ import { updateNav } from './nav.js';
 import { showReceipt } from './receipt.js';
 import { state } from './state.js';
 
+// Once a pen has been used, a finger or palm on the marks is ignored.
+let penUsed = false;
 export function mountAnnotation(draft, im, initial, panel = null) {
   const { n } = draft,
     tools = {
@@ -42,6 +44,7 @@ export function mountAnnotation(draft, im, initial, panel = null) {
     mode = 'red',
     stroke = null,
     pid = null,
+    byTouch = false,
     base = JSON.stringify(initial);
   const boxes = new Map(),
     x = (v) => (v * W) / 10000,
@@ -191,6 +194,13 @@ export function mountAnnotation(draft, im, initial, panel = null) {
     return false;
   }
   cv.onpointerdown = (e) => {
+    if (e.pointerType === 'pen') {
+      penUsed = true;
+      if (pid !== null && byTouch) {
+        pid = stroke = null;
+        paint();
+      }
+    } else if (penUsed && e.pointerType === 'touch') return;
     if (writing || mode === 'pan' || draft.busy || pid !== null || e.button !== 0) return;
     e.preventDefault();
     const [a, b] = point(e);
@@ -234,6 +244,7 @@ export function mountAnnotation(draft, im, initial, panel = null) {
       return;
     }
     pid = e.pointerId;
+    byTouch = e.pointerType === 'touch';
     cv.setPointerCapture(pid);
     stroke = [mode, a, b];
     paintStroke();

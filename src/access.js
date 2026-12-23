@@ -6,7 +6,7 @@ import { classesView, roomSignature } from './classes.js';
 import { conceptCache } from './concepts.js';
 import { online } from './config.js';
 import { resetCurriculum } from './curriculum.js';
-import { $, esc } from './dom.js';
+import { $, esc, toast } from './dom.js';
 import { filters } from './filters.js';
 import { answerTimer } from './grading-queue.js';
 import { updateAccountBar, updateNav } from './nav.js';
@@ -146,6 +146,9 @@ export function showEntrance() {
     '<section class="entry15" aria-live="polite"><div class="mark15">MATH 1UP</div>' + html + '</section>';
   if (!isLoggedIn() && online) renderLoginButtons();
 }
+// Writing that a lost connection must not close: the pad, or marks and answers not saved yet.
+const isWriting = () => $('#pad').classList.contains('on') || !!state.openNote?.dirty;
+let offlineNoticeShown = false;
 export async function checkAccess(force = false) {
   if (
     state.checkingAccess ||
@@ -162,6 +165,7 @@ export async function checkAccess(force = false) {
     const j = await callServer({ act: 'access15', version23: !!state.vault, bell27: alertTag });
     if (session !== state.session) return;
     state.accessCheckedAt = Date.now();
+    offlineNoticeShown = false;
     scanBank();
     if (
       (j.tag23 && state.vault && j.tag23 !== state.vault.tag) ||
@@ -176,11 +180,15 @@ export async function checkAccess(force = false) {
       if ((j.rev17 || '') !== state.tasksRevision) await refreshTasks();
     }
   } catch (e) {
-    if (
-      session === state.session &&
-      (!isLoggedIn() || e?.code === 'login' || Date.now() - state.accessCheckedAt > 150000)
-    ) {
-      reopenAccess();
+    if (session !== state.session) return;
+    if (!isLoggedIn() || e?.code === 'login') reopenAccess();
+    else if (Date.now() - state.accessCheckedAt > 150000) {
+      // Only the server's answer ends access here; a lost connection alone keeps the writing open.
+      if (!isWriting()) reopenAccess();
+      else if (!offlineNoticeShown) {
+        offlineNoticeShown = true;
+        toast('연결이 끊겼어요. 쓰던 내용은 그대로 둘게요. 연결되면 이어서 저장하거나 제출하세요.');
+      }
     }
   } finally {
     state.checkingAccess = false;

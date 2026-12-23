@@ -654,10 +654,15 @@ function answer(u, q) {
   if (!items.length) return { ok: true };
   const g = num(s.g, 9), c = num(s.c, 40), n = num(s.n, 99), name = String(s.name || '').slice(0, 30) || u.name;
   const key=sid6(u),stamp=Date.now();
-  const vals = items.map(it => [new Date(Number(it.t) || Date.now()), u.email, text6(name), g, c, n, Number(it.p), text6(it.r).slice(0, 10), it.ok ? 1 : 0, it.first ? 1 : 0,key,stamp]);
+  // A resent answer has the same problem and time as the stored one (a cell may round the milliseconds).
+  const stored = new Map();
+  if (items.some(it => it.again)) logRows({u, sid:key}).forEach(d => d[1] === u.email && d[10] === key && stored.set(d[6], (stored.get(d[6]) || []).concat(d[0])));
+  const fresh = items.filter(it => !(it.again && (stored.get(Number(it.p)) || []).some(t => Math.abs(t - it.t) < 5)));
+  if (!fresh.length) return { ok: true, n: items.length };
+  const vals = fresh.map(it => [new Date(Number(it.t) || Date.now()), u.email, text6(name), g, c, n, Number(it.p), text6(it.r).slice(0, 10), it.ok ? 1 : 0, it.first ? 1 : 0,key,stamp]);
   const sh = tab('채점기록', LOGH);
   sh.getRange(sh.getLastRow() + 1, 1, vals.length, LOGH.length).setValues(vals);
-  return { ok: true, n: vals.length };
+  return { ok: true, n: items.length };
 }
 function logRows(a) {
   const sh = tab('채점기록', LOGH), last = sh.getLastRow();
@@ -762,7 +767,8 @@ function taskDel(id) {
 function share(id, to) {
   const sh = sheet(), data = sh.getDataRange().getValues(), i = findRow(data, id);
   if (i < 0) return { ok: false, err: 'gone' };
-  sh.getRange(i + 1, C.share + 1).setValue(to.slice(0, 40));
+  // As text: a plain cell turns 1-3 into a date.
+  sh.getRange(i + 1, C.share + 1).setNumberFormat('@').setValue(to.slice(0, 40));
   return { ok: true };
 }
 function shared(shareOK) {

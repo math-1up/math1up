@@ -39,11 +39,18 @@ module.exports = function createServer({
     return work();
   };
 
+  const textCells = new WeakMap(); // row -> columns formatted as text
   function sheet(rows) {
     const range = (i, j, h = 1, w = 1) => ({
       getValues: () => rows.slice(i - 1, i - 1 + h).map((r) => r.slice(j - 1, j - 1 + w)),
       getValue: () => rows[i - 1]?.[j - 1],
-      setNumberFormat() {
+      setNumberFormat(format) {
+        if (format === '@')
+          for (let y = i - 1; y < i - 1 + h; y++) {
+            rows[y] ??= [];
+            if (!textCells.has(rows[y])) textCells.set(rows[y], new Set());
+            for (let x = j - 1; x < j - 1 + w; x++) textCells.get(rows[y]).add(x);
+          }
         return this;
       },
       clearContent() {
@@ -55,7 +62,11 @@ module.exports = function createServer({
       setValues(values) {
         values.forEach((r, k) => {
           const row = (rows[i - 1 + k] ??= []);
-          r.forEach((v, l) => (row[j - 1 + l] = v));
+          r.forEach((v, l) => {
+            const date = /^(\d{1,2})-(\d{1,2})$/.exec(v);
+            row[j - 1 + l] =
+              date && !textCells.get(row)?.has(j - 1 + l) ? new Date(2026, date[1] - 1, date[2]) : v;
+          });
         });
       },
       createTextFinder: (text) => {
