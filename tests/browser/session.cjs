@@ -101,5 +101,5 @@ async function open(browser, root, server, who, { calls = [], errors = [], viewp
   };
   return { page, net, settle, calls, errors };
 }
-const launch = () => chromium.launch({ channel: 'chrome', args: ['--disable-background-networking'] });
+const launch = () => chromium.launch({ channel: 'chrome', args: ['--disable-background-networking', '--disable-accelerated-2d-canvas', '--disable-gpu'] });
 module.exports = { launch, loadData, seed, open, START, PNG };

@@ -41,7 +41,7 @@ function gBoot() {
           if (session !== GT || BOOTING !== job || !gLive()) return;
           if (d) {
             allowed15 = true;
-            OWNER = GTEACH = j.teacher;
+            OWNER = j.teacher;
             roomState(j);
             last15 = Date.now();
             partial16 = true;
@@ -64,7 +64,7 @@ function gBoot() {
       last15 = Date.now();
       const rows = mapRows(j.rows || []),
         mine = new Map(j.mine || []);
-      OWNER = GTEACH = j.teacher;
+      OWNER = j.teacher;
       roomState(j);
       if (store.get('staff21', false) !== !!(j.allowed && j.teacher))
         store.set('staff21', !!(j.allowed && j.teacher));

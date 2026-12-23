@@ -245,12 +245,10 @@ function route(keep) {
   scrollTo(0, keep ? y : 0);
   if (v === 'students' && roomReady && BOOTED) rows8();
   if (v === 'notes' && NOTES) {
-    if (GMODE) {
-      if (OWNER) {
-        imageObs18?.disconnect();
-        if ($('#students19')) $('#students19').scrollTop = desk19.top;
-      } else gPaint();
-    } else paintThumbs();
+    if (OWNER) {
+      imageObs18?.disconnect();
+      if ($('#students19')) $('#students19').scrollTop = desk19.top;
+    } else gPaint();
   }
   if (v === 'all' && !store.get('usesAll21', false)) store.set('usesAll21', true);
   idleAll21();
@@ -282,7 +280,7 @@ function redraw(i) {
 
 document.addEventListener('click', (e) => {
   const t = e.target.closest(
-    '[data-vpick],[data-vchk],#hsave,#hedit,[data-tadd],#tsave,[data-tdel],[data-tset],#lrefresh,#topset,#weakset,[data-sopen],[data-gn],[data-gcs],[data-resume10],[data-hist10],[data-cmp10],[data-gre],[data-gall],#grefresh,[data-pad],[data-note],[data-cms],[data-pick],[data-chk],[data-reset],[data-x],[data-s],[data-open],[data-mv],[data-f],#more,#clrs,#clrw,#recset,#takeset,#dlgx,#opentoc,#closetoc',
+    '[data-vpick],[data-vchk],#hsave,#hedit,[data-tadd],#tsave,[data-tdel],[data-tset],#lrefresh,#topset,#weakset,[data-sopen],[data-gn],[data-resume10],[data-hist10],[data-cmp10],[data-gre],#grefresh,[data-pad],[data-pick],[data-chk],[data-reset],[data-x],[data-s],[data-open],[data-mv],[data-f],#more,#clrs,#clrw,#recset,#takeset,#dlgx,#opentoc,#closetoc',
   );
   if (!t) {
     if (e.target.id === 'dlg' || e.target.closest('#dlg a[href^="#t-"]')) closeP();
@@ -295,8 +293,6 @@ document.addEventListener('click', (e) => {
   } else if (window.v4Click && v4Click(t, e)) {
   } else if (t.dataset.gn) {
     gOpen(+t.dataset.gn);
-  } else if (t.dataset.gcs) {
-    gSaveCm(+t.dataset.gcs, !!t.dataset.dlg);
   } else if (t.dataset.hist10) history10(+t.dataset.hist10);
   else if (t.dataset.cmp10) history10(+t.dataset.cmp10, true);
   else if (t.dataset.resume10) retry10(NOTES[+t.dataset.resume10], false);
@@ -305,10 +301,6 @@ document.addEventListener('click', (e) => {
   else if (t.dataset.pad) {
     closeP();
     openPad(+t.dataset.pad);
-  } else if (t.dataset.note) {
-    openNote(+t.dataset.note);
-  } else if (t.dataset.cms) {
-    saveCm(+t.dataset.cms);
   } else if (t.dataset.pick) {
     grade(+t.dataset.pick, t.dataset.v);
   } else if (t.dataset.chk) {

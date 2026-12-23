@@ -100,8 +100,7 @@ const groups20 = [
   ],
   ['mix', '풀이 원리', '단원 통합', [['여러 단원에 쓰이는 전략', 'X01 X02 X03 X04 X05 X06 X07 X08 X09 X10']]],
 ];
-const areas20 = new Map(),
-  courses20 = Object.fromEntries(groups20.map((g) => [g[0], g]));
+const areas20 = new Map();
 for (const [key, name, , units] of groups20)
   for (const [title, list] of units) for (const c of list.split(' ')) areas20.set(c, { key, name, title });
 const extended20 = [

@@ -201,7 +201,6 @@ let NLOAD = 0;
 const mapRows = (rows) =>
   rows.map((r) => ({
     ...r,
-    gm: 1,
     g: r.g || 0,
     c: r.c || 0,
     n: r.n || 0,
@@ -296,7 +295,7 @@ async function panel10(el, n, archive) {
   el.innerHTML = `<div class="row"><b>${n.cnt}차 ${archive ? '이전 첨삭' : esc(status10[n.status] || '제출')}</b><span class="area">${when(n.at)} · ${n.ok === true ? '정답' : n.ok === false ? '오답' : '채점 안 함'}</span>
     ${data.ink.length ? '<button type="button" class="lnk">원본만 보기</button>' : ''}</div>
     ${data.cm ? `<p class="msg10">${esc(data.cm)}</p>` : ''}<div class="paper9"><canvas aria-label="첨삭"></canvas></div>`;
-  mount9({ n }, im, data.ink, null, el.querySelector('.paper9'));
+  mount9({ n }, im, data.ink, el.querySelector('.paper9'));
   const toggle = el.querySelector('button');
   if (toggle)
     toggle.onclick = () => {

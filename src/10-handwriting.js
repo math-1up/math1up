@@ -14,11 +14,7 @@ let N = {
   pen: false,
   dirty: false,
 };
-let DB = null,
-  USER = null,
-  UID = null,
-  OWNER = false,
-  CANW = null;
+let OWNER = false;
 const encS = (s) => {
   let px = 0,
     py = 0;
@@ -306,7 +302,7 @@ function stuRead() {
     n: $('#sn').value.replace(/\D/g, ''),
     name: $('#pname').value.trim(),
   };
-  if (!GMODE || studyProfile(s)) {
+  if (studyProfile(s)) {
     store.set('stu', s);
     store.set('name', s.name);
   }
@@ -338,7 +334,6 @@ async function openPad(i, options = {}) {
   V.z = 1;
   $('#ptitle').textContent = label(P[i]) + ' 풀이';
   stuFill();
-  document.querySelectorAll('.stu select,#sc,#sn').forEach((e) => (e.hidden = !GMODE));
   $('#pad').classList.add('on');
   document.body.style.overflow = 'hidden';
   const qc = $('#pqv canvas');
@@ -349,24 +344,14 @@ async function openPad(i, options = {}) {
   }
   $('#pqv').hidden = true;
   padDraw();
-  if (GMODE) {
-    document.querySelectorAll('.gbtn').forEach((e) => (e.hidden = false));
-    gBtns();
-    stuFill();
-    roomPad();
-    if (options.room && ROOMS.some((r) => r.active && r.id === options.room))
-      $('#roomPad').value = options.room;
-  }
+  document.querySelectorAll('.gbtn').forEach((e) => (e.hidden = false));
+  gBtns();
+  roomPad();
+  if (options.room && ROOMS.some((r) => r.active && r.id === options.room)) $('#roomPad').value = options.room;
   const tip = FING30
     ? '손가락으로 쓸 수 있어요. 두 손가락으로 밀면 스크롤, 벌리면 확대돼요.'
     : '펜으로만 써져요. 손가락 하나로 밀면 스크롤, 두 손가락으로 벌리면 확대돼요.';
-  $('#pmsg').textContent = GMODE
-    ? gLive()
-      ? tip
-      : '제출하려면 먼저 구글 계정으로 로그인해요. ' + tip
-    : DB
-      ? tip
-      : '이 화면에서는 온라인 제출을 지원하지 않아요. 풀이는 이 기기에 저장되고, ‘이미지로 보기’로 사진 저장할 수 있어요.';
+  $('#pmsg').textContent = gLive() ? tip : '제출하려면 먼저 구글 계정으로 로그인해요. ' + tip;
 }
 function closePad() {
   if (view === 'notes' && !NOTES) route(true);
@@ -913,65 +898,7 @@ addEventListener("pagehide", () => saveDraft());
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) saveDraft();
 });
-async function submitNote() {
-  const st = stuRead(),
-    name = st.name;
-  if (GMODE) {
-    return submit18(st, name);
-  }
-  if (!DB || !UID) {
-    $('#pmsg').textContent = '이 화면에서는 온라인 제출을 지원하지 않아요. 지금은 이 기기에만 저장돼요.';
-    return;
-  }
-  if (!name) {
-    $('#pmsg').textContent = '이름을 먼저 적어 주세요.';
-    $('#pname').focus();
-    return;
-  }
-  if (!N.strokes.length) {
-    $('#pmsg').textContent = '아직 쓴 풀이가 없어요.';
-    return;
-  }
-  const body = {
-    p: N.i,
-    label: label(P[N.i]),
-    name,
-    s: pack(N.strokes),
-    H: N.H,
-    at: Date.now(),
-    r: tries[N.i]?.r || '',
-    ok: tries[N.i] ? tries[N.i].ok : null,
-  };
-  if (JSON.stringify(body).length > 240000) {
-    $('#pmsg').textContent =
-      '풀이가 너무 길어 한 번에 제출할 수 없어요. 필요 없는 부분을 지우고 다시 제출해 주세요.';
-    return;
-  }
-  $('#psend').disabled = true;
-  $('#pmsg').textContent = '제출하는 중…';
-  try {
-    const ref = DB.doc(`notes/${UID}/items/p${N.i}`),
-      old = await ref.get().catch(() => null);
-    if (old?.exists) {
-      const o = old.data();
-      if (o.cm) {
-        body.cm = o.cm;
-        body.cmAt = o.cmAt || 0;
-      }
-    }
-    body.seen = false;
-    await ref.set(body);
-    await DB.doc(`notes/${UID}`).set({ name, at: body.at });
-    saveDraft();
-    $('#pmsg').textContent = '제출했어요. 선생님이 확인하면 ‘내 풀이노트’에서 코멘트를 볼 수 있어요.';
-    toast('풀이노트를 제출했어요');
-  } catch (err) {
-    $('#pmsg').textContent =
-      err?.code === 'invalid_argument'
-        ? '제출 권한이 없어요. 선생님에게 이 웹앱 초대를 부탁해 주세요. 풀이는 이 기기에 저장돼 있어요.'
-        : err?.code === 'quota_exceeded'
-          ? '저장 공간이 가득 찼어요. 선생님에게 알려 주세요.'
-          : '제출하지 못했어요. 잠시 뒤 다시 눌러 주세요.';
-  }
-  $('#psend').disabled = false;
+function submitNote() {
+  const st = stuRead();
+  return submit18(st, st.name);
 }

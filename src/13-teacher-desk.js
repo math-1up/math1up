@@ -321,8 +321,6 @@ async function gOpen(k) {
   if (OWNER && !DLGN) navigation19 = visible19.slice();
   DLGN = true;
   $('#dlgin').classList.remove('wide10');
-  const card = document.querySelector(`[data-gcm="${k}"]`),
-    draft = card && card.value !== card.defaultValue ? card.value : null;
   const state = (coach9 = { n, k, dirty: false, busy: false });
   const list =
       OWNER && navigation19.includes(n)
@@ -346,14 +344,13 @@ async function gOpen(k) {
     im.src = src;
     await im.decode();
     if (state !== coach9) return;
-    if (draft !== null && data.cmAt !== n.cmAt) throw { code: 'stale' };
     if (OWNER && !n.seen)
       gSeen([n]).then((ok) => {
         if (!ok && can15()) toast('읽음 표시를 저장하지 못했어요.');
         else if (!DLGN && view === 'notes') paintDesk19(true);
       });
     Object.assign(n, { cm: data.cm, cmAt: data.cmAt, hasInk: !!data.ink.length });
-    mount9(state, im, data.ink, draft);
+    mount9(state, im, data.ink);
     if (!OWNER) {
       await view10(n, data);
       if (coach9 === state) $('#dlgin .bar10 strong').textContent = tag10(n);
@@ -382,7 +379,7 @@ addEventListener('beforeunload', (e) => {
     e.returnValue = '';
   }
 });
-function mount9(state, im, initial, draft, panel = null) {
+function mount9(state, im, initial, panel = null) {
   const { n } = state,
     tools = {
       red: '🔴 빨강',
@@ -481,7 +478,6 @@ function mount9(state, im, initial, draft, panel = null) {
   const cm = $('#dcm'),
     save = $('#save9'),
     status = $('#mark9');
-  if (draft !== null) cm.value = draft;
   function update() {
     const raw = JSON.stringify(ink),
       full = raw.length > 44000 || ink.length > 800;
@@ -657,32 +653,6 @@ function mount9(state, im, initial, draft, panel = null) {
   };
 }
 
-async function gSaveCm(k, inDlg) {
-  const n = NOTES[k],
-    el = inDlg ? $('#dcm') : document.querySelector(`[data-gcm="${k}"]`),
-    v = el.value.trim();
-  try {
-    const saved = await gcall({ act: 'comment', id: n.id, cm: v, baseAt: n.cmAt });
-    n.cm = v;
-    n.cmAt = saved.cmAt;
-    updateCm10(n);
-    n.seen = true;
-    navBadge();
-    notice18('ok', '코멘트를 저장했어요', n.cnt + '차 풀이 · ' + n.label);
-    if (!inDlg) route(true);
-    else el.defaultValue = v;
-  } catch (e) {
-    toast(
-      e?.code === 'login'
-        ? '다시 로그인해 주세요'
-        : e?.code === 'stale'
-          ? '다른 곳에서 수정했어요. 새로고침해 주세요'
-          : e?.code === 'gone'
-            ? '학생이 삭제한 풀이예요'
-            : '저장하지 못했어요',
-    );
-  }
-}
 function gRefresh() {
   if (notesFlight11 || BOOTING || view !== 'notes' || !can15() || $('#dlg.on') || $('#pad.on')) return;
   const b = $('#grefresh');

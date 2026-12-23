@@ -371,4 +371,3 @@ async function gcall(body, keep, cancel21) {
   }
 }
 
-let GTEACH = false;
