@@ -225,7 +225,7 @@ addEventListener('online', () => flushAns());
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) flushAns(true);
 });
-const dleft = (d) => Math.ceil((new Date(d + 'T23:59:00') - Date.now()) / 864e5);
+const dleft = (d) => Math.floor((new Date(d + 'T23:59:00') - Date.now()) / 864e5);
 const dday = (d) => {
   if (!d) return '';
   const x = dleft(d);

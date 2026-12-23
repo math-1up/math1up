@@ -83,8 +83,8 @@ function drawS(x, s) {
   if (!p.length) return;
   x.strokeStyle = COLS[s.c] || COLS[0];
   x.lineWidth = s.w;
-  x.lineCap = 'round';
-  x.lineJoin = 'round';
+  x.lineCap = "round";
+  x.lineJoin = "round";
   x.beginPath();
   x.moveTo(p[0][0], p[0][1]);
   if (p.length === 1) x.lineTo(p[0][0] + 0.1, p[0][1]);
@@ -93,6 +93,8 @@ function drawS(x, s) {
       b = p[k];
     x.quadraticCurveTo(a[0], a[1], (a[0] + b[0]) / 2, (a[1] + b[1]) / 2);
   }
+  // 마지막 점까지 이어야 획 끝이 잘리지 않는다 (점 2개짜리 '−'는 절반만 그려졌음)
+  if (p.length > 1) x.lineTo(p[p.length - 1][0], p[p.length - 1][1]);
   x.stroke();
 }
 const cv = $('#pc'),
@@ -133,7 +135,8 @@ function clampV() {
     h = wrap.clientHeight / k;
   if (w >= NW + 24 / k) V.x = -(w - NW) / 2;
   else V.x = Math.min(Math.max(V.x, -12 / k), NW - w + 12 / k);
-  V.y = Math.min(Math.max(V.y, -16 / k), Math.max(-16 / k, N.H - h + 60 / k));
+  // 종이 아래에 '종이 추가' 단추가 들어갈 자리를 남긴다
+  V.y = Math.min(Math.max(V.y, -16 / k), Math.max(-16 / k, N.H - h + 96 / k));
 }
 const later = () => {
   if (!RAF)
@@ -203,6 +206,7 @@ function padDraw() {
   $('#pzr').textContent = Math.round(V.z * 100) + '%';
   $('#pq').hidden = !(N.img && V.y > N.ih * 0.45);
   if ($('#pq').hidden) $('#pqv').hidden = true;
+  tail30();
 }
 function buildMap() {
   const m = Math.min(map.clientWidth / NW, map.clientHeight / N.H),
@@ -353,8 +357,9 @@ async function openPad(i, options = {}) {
     if (options.room && ROOMS.some((r) => r.active && r.id === options.room))
       $('#roomPad').value = options.room;
   }
-  const tip =
-    '두 손가락으로 밀면 이동, 벌리면 확대돼요. 펜을 쓰면 손가락 하나로도 이동해요. 오른쪽 지도를 누르면 그 위치로 가요. 아래로 계속 쓰면 종이가 저절로 늘어나요.';
+  const tip = FING30
+    ? '손가락으로 쓸 수 있어요. 두 손가락으로 밀면 스크롤, 벌리면 확대돼요.'
+    : '펜으로만 써져요. 손가락 하나로 밀면 스크롤, 두 손가락으로 벌리면 확대돼요.';
   $('#pmsg').textContent = GMODE
     ? gLive()
       ? tip
@@ -372,8 +377,8 @@ function closePad() {
 }
 function saveDraft() {
   if (N.i < 0 || !N.dirty) return;
-  store.set(draftKey(N.i), { s: pack(N.strokes), H: N.H, t: Date.now() });
-  N.dirty = false;
+  // 저장에 실패하면 dirty를 남겨 다음 기회에 다시 저장한다
+  if (store.set(draftKey(N.i), { s: pack(N.strokes), H: N.H, t: Date.now() })) N.dirty = false;
 }
 const wpos = (e) => {
   const r = cv.getBoundingClientRect(),
@@ -381,12 +386,29 @@ const wpos = (e) => {
   return [Math.round((e.clientX - r.left) / k + V.x), Math.round((e.clientY - r.top) / k + V.y)];
 };
 function eraseAt(p) {
-  const before = N.strokes.length;
-  N.strokes = N.strokes.filter((s) => {
-    const b = bb(s);
-    if (p[0] < b[0] - 14 || p[0] > b[2] + 14 || p[1] < b[1] - 14 || p[1] > b[3] + 14) return true;
-    return !s.pts.some((q) => Math.abs(q[0] - p[0]) < 14 && Math.abs(q[1] - p[1]) < 14);
-  });
+  const before = N.strokes.length,
+    R = 14,
+    from = N.cur.last || p,
+    n = Math.max(1, Math.ceil(Math.hypot(p[0] - from[0], p[1] - from[1]) / 10));
+  N.cur.last = p;
+  // 지우개가 빠르게 지나간 길도 빠짐없이 훑고, 점이 아니라 점 사이의 선분까지 본다
+  for (let j = 1; j <= n; j++) {
+    const X = from[0] + ((p[0] - from[0]) * j) / n,
+      Y = from[1] + ((p[1] - from[1]) * j) / n;
+    N.strokes = N.strokes.filter((s) => {
+      const b = bb(s);
+      if (X < b[0] - R || X > b[2] + R || Y < b[1] - R || Y > b[3] + R) return true;
+      for (let i = 0; i < s.pts.length; i++) {
+        const a = s.pts[i],
+          c = s.pts[i + 1] || a,
+          dx = c[0] - a[0],
+          dy = c[1] - a[1],
+          f = Math.min(1, Math.max(0, ((X - a[0]) * dx + (Y - a[1]) * dy) / (dx * dx + dy * dy || 1)));
+        if (Math.hypot(X - a[0] - f * dx, Y - a[1] - f * dy) < R) return false;
+      }
+      return true;
+    });
+  }
   if (N.strokes.length !== before) {
     N.cur.hit = true;
     MAPC = null;
@@ -394,26 +416,25 @@ function eraseAt(p) {
   }
 }
 function applySpace(c) {
-  const y0 = c.y0,
+  const y0 = Math.max(c.y0, N.ih + 8),
     dy = Math.round(c.y1 - c.y0);
   if (Math.abs(dy) < 12) return;
   if (dy < 0) {
     const a = y0 + dy;
     if (
+      a < N.ih + 8 ||
       N.strokes.some((s) => {
         const b = bb(s);
         return b[3] > a && b[1] < y0;
       })
     )
-      return toast('그 사이에 글씨가 있어 줄일 수 없어요');
+      return toast("그 사이에 글씨나 문제가 있어 줄일 수 없어요");
   }
   pushHist();
-  N.strokes = N.strokes.map((s) =>
-    bb(s)[1] >= y0 - 2 ? { c: s.c, w: s.w, pts: s.pts.map((q) => [q[0], q[1] + dy]) } : s,
-  );
+  N.strokes = N.strokes.map((s) => (bb(s)[1] >= y0 - 2 ? { c: s.c, w: s.w, pts: s.pts.map((q) => [q[0], q[1] + dy]) } : s));
   N.H = Math.max(N.ih + 600, N.H + dy);
   changed();
-  toast(dy > 0 ? '공간을 넣었어요' : '공간을 줄였어요');
+  toast(dy > 0 ? "공간을 넣었어요. 되돌리기로 취소할 수 있어요" : "공간을 줄였어요");
 }
 const PT = new Map();
 let G = null;
@@ -428,65 +449,88 @@ function startG() {
     k = K();
   const mx = (a.x + b.x) / 2,
     my = (a.y + b.y) / 2;
-  G = {
-    d0: Math.hypot(a.x - b.x, a.y - b.y) || 1,
-    z0: V.z,
-    wx: (mx - r.left) / k + V.x,
-    wy: (my - r.top) / k + V.y,
-  };
+  G = { d0: Math.hypot(a.x - b.x, a.y - b.y) || 1, z0: V.z, zoom: false, wx: (mx - r.left) / k + V.x, wy: (my - r.top) / k + V.y };
 }
 function moveG() {
   const t = touchesG();
   if (!G || t.length < 2) return;
   const [a, b] = t,
-    r = cv.getBoundingClientRect();
+    r = cv.getBoundingClientRect(),
+    d = Math.hypot(a.x - b.x, a.y - b.y) || 1;
   const mx = (a.x + b.x) / 2,
     my = (a.y + b.y) / 2;
-  V.z = Math.min(4, Math.max(0.5, (G.z0 * Math.hypot(a.x - b.x, a.y - b.y)) / G.d0));
+  // 손가락 간격이 8% 넘게 달라질 때만 확대로 본다. 두 손가락 스크롤 중 배율이 떨리지 않는다
+  if (!G.zoom && Math.abs(d / G.d0 - 1) > 0.08) {
+    G.zoom = true;
+    G.d0 = d;
+  }
+  if (G.zoom) V.z = Math.min(4, Math.max(0.5, (G.z0 * d) / G.d0));
   const k = K();
   V.x = G.wx - (mx - r.left) / k;
   V.y = G.wy - (my - r.top) / k;
   later();
 }
-cv.addEventListener('pointerdown', (e) => {
+cv.addEventListener("pointerdown", (e) => {
   e.preventDefault();
+  stopGlide30();
+  const t = e.pointerType,
+    now = performance.now();
+  if (t === "mouse" && e.button === 2) return;
+  // 놓친 up 이벤트가 남긴 흔적 정리
+  if (e.isPrimary)
+    PT.forEach((q, id) => {
+      if (q.t === t) PT.delete(id);
+    });
+  if (N.cur && !PT.has(N.cur.id)) N.cur = null;
   try {
     cv.setPointerCapture(e.pointerId);
   } catch (_) {}
-  if (e.pointerType === 'pen') N.pen = true;
-  const p = { x: e.clientX, y: e.clientY, t: e.pointerType, mode: null };
-  PT.set(e.pointerId, p);
-  if (e.pointerType === 'touch') {
-    const ts = [...PT.values()].filter((q) => q.t === 'touch' && q.mode !== 'dead');
+  const p = { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, t, mode: null, at: now, tm: now, vy: 0 };
+  if (t === "touch") {
+    // 펜을 쓰는 중이거나 막 뗀 직후의 손가락은 손바닥으로 본다
+    if (penBusy30()) p.mode = "dead";
+    PT.set(e.pointerId, p);
+    if (p.mode) return;
+    const ts = [...PT.values()].filter((q) => q.t === "touch" && q.mode !== "dead");
     if (ts.length >= 2) {
-      if (N.cur && N.cur.touch) {
-        if (N.cur.pts) {
-          N.strokes = N.strokes.filter((s) => s !== N.cur);
-          HIST.pop();
-        } else if (N.cur.erase && N.cur.hit) undo();
-        N.cur = null;
-        later();
-      }
-      ts.slice(0, 2).forEach((q) => (q.mode = 'g'));
+      dropFinger30();
+      ts.forEach((q, i) => (q.mode = i < 2 ? "g" : "dead"));
       startG();
       return;
     }
-  }
-  if (N.tool === 'hand' || (e.pointerType === 'touch' && N.pen) || e.button === 1) {
-    p.mode = 'pan';
-    return;
+    if (!FING30 || N.tool === "hand") {
+      p.mode = "pan";
+      p.wait = true;
+      return;
+    }
+  } else {
+    if (t === "pen") {
+      // 펜이 닿으면 먼저 닿아 있던 손바닥은 무시한다
+      dropFinger30();
+      PT.forEach((q) => {
+        if (q.t === "touch") q.mode = "dead";
+      });
+      G = null;
+      if (FING30) finger30(false, "펜을 인식했어요. 이제 손가락은 스크롤만 해요");
+    }
+    PT.set(e.pointerId, p);
+    if (N.tool === "hand" || e.button === 1) {
+      p.mode = "pan";
+      return;
+    }
   }
   if (N.cur) return;
-  p.mode = 'draw';
+  p.mode = "draw";
   const w = wpos(e),
-    tch = e.pointerType === 'touch';
-  if (N.tool === 'erase') {
+    tch = t === "touch";
+  // 펜 뒤쪽 지우개(32)나 옆 단추(2)를 누르고 있으면 지우개
+  if (N.tool === "erase" || (t === "pen" && e.buttons & 34)) {
     pushHist();
     N.cur = { erase: true, touch: tch, id: e.pointerId, hit: false };
     eraseAt(w);
     return;
   }
-  if (N.tool === 'space') {
+  if (N.tool === "space") {
     N.cur = { space: true, y0: w[1], y1: w[1], id: e.pointerId, touch: tch };
     later();
     return;
@@ -496,6 +540,7 @@ cv.addEventListener('pointerdown', (e) => {
   N.strokes.push(N.cur);
 });
 cv.addEventListener('pointermove', (e) => {
+  if (e.pointerType === "pen") PENAT = performance.now();
   const p = PT.get(e.pointerId);
   if (!p) return;
   e.preventDefault();
@@ -505,15 +550,34 @@ cv.addEventListener('pointermove', (e) => {
     moveG();
     return;
   }
-  if (p.mode === 'pan') {
-    const k = K();
-    V.x -= (e.clientX - p.x) / k;
-    V.y -= (e.clientY - p.y) / k;
+if (p.mode === "pan") {
+  const now = performance.now();
+  if (p.wait) {
+    const dx = e.clientX - p.x0,
+      dy = e.clientY - p.y0;
+    if (Math.hypot(dx, dy) < 7) return;
+    p.wait = false;
+    p.lock = Math.abs(dy) > Math.abs(dx) * 1.6;
     p.x = e.clientX;
     p.y = e.clientY;
-    later();
+    p.tm = now;
+    if (!told30 && !FING30) {
+      told30 = true;
+      if (!N.strokes.length) toast("손가락은 스크롤이에요. 펜이 없으면 위의 ‘손가락으로 쓰기’를 켜세요");
+    }
     return;
   }
+  const k = K(),
+    dt = now - p.tm;
+  if (!p.lock) V.x -= (e.clientX - p.x) / k;
+  V.y -= (e.clientY - p.y) / k;
+  if (dt > 0) p.vy = 0.3 * p.vy + (0.7 * (e.clientY - p.y)) / dt;
+  p.x = e.clientX;
+  p.y = e.clientY;
+  p.tm = now;
+  later();
+  return;
+}
   if (p.mode !== 'draw' || !N.cur || N.cur.id !== e.pointerId) return;
   const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
   if (N.cur.erase) {
@@ -552,13 +616,21 @@ function endPtr(e) {
   const p = PT.get(e.pointerId);
   PT.delete(e.pointerId);
   if (!p) return;
-  if (p.mode === 'g') {
+  if (p.t === "pen") PENAT = performance.now();
+  if (p.mode === "g") {
     if (touchesG().length < 2) {
       G = null;
+      // 남은 손가락은 그대로 스크롤을 이어 간다
       PT.forEach((q) => {
-        if (q.t === 'touch') q.mode = 'dead';
+        if (q.mode === "g") Object.assign(q, { mode: "pan", wait: true, multi: true, x0: q.x, y0: q.y, vy: 0 });
       });
     }
+    return;
+  }
+  if (p.mode === "pan") {
+    if (e.type !== "pointerup") return;
+    if (p.wait && !p.multi && N.tool === "space" && performance.now() - p.at < 600) return gap30(wpos(e)[1]);
+    if (!p.wait && p.t === "touch" && performance.now() - p.tm < 70) glide30(p.vy);
     return;
   }
   if (!N.cur || N.cur.id !== e.pointerId) return;
@@ -570,7 +642,14 @@ function endPtr(e) {
     return;
   }
   if (c.space) {
-    applySpace(c);
+    if (e.type === "pointerup") {
+      if (Math.abs(c.y1 - c.y0) < 12) gap30(c.y0);
+      else {
+        const y = snap30(c.y0);
+        applySpace({ y0: y, y1: y + c.y1 - c.y0 });
+        tool30("pen");
+      }
+    }
     later();
     return;
   }
@@ -580,7 +659,7 @@ function endPtr(e) {
   const b = bb(c);
   if (b[3] > N.H - 320) {
     N.H += 700;
-    toast('종이를 아래로 늘렸어요');
+    toast("종이를 아래로 늘렸어요");
   }
   changed();
 }
@@ -658,7 +737,7 @@ $('#pad').addEventListener('click', async (e) => {
     N.tool = b.dataset.t;
     seg1('#ptool', b);
     wrap.classList.toggle('hand', N.tool === 'hand');
-    if (N.tool === 'space') toast('줄 사이를 누르고 아래로 끌면 공간이 생겨요. 위로 끌면 빈 공간이 줄어요');
+    if (N.tool === 'space') toast('공간을 넣을 줄 사이를 톡 누르세요. 펜으로 끌면 원하는 만큼 벌어져요');
   } else if (b.id === 'pundo') undo();
   else if (b.id === 'predo') redo();
   else if (b.id === 'pclear') {
@@ -696,6 +775,144 @@ $('#pad').addEventListener('click', async (e) => {
 const seg1 = (g, b) => {
   document.querySelectorAll(g + ' button').forEach((x) => x.classList.toggle('on', x === b));
 };
+let PENAT = -1e9,
+  GLIDE = 0,
+  told30 = false,
+  // 펜이 없는 휴대폰에서만 손가락 쓰기를 기본으로 켠다
+  FING30 = Math.min(screen.width, screen.height) < 500;
+const fingerKey30 = "math1up.finger30";
+try {
+  FING30 = (localStorage.getItem(fingerKey30) ?? (FING30 ? "1" : "0")) === "1";
+} catch {}
+const penBusy30 = () => performance.now() - PENAT < 250 || [...PT.values()].some((q) => q.t === "pen");
+const finger30 = (on, say) => {
+  FING30 = on;
+  try {
+    localStorage.setItem(fingerKey30, on ? "1" : "0");
+  } catch {}
+  const b = $("#pfing");
+  b.setAttribute("aria-pressed", String(on));
+  b.classList.toggle("on", on);
+  if (say) toast(say);
+};
+const tool30 = (t) => {
+  N.tool = t;
+  seg1("#ptool", $(`#ptool [data-t=${t}]`));
+  wrap.classList.toggle("hand", t === "hand");
+};
+const dropFinger30 = () => {
+  if (!N.cur?.touch) return;
+  if (N.cur.pts) {
+    N.strokes = N.strokes.filter((s) => s !== N.cur);
+    HIST.pop();
+  } else if (N.cur.erase) {
+    if (N.cur.hit) undo();
+    else HIST.pop();
+  }
+  N.cur = null;
+  later();
+};
+// 손가락을 떼면 조금 더 미끄러지는 스크롤
+const stopGlide30 = () => {
+  cancelAnimationFrame(GLIDE);
+  GLIDE = 0;
+};
+const glide30 = (v) => {
+  stopGlide30();
+  if (!(Math.abs(v) > 0.15) || matchMedia("(prefers-reduced-motion:reduce)").matches) return;
+  let last = performance.now();
+  const step = (now) => {
+    const dt = Math.min(40, Math.max(0, now - last)),
+      y = V.y;
+    last = now;
+    V.y -= (v * dt) / K();
+    v *= Math.pow(0.95, dt / 16);
+    padDraw();
+    GLIDE = Math.abs(v) > 0.02 && (dt === 0 || Math.abs(V.y - y) > 0.01) ? requestAnimationFrame(step) : 0;
+  };
+  GLIDE = requestAnimationFrame(step);
+};
+const goto30 = (y) => {
+  stopGlide30();
+  const from = V.y,
+    t0 = performance.now();
+  const step = (now) => {
+    const f = Math.min(1, Math.max(0, (now - t0) / 240));
+    V.y = from + (y - from) * (1 - (1 - f) ** 3);
+    padDraw();
+    GLIDE = f < 1 ? requestAnimationFrame(step) : 0;
+  };
+  GLIDE = requestAnimationFrame(step);
+};
+// 누른 곳이 글자 한가운데여도 가장 가까운 줄 사이로 맞춘다
+const snap30 = (y) => {
+  const move = (up) => {
+    let v = y;
+    for (let i = 0; i < 40; i++) {
+      const hit = N.strokes.map(bb).filter((b) => b[1] < v - 0.5 && b[3] > v + 0.5);
+      if (!hit.length) return v;
+      v = up ? Math.min(...hit.map((b) => b[1])) : Math.max(...hit.map((b) => b[3]));
+    }
+    return NaN;
+  };
+  const best = [move(true), move(false)].filter((v) => Math.abs(v - y) < 90).sort((a, b) => Math.abs(a - y) - Math.abs(b - y))[0];
+  return Math.max(best ?? y, N.ih + 8);
+};
+const gap30 = (y) => {
+  const v = snap30(y);
+  applySpace({ y0: v, y1: v + 180 });
+  tool30("pen");
+};
+const addPaper30 = () => {
+  const old = N.H;
+  pushHist();
+  N.H += 900;
+  changed();
+  goto30(old - (wrap.clientHeight / K()) * 0.3);
+  toast("종이를 아래에 이어 붙였어요");
+};
+// 종이 끝을 따라다니는 '종이 추가' 단추
+const tail30 = () => {
+  const b = $("#padd30"),
+    k = K(),
+    y = (N.H - V.y) * k + 18;
+  b.hidden = y > wrap.clientHeight - 20;
+  if (!b.hidden) {
+    b.style.top = y + "px";
+    b.style.left = (Math.max(0, V.x) + Math.min(NW, V.x + availW() / k)) * 0.5 * k - V.x * k + "px";
+  }
+};
+// 스크롤 직후의 첫 탭은 click이 오지 않을 때가 있어 손을 떼는 순간 처리한다
+let addAt30 = -1e9,
+  addFrom30 = null;
+const tapAdd30 = (e) => {
+  if (e.pointerType !== "pen" && penBusy30()) return;
+  if (performance.now() - addAt30 < 600) return;
+  addAt30 = performance.now();
+  addPaper30();
+};
+$("#padd30").addEventListener("pointerdown", (e) => {
+  stopGlide30();
+  addFrom30 = [e.clientX, e.clientY];
+});
+$("#padd30").addEventListener("pointerup", (e) => {
+  // 단추 위에서 시작한 스크롤은 누른 것으로 치지 않는다
+  if (e.pointerType !== "mouse" && addFrom30 && Math.hypot(e.clientX - addFrom30[0], e.clientY - addFrom30[1]) < 10) tapAdd30(e);
+});
+$("#padd30").addEventListener("click", tapAdd30);
+$("#pmore").addEventListener("click", addPaper30);
+$("#pfing").addEventListener("click", () =>
+  finger30(!FING30, FING30 ? "이제 펜으로만 써져요. 손가락은 스크롤이에요" : "손가락으로도 쓸 수 있어요. 스크롤은 두 손가락으로 하세요"),
+);
+finger30(FING30);
+for (const t of ["touchstart", "touchmove"]) cv.addEventListener(t, (e) => e.cancelable && e.preventDefault(), { passive: false });
+wrap.addEventListener("contextmenu", (e) => e.preventDefault());
+cv.addEventListener("lostpointercapture", (e) => endPtr(e));
+// 다른 앱으로 넘어가거나 탭이 닫혀도 마지막 획까지 저장
+addEventListener("pagehide", () => saveDraft());
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) saveDraft();
+});
 async function submitNote() {
   const st = stuRead(),
     name = st.name;
